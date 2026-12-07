@@ -130,7 +130,8 @@ function owari(s: string, players: number): number[] {
 /** Decode Tenhou's meld bitfield `m` for seat `who`. */
 export function decodeMeld(who: number, m: number, players: 3 | 4, code: (id136: number) => Tile): Event {
   const rel = m & 3;
-  const from = (who + rel) % players;
+  // Relative seat (1 shimocha, 2 toimen, 3 kamicha) counts four seats even in sanma, where north is empty.
+  const from = (who + rel) % 4;
   if (m & 0x4) {
     // chi
     let t = (m & 0xfc00) >> 10;

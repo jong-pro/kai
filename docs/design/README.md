@@ -2,7 +2,7 @@
 
 | Doc | Status | What |
 |---|---|---|
-| [reviewer.md](reviewer.md) | Proposed | The annotated log viewer/editor (D-019) |
+| [reviewer.md](reviewer.md) | Accepted | The annotated log viewer/editor (D-019) |
 | [danger.md](danger.md) | Accepted | Per-tile, per-opponent danger facts (the danger widget) |
 | [00-original-spec.md](00-original-spec.md) | — | The owner's original words (the first, dropped design) |
 | [decisions.md](decisions.md) | — | Decision log D-### |

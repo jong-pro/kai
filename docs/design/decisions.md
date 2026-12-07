@@ -98,3 +98,7 @@ shareable by link, hosted on GitHub Pages with no backend. The rule-based review
 scoring) and the MCP server are dropped; the engine's calculators stay. The design is in `reviewer.md`, status
 Proposed. Default view shows only the viewed seat's hand; the repo is to be made public for Pages after the data is
 scrubbed. Source: owner.
+
+## D-020 reviewer.md accepted (2026-12-07)
+The owner accepted `reviewer.md`; building follows its build order. The repo stays private until the first version
+can open a tenhou.net/6 log for a test review. History was flattened to one commit before that. Source: owner.

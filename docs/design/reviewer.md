@@ -1,6 +1,6 @@
 # Kai reviewer: a log viewer with human annotations
 
-Status: Proposed (2026-12-07) — supersedes the rule-based review (architecture.md pipeline, principle packs,
+Status: Accepted (2026-12-07) — supersedes the rule-based review (architecture.md pipeline, principle packs,
 principles.md as detectors, eval-set scoring) once accepted.
 
 ## Goal
