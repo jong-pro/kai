@@ -60,6 +60,9 @@ bottom.
 2026-12-07). A toggle opens all hands, as in Tenhou's viewer; a review can save either default.
 
 ## Annotations
+A review is about one player, the **reviewed seat**, chosen in edit mode; in view mode it is locked (owner,
+2026-12-07). Annotations attach only to that player's own moves: draws, discards, riichi, calls, kans, kita and
+their win. Other players' moves, round starts and draws take no notes; widgets show the reviewed player's view.
 An annotation is attached to one step. It holds:
 
 - **kind:** small, medium or large (a mistake's size, as in AI reviews), or **good** for a play worth praising

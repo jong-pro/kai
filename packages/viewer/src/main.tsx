@@ -1,4 +1,4 @@
-import { buildSteps, findStep, isTurnOf, type GameLog, type Step, type Tile } from "@kai/engine";
+import { buildSteps, findStep, isMoveOf, isTurnOf, type GameLog, type Step, type Tile } from "@kai/engine";
 import { render } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { describeStep, roundLabel, seatName } from "./describe.ts";
@@ -148,22 +148,28 @@ function App() {
     return m;
   }, [notes, steps]);
 
-  const go = (i: number) => setIdx(Math.max(0, Math.min(steps.length - 1, i)));
+  // Navigation reads the position from a ref, so keys pressed faster than the page re-renders each still count.
+  const at = useRef(idx);
+  at.current = idx;
+  const go = (i: number) => {
+    at.current = Math.max(0, Math.min(steps.length - 1, i));
+    setIdx(at.current);
+  };
   const seek = (dir: 1 | -1, pred: (s: Step) => boolean) => {
-    for (let i = idx + dir; i >= 0 && i < steps.length; i += dir) if (pred(steps[i]!)) return go(i);
+    for (let i = at.current + dir; i >= 0 && i < steps.length; i += dir) if (pred(steps[i]!)) return go(i);
   };
   const nav = {
-    prev: () => go(idx - 1),
-    next: () => go(idx + 1),
+    prev: () => go(at.current - 1),
+    next: () => go(at.current + 1),
     prevTurn: () => seek(-1, (s) => isTurnOf(s, pov)),
     nextTurn: () => seek(1, (s) => isTurnOf(s, pov)),
     prevRound: () => {
-      const r = step!.roundIndex;
+      const r = steps[at.current]!.roundIndex;
       const start = steps.findIndex((s) => s.roundIndex === r);
-      go(idx > start ? start : steps.findIndex((s) => s.roundIndex === r - 1));
+      go(at.current > start ? start : steps.findIndex((s) => s.roundIndex === r - 1));
     },
     nextRound: () => {
-      const i = steps.findIndex((s) => s.roundIndex === step!.roundIndex + 1);
+      const i = steps.findIndex((s) => s.roundIndex === steps[at.current]!.roundIndex + 1);
       if (i >= 0) go(i);
     },
     nextNote: () => seek(1, (s) => (notedSteps.get(s.index) ?? []).some((a) => visibleKind(a.kind))),
@@ -243,7 +249,21 @@ function App() {
   }
 
   const here = notedSteps.get(idx) ?? [];
-  const actor = step.seat ?? pov;
+  // Notes belong to the reviewed player's own moves, and widgets show that player's view.
+  const actor = pov;
+  const canNote = isMoveOf(step, pov);
+  const offMove = (a: Annotation) => {
+    const s = steps[findStep(steps, a.step)];
+    return !s || !isMoveOf(s, pov);
+  };
+  const setPov = (seat: number) => {
+    const stranded = notes.filter((a) => {
+      const s = steps[findStep(steps, a.step)];
+      return !s || !isMoveOf(s, seat);
+    }).length;
+    if (stranded && !confirm(`${stranded} note${stranded > 1 ? "s are" : " is"} not on ${seatName(log, seat)}'s moves and will be flagged until moved or deleted. Review ${seatName(log, seat)} anyway?`)) return;
+    update((r) => ({ ...r, pov: seat }));
+  };
   const actualCut = nextCut(steps, idx, actor);
   const prefTile = here.map((a) => (a.preferred?.tile ? parseTileName(a.preferred.tile) : undefined)).find((t) => t !== undefined);
 
@@ -281,16 +301,20 @@ function App() {
           <span class="sub">reviewed by {review.reviewer}</span>
         ) : null}
         <span class="spacer" />
-        <label class="hdr">
-          Viewing
-          <select value={pov} onChange={(e) => update((r) => ({ ...r, pov: Number(e.currentTarget.value) }))}>
-            {log.names.map((_, s) => (
-              <option key={s} value={s}>
-                {seatName(log, s)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {edit ? (
+          <label class="hdr" title="The player this review is about: their hand faces you and only their moves take notes">
+            Reviewing
+            <select value={pov} onChange={(e) => setPov(Number(e.currentTarget.value))}>
+              {log.names.map((_, s) => (
+                <option key={s} value={s}>
+                  {seatName(log, s)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span class="hdr">Reviewing {seatName(log, pov)}</span>
+        )}
         <label class="hdr">
           <input type="checkbox" checked={handsOpen} onChange={(e) => setHandsOpen(e.currentTarget.checked)} /> All hands
         </label>
@@ -349,6 +373,8 @@ function App() {
               edit ? (
                 <Editor
                   key={a.id}
+                  pov={pov}
+                  offMove={offMove(a)}
                   note={a}
                   log={log}
                   step={step}
@@ -362,7 +388,13 @@ function App() {
                 <Note key={a.id} a={a} log={log} step={step} actor={actor} actual={actualCut} />
               ),
             )}
-            {edit ? (
+            {edit && !canNote ? (
+              <p class="quiet">
+                Notes go on {seatName(log, pov)}'s own moves. <kbd>↑</kbd>
+                <kbd>↓</kbd> jump between them.
+              </p>
+            ) : null}
+            {edit && canNote ? (
               <button
                 class="add"
                 onClick={() =>
@@ -376,7 +408,7 @@ function App() {
               </button>
             ) : null}
           </div>
-          <NoteIndex notes={notes} steps={steps} log={log} go={go} visibleKind={visibleKind} current={idx} />
+          <NoteIndex notes={notes} steps={steps} log={log} go={go} visibleKind={visibleKind} current={idx} flag={edit ? offMove : undefined} />
           <div class="keys">
             <kbd>←</kbd>
             <kbd>→</kbd> step · <kbd>↑</kbd>
@@ -453,7 +485,9 @@ function NoteIndex({
   go,
   visibleKind,
   current,
+  flag,
 }: {
+  flag?: (a: Annotation) => boolean;
   notes: Annotation[];
   steps: Step[];
   log: GameLog;
@@ -477,6 +511,7 @@ function NoteIndex({
             <button onClick={() => i >= 0 && go(i)} disabled={i < 0}>
               <span class={`badge k-${a.kind}`}>{KIND_LABEL[a.kind]}</span> {a.step}
               {i >= 0 ? <span class="dim"> · {describeStep(log, steps[i]!)}</span> : <span class="dim"> · step not in this log</span>}
+              {flag?.(a) ? <span class="error"> · not the reviewed player's move</span> : null}
             </button>
           </li>
         ))}

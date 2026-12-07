@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSteps, findStep, kind, type GameLog } from "../src/index.ts";
+import { buildSteps, findStep, isMoveOf, kind, type GameLog } from "../src/index.ts";
 import { reviewedGames, tenhouFixtures } from "./helpers.ts";
 
 const all: [string, GameLog][] = [
@@ -94,5 +94,17 @@ describe("step ids", () => {
     expect(steps[1]!.id).toBe("E1-0.0");
     expect(steps[1]!.kind).toBe("draw");
     expect(steps.some((s) => /^E\d-\d\.\d+a$/.test(s.id) && s.kind === "riichi")).toBe(true);
+  });
+});
+
+describe("isMoveOf", () => {
+  it("covers a seat's own moves only, never round starts or draws", () => {
+    const { log, seat } = reviewedGames()[2]!;
+    const steps = buildSteps(log);
+    const own = steps.filter((s) => isMoveOf(s, seat));
+    expect(own.length).toBeGreaterThan(0);
+    for (const s of own) expect(s.seat).toBe(seat);
+    for (const s of steps.filter((s) => s.kind === "start" || s.kind === "ryuukyoku")) expect(isMoveOf(s, seat)).toBe(false);
+    expect(steps.some((s) => s.kind === "discard" && s.seat !== seat && !isMoveOf(s, seat))).toBe(true);
   });
 });

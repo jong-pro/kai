@@ -119,3 +119,9 @@ export function findStep(steps: Step[], id: string): number {
 export function isTurnOf(step: Step, seat: number): boolean {
   return step.seat === seat && (step.kind === "draw" || step.kind === "call");
 }
+
+/** True for steps that are `seat`'s own moves (draws, discards, riichi, calls, kans, kita, its win): what a review of
+ * that player can annotate. */
+export function isMoveOf(step: Step, seat: number): boolean {
+  return step.seat === seat && step.kind !== "start" && step.kind !== "ryuukyoku";
+}

@@ -102,3 +102,8 @@ scrubbed. Source: owner.
 ## D-020 reviewer.md accepted (2026-12-07)
 The owner accepted `reviewer.md`; building follows its build order. The repo stays private until the first version
 can open a tenhou.net/6 log for a test review. History was flattened to one commit before that. Source: owner.
+
+## D-021 One reviewed seat; notes only on its moves (2026-12-07)
+The viewed seat is the reviewed player. View mode locks it; edit mode chooses it. Notes can only sit on the reviewed
+player's own moves, never on other players' moves. A pasted log opens on the seat named 私 when it has one.
+Source: owner.
