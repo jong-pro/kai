@@ -23,24 +23,28 @@ import { Table } from "./Table.tsx";
 import { KIND_LABEL, Note } from "./Note.tsx";
 import { installTileCss, parseTileName } from "./tiles.tsx";
 
+/** The last saved review. */
 const AUTOSAVE = "kai:autosave";
+/** Unsaved edits in progress, so a reload mid-edit loses nothing. */
+const DRAFT = "kai:draft";
 /** Trackpad travel per step after the first. */
 const TRACKPAD_PX = 60;
 
 type MinSize = 1 | 2 | 3;
 
 function App() {
-  const [review, setReview] = useState<Review | null>(null);
+  // Edit mode works on a draft: Save makes it the review and leaves edit mode; Cancel throws it away.
+  const [saved, setSaved] = useState<Review | null>(null);
+  const [draft, setDraft] = useState<Review | null>(null);
+  const review = draft ?? saved;
+  const edit = draft !== null;
   const [idx, setIdx] = useState(0);
-  const [edit, setEdit] = useState(false);
   const [minSize, setMinSize] = useState<MinSize>(1);
   const [showGood, setShowGood] = useState(true);
   const [handsOpen, setHandsOpen] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
-  /** Set once the review is changed here; only then does it autosave (a reader browsing a shared review doesn't). */
-  const dirty = useRef(false);
   /** The share payload this page was opened from, kept in the URL until the review is edited. */
   const sharedPayload = useRef<string | undefined>(undefined);
 
@@ -51,7 +55,8 @@ function App() {
   const load = useCallback((r: Review, stepId?: string) => {
     const lg = parseLog(r.log);
     const st = buildSteps(lg);
-    setReview(r);
+    setSaved(r);
+    setDraft(null);
     setHandsOpen(r.handsOpen);
     const i = stepId ? findStep(st, stepId) : -1;
     setIdx(i >= 0 ? i : 0);
@@ -72,10 +77,12 @@ function App() {
         .catch((e) => setError(`This share link couldn't be read: ${(e as Error).message}`));
       return;
     }
-    const saved = localStorage.getItem(AUTOSAVE);
-    if (saved) {
+    const stored = localStorage.getItem(AUTOSAVE);
+    if (stored) {
       try {
-        load(openText(saved), s);
+        load(openText(stored), s);
+        const d = localStorage.getItem(DRAFT);
+        if (d) setDraft(openText(d));
         return;
       } catch {
         /* fall through to the open screen */
@@ -89,19 +96,30 @@ function App() {
     history.replaceState(null, "", makeHash(step.id, sharedPayload.current) || location.pathname);
   }, [step?.id]);
 
-  const update = (f: (r: Review) => Review) => {
-    setReview((r) => {
-      if (!r) return r;
-      const next = f(r);
-      dirty.current = true;
-      sharedPayload.current = undefined;
-      return next;
-    });
-  };
+  /** Change the draft (edit mode only). */
+  const update = (f: (r: Review) => Review) => setDraft((r) => (r ? f(r) : r));
 
   useEffect(() => {
-    if (review && dirty.current) localStorage.setItem(AUTOSAVE, serialize(review));
-  }, [review]);
+    if (draft) localStorage.setItem(DRAFT, serialize(draft));
+  }, [draft]);
+
+  const startEdit = () => setDraft(structuredClone(saved));
+  const save = () => {
+    if (!draft) return;
+    // Notes left completely empty are dropped.
+    const r = { ...draft, annotations: draft.annotations.filter((a) => a.text.trim() || a.preferred || a.widgets.length) };
+    setSaved(r);
+    setDraft(null);
+    localStorage.setItem(AUTOSAVE, serialize(r));
+    localStorage.removeItem(DRAFT);
+    sharedPayload.current = undefined;
+    flash("Saved.");
+  };
+  const cancel = () => {
+    if (draft && saved && serialize(draft) !== serialize(saved) && !confirm("Discard your unsaved changes?")) return;
+    setDraft(null);
+    localStorage.removeItem(DRAFT);
+  };
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -112,9 +130,9 @@ function App() {
     try {
       const r = openText(text);
       sharedPayload.current = undefined;
-      dirty.current = true;
       load(r);
       localStorage.setItem(AUTOSAVE, serialize(r));
+      localStorage.removeItem(DRAFT);
     } catch (e) {
       setError(e instanceof OpenError ? e.message : `Couldn't open that: ${(e as Error).message}`);
     }
@@ -318,12 +336,20 @@ function App() {
         <label class="hdr">
           <input type="checkbox" checked={handsOpen} onChange={(e) => setHandsOpen(e.currentTarget.checked)} /> All hands
         </label>
-        <button onClick={() => setOpening(true)}>Open…</button>
-        <button onClick={download} title="Save the review as a .kai.json file">Download</button>
-        <button onClick={share} title="Copy a link that carries the whole review">Share link</button>
-        <button class={edit ? "on" : ""} onClick={() => setEdit(!edit)}>
-          {edit ? "Done editing" : "Edit"}
-        </button>
+        {edit ? (
+          <>
+            <span class="hdr editing">Editing</span>
+            <button onClick={cancel} title="Leave edit mode and throw away the changes">Cancel</button>
+            <button class="save" onClick={save} title="Keep the changes and leave edit mode">Save</button>
+          </>
+        ) : (
+          <>
+            <button onClick={() => setOpening(true)}>Open…</button>
+            <button onClick={download} title="Save the review as a .kai.json file">Download</button>
+            <button onClick={share} title="Copy a link that carries the whole review">Share link</button>
+            <button onClick={startEdit}>Edit</button>
+          </>
+        )}
       </header>
       {toast ? <div class="toast">{toast}</div> : null}
       <main>

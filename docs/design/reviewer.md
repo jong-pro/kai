@@ -86,9 +86,11 @@ An annotation is attached to one step. It holds:
 notes at the current step only; later steps stay hidden until you reach them. An index lists every annotation for
 jumping.
 
-**Editing:** an Edit toggle. At any step: "Add note" opens the editor in the side panel (size, text, preferred,
-insert widget). Notes can be edited, moved to another step or deleted. Work in progress autosaves in the browser
-(localStorage) so a reload loses nothing.
+**Editing:** Edit opens a draft of the review. At any of the reviewed player's moves, "Add note" opens the editor
+in the side panel (size, text, preferred, insert widget). Notes can be edited, moved to another step or deleted.
+**Save** makes the draft the review and leaves edit mode, locking what was entered; **Cancel** throws the draft away
+(owner, 2026-12-07). Open, Download and Share link work on the saved review, so they're hidden while editing. The
+draft autosaves in the browser (localStorage), so a reload mid-edit loses nothing.
 
 ## Files and sharing
 - **Open:** drop or choose a file, or paste text. Accepted: tenhou.net/6 JSON (what Tenhou's viewer exports; also

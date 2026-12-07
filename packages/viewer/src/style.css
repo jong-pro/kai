@@ -25,7 +25,8 @@ header .sub { opacity: .8; font-size: 13px; }
 header .hdr { font: 13px system-ui, sans-serif; display: flex; gap: 5px; align-items: center; }
 header button { background: #ffffff18; color: #f3ead8; border-color: #ffffff40; }
 header button:hover:not(:disabled) { background: #ffffff30; }
-header button.on { background: #f3d28b; color: #3a2a05; }
+header button.on, header button.save { background: #f3d28b; color: #3a2a05; border-color: #f3d28b; font-weight: 600; }
+header .editing { background: #f3d28b33; border-radius: 4px; padding: 2px 8px; }
 header input.title-in, header input.rev-in { padding: 4px 6px; border-radius: 5px; border: 1px solid #ffffff60; background: #ffffff20; color: #fff; }
 header input.title-in { width: 260px; }
 .toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 6px; font: 13px system-ui, sans-serif; z-index: 10; }
