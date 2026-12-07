@@ -113,6 +113,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .actlist .turn { width: 30px; color: var(--dim); font-family: ui-monospace, monospace; }
 .parts { display: inline-flex; flex-wrap: wrap; gap: 8px; color: var(--ink); }
 .part { display: inline-flex; align-items: center; gap: 3px; }
+.part.passed { color: var(--dim); font-style: italic; }
 .part .t, .where .part .t { --W: 18px; --H: 24px; }
 .sbadge { font: 11px system-ui, sans-serif; border-radius: 9px; padding: 1px 7px; white-space: nowrap; margin-left: auto; }
 .where .sbadge { margin-left: 4px; }

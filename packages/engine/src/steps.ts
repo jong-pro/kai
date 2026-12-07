@@ -9,7 +9,7 @@
 import type { Event, GameLog } from "./log.ts";
 import { apply, initialState, roundName, type TableState } from "./replay.ts";
 import { shanten } from "./shanten.ts";
-import { toCounts, type Tile } from "./tiles.ts";
+import { kind, toCounts, type Tile } from "./tiles.ts";
 
 /** Seats whose closed hand is one tile from complete (tenhou.net/6 logs don't list them). */
 function tenpaiSeats(s: TableState): number[] {
@@ -126,10 +126,61 @@ export function isMoveOf(step: Step, seat: number): boolean {
   return step.seat === seat && step.kind !== "start" && step.kind !== "ryuukyoku";
 }
 
-/** One part of an action: "draw 4p", "riichi", "discard 9m", "pon E", "kan 5s", "kita", "tsumo 3m", "ron 7p". */
+/** What `seat` could have done with another player's discard. Ron means the shape completes; yaku and furiten
+ * aren't checked. */
+export interface CallChance {
+  chi: boolean;
+  pon: boolean;
+  kan: boolean;
+  ron: boolean;
+}
+
+/** `seat`'s options on another player's discard at this step, or undefined when it had none. */
+export function callChance(step: Step, seat: number): CallChance | undefined {
+  if (step.kind !== "discard" || step.seat === seat || step.seat === undefined || step.tile === undefined) return undefined;
+  const s = step.state;
+  const hand = s.hands[seat]!;
+  const k = kind(step.tile);
+  const counts = toCounts(hand);
+  const melds = s.melds[seat]!.filter((m) => m.kind !== "kita").length;
+  counts[k]!++;
+  const ron = shanten(counts, melds).shanten === -1;
+  counts[k]!--;
+  // In riichi, or on the last discard, only a ron is possible.
+  const callsOk = !s.riichi[seat] && s.wallLeft > 0;
+  const pon = callsOk && counts[k]! >= 2;
+  const kan = callsOk && counts[k]! >= 3;
+  let chi = false;
+  if (callsOk && s.players === 4 && (step.seat + 1) % 4 === seat && k < 27) {
+    const n = k % 9;
+    const has = (d: number) => n + d >= 0 && n + d <= 8 && counts[k + d]! > 0;
+    chi = (has(-2) && has(-1)) || (has(-1) && has(1)) || (has(1) && has(2));
+  }
+  return chi || pon || kan || ron ? { chi, pon, kan, ron } : undefined;
+}
+
+/**
+ * True for the steps where `seat` made a choice, the places a review of that player annotates: its discards (a
+ * riichi on its discard), calls, kans, kita and wins, and other players' discards it could have called or ronned.
+ * Draws aren't choices.
+ */
+export function isDecisionOf(step: Step, seat: number): boolean {
+  if (step.seat === seat) return ["discard", "call", "kan", "kita", "win"].includes(step.kind);
+  return callChance(step, seat) !== undefined;
+}
+
+/** The position the choice at step `index` was made from: for a discard, the table just before it. */
+export function decisionState(steps: Step[], index: number): TableState {
+  const st = steps[index]!;
+  return st.kind === "discard" && index > 0 ? steps[index - 1]!.state : st.state;
+}
+
+/** One part of an action: "draw 4p", "riichi", "discard 9m", "pon E", "kan 5s", "kita", "tsumo 3m", "ron 7p",
+ * or "pass" on another player's discard it could have called (`options`). */
 export interface ActionPart {
-  verb: "draw" | "discard" | "riichi" | "chi" | "pon" | "kan" | "kita" | "tsumo" | "ron";
+  verb: "draw" | "discard" | "riichi" | "chi" | "pon" | "kan" | "kita" | "tsumo" | "ron" | "pass";
   tile?: Tile;
+  options?: ("chi" | "pon" | "kan" | "ron")[];
 }
 
 /**
@@ -139,6 +190,8 @@ export interface ActionPart {
 export interface PlayerAction {
   /** Indexes of the steps in this action; the first is where the turn starts (draw, call, or the ron). */
   steps: number[];
+  /** The step where the choice was made (the discard, call, kan, win, or the passed discard): where notes go. */
+  decision: number;
   /** The player's own turn number in the round (draws and calls count); for a ron, the turn it came after. */
   turn: number;
   parts: ActionPart[];
@@ -156,10 +209,18 @@ export function playerActions(steps: Step[], roundIndex: number, seat: number): 
   let cur: PlayerAction | undefined;
   let lastTurn = 0;
   for (const st of steps) {
-    if (st.roundIndex !== roundIndex || st.seat !== seat) continue;
+    if (st.roundIndex !== roundIndex) continue;
+    if (st.seat !== seat) {
+      const c = callChance(st, seat);
+      if (c && !takenBy(steps, st.index, seat)) {
+        const options = (["ron", "kan", "pon", "chi"] as const).filter((o) => c[o]);
+        out.push({ steps: [st.index], decision: st.index, turn: lastTurn, parts: [{ verb: "pass", tile: st.tile, options }] });
+      }
+      continue;
+    }
     const prev = steps[st.index - 1]!;
     const start = (parts: ActionPart[]) => {
-      cur = { steps: [st.index], turn: st.turn ?? lastTurn, parts, shantenBefore: handShanten(prev.state, seat) };
+      cur = { steps: [st.index], decision: -1, turn: st.turn ?? lastTurn, parts, shantenBefore: handShanten(prev.state, seat) };
       out.push(cur);
     };
     const e = st.event;
@@ -197,7 +258,7 @@ export function playerActions(steps: Step[], roundIndex: number, seat: number): 
           cur.parts = [...cur.parts.slice(0, -1), { verb: "tsumo", tile: st.tile }];
           cur.shantenBefore = undefined;
         } else {
-          cur = { steps: [st.index], turn: lastTurn, parts: [{ verb: "ron", tile: st.tile }] };
+          cur = { steps: [st.index], decision: st.index, turn: lastTurn, parts: [{ verb: "ron", tile: st.tile }] };
           out.push(cur);
         }
         break;
@@ -207,7 +268,18 @@ export function playerActions(steps: Step[], roundIndex: number, seat: number): 
         break;
     }
   }
+  for (const a of out) if (a.decision < 0) a.decision = a.steps.find((i) => isDecisionOf(steps[i]!, seat)) ?? a.steps.at(-1)!;
   return out;
+}
+
+/** Whether `seat` called or ronned the discard at step `i` (calls and wins come right after it). */
+function takenBy(steps: Step[], i: number, seat: number): boolean {
+  for (let j = i + 1; j < steps.length; j++) {
+    const s = steps[j]!;
+    if (s.kind !== "call" && s.kind !== "win" && s.kind !== "result") return false;
+    if (s.seat === seat && s.kind !== "result") return true;
+  }
+  return false;
 }
 
 /** The action containing step `index`, if it is one of `seat`'s. */

@@ -1,5 +1,5 @@
 /** Edit mode: one note's size, text, preferred play and widgets. Changes apply at once (and autosave). */
-import { findStep, isMoveOf, kind, tileName, type GameLog, type Step } from "@kai/engine";
+import { decisionState, findStep, isDecisionOf, kind, tileName, type GameLog, type Step } from "@kai/engine";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { seatName } from "./describe.ts";
@@ -27,7 +27,7 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
   const [moveTo, setMoveTo] = useState(note.step);
   const set = (patch: Partial<Annotation>) => onSave({ ...note, ...patch });
   // Distinct tiles in the acting hand, for the preferred-cut picker.
-  const hand = [...step.state.hands[actor]!].sort((a, b) => kind(a) - kind(b) || a - b);
+  const hand = [...decisionState(steps, step.index).hands[actor]!].sort((a, b) => kind(a) - kind(b) || a - b);
   const choices = hand.filter((t, i) => i === 0 || tileName(t) !== tileName(hand[i - 1]!));
   const prefTile = note.preferred?.tile;
   const setPref = (p: Annotation["preferred"]) => set({ preferred: p && (p.tile || p.action) ? p : undefined });
@@ -37,12 +37,12 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
   const danger = has("danger") as Extract<Widget, { kind: "danger" }> | undefined;
   const opponents = Array.from({ length: log.players }, (_, i) => i).filter((i) => i !== actor);
   const target = steps[findStep(steps, moveTo)];
-  const moveOk = !!target && isMoveOf(target, pov);
+  const moveOk = !!target && isDecisionOf(target, pov);
 
   return (
     <div class="editor">
       {offMove ? (
-        <p class="error">This note isn't on {seatName(log, pov)}'s move (the reviewed player changed). Move it to one of their steps or delete it.</p>
+        <p class="error">This note isn't on one of {seatName(log, pov)}'s decisions. Move it to one (a discard, call, kan, win, or a discard they could have called) or delete it.</p>
       ) : null}
       <div class="erow kinds">
         {NOTE_KINDS.map((k) => (
@@ -125,7 +125,7 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
         <button disabled={!moveOk || moveTo === note.step} onClick={() => set({ step: moveTo })}>
           Move note
         </button>
-        {!target ? <span class="error">no step {moveTo}</span> : !moveOk ? <span class="error">{moveTo} isn't {seatName(log, pov)}'s move</span> : null}
+        {!target ? <span class="error">no step {moveTo}</span> : !moveOk ? <span class="error">{moveTo} isn't one of {seatName(log, pov)}'s decisions</span> : null}
       </div>
       <div class="preview">
         <div class="dim">Preview · widgets show {seatName(log, actor)}'s view</div>

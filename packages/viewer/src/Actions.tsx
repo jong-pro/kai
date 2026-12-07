@@ -1,6 +1,7 @@
 /**
  * The reviewed player's actions in the current round: "draw 4p discard 9m", "draw 2s riichi discard 5m", "pon E
- * discard 1p", "tsumo 3m", "ron 7p", each badged with its shanten change. Opens from the step id.
+ * discard 1p", "tsumo 3m", "ron 7p", "passed pon on 3p", each badged with its shanten change. Opens from the step id;
+ * picking one jumps to its decision (the discard, call, kan, win, or the passed discard).
  */
 import { actionAt, playerActions, type ActionPart, type GameLog, type PlayerAction, type Step } from "@kai/engine";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -22,12 +23,19 @@ export function ShantenBadge({ a }: { a: PlayerAction }) {
 function Parts({ parts }: { parts: ActionPart[] }) {
   return (
     <span class="parts">
-      {parts.map((p, i) => (
-        <span key={i} class="part">
-          {p.verb}
-          {p.tile !== undefined ? <T t={p.tile} /> : null}
-        </span>
-      ))}
+      {parts.map((p, i) =>
+        p.verb === "pass" ? (
+          <span key={i} class="part passed" title="Another player's discard they could have called; they passed">
+            passed {p.options!.join("/")} on
+            {p.tile !== undefined ? <T t={p.tile} /> : null}
+          </span>
+        ) : (
+          <span key={i} class="part">
+            {p.verb}
+            {p.tile !== undefined ? <T t={p.tile} /> : null}
+          </span>
+        ),
+      )}
     </span>
   );
 }
@@ -75,7 +83,7 @@ export function ActionMenu({ log, steps, step, pov, go }: { log: GameLog; steps:
               role="menuitem"
               class={`act ${i === current ? "cur" : i === before && current < 0 ? "near" : ""}`}
               onClick={() => {
-                go(a.steps[0]!);
+                go(a.decision);
                 setOpen(false);
               }}
             >

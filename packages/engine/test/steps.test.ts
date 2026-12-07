@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionAt, buildSteps, findStep, isMoveOf, kind, playerActions, type GameLog } from "../src/index.ts";
+import { actionAt, buildSteps, callChance, decisionState, findStep, isDecisionOf, isMoveOf, kind, playerActions, shanten, toCounts, type GameLog } from "../src/index.ts";
 import { reviewedGames, tenhouFixtures } from "./helpers.ts";
 
 const all: [string, GameLog][] = [
@@ -114,7 +114,7 @@ describe("playerActions", () => {
     const steps = buildSteps(log);
     for (let ri = 0; ri < log.rounds.length; ri++) {
       for (let seat = 0; seat < log.players; seat++) {
-        const acts = playerActions(steps, ri, seat);
+        const acts = playerActions(steps, ri, seat).filter((a) => a.parts[0]!.verb !== "pass");
         const own = steps.filter((s) => s.roundIndex === ri && isMoveOf(s, seat)).map((s) => s.index);
         expect(acts.flatMap((a) => a.steps).sort((a, b) => a - b)).toEqual(own);
         for (const a of acts) {
@@ -143,5 +143,42 @@ describe("playerActions", () => {
     const win = actionAt(steps, w.index, w.seat!)!;
     expect(["tsumo", "ron"]).toContain(win.parts.at(-1)!.verb);
     expect(win.steps).toContain(w.index + 1);
+  });
+});
+
+describe("decisions", () => {
+  it.each(all)("%s: draws are never decisions; every action has one; actual calls and rons had a chance", (_n, log) => {
+    const steps = buildSteps(log);
+    for (let seat = 0; seat < log.players; seat++) {
+      for (const st of steps) {
+        if (st.kind === "draw" || st.kind === "start" || st.kind === "result" || st.kind === "riichi") expect(isDecisionOf(st, seat)).toBe(false);
+        if ((st.kind === "call" || (st.kind === "win" && st.event?.type === "agari" && st.event.from !== st.seat)) && st.seat === seat) {
+          // The discard just before it (skipping other winners of a double ron) offered the chance.
+          let j = st.index - 1;
+          while (steps[j]!.kind !== "discard") j--;
+          const c = callChance(steps[j]!, seat)!;
+          expect(c, st.id).toBeDefined();
+          const e = st.event!;
+          if (e.type === "call") expect(c[e.kind === "daiminkan" ? "kan" : e.kind], st.id).toBe(true);
+          else expect(c.ron, st.id).toBe(true);
+        }
+      }
+      for (let ri = 0; ri < log.rounds.length; ri++) {
+        for (const a of playerActions(steps, ri, seat)) {
+          expect(a.steps).toContain(a.decision);
+          const d = steps[a.decision]!;
+          if (a.parts[0]!.verb === "draw" && a.parts.at(-1)!.verb === "discard" && !a.parts.some((p) => p.verb === "kan" || p.verb === "kita")) expect(d.kind).toBe("discard");
+        }
+      }
+    }
+  });
+
+  it("a discard's decision position is the hand before the discard", () => {
+    const { log, seat } = reviewedGames()[2]!;
+    const steps = buildSteps(log);
+    const d = steps.find((s) => s.kind === "discard" && s.seat === seat)!;
+    const before = decisionState(steps, d.index);
+    expect(before.hands[seat]!.length).toBe(d.state.hands[seat]!.length + 1);
+    expect(shanten(toCounts(before.hands[seat]!), 0).shanten).toBeLessThanOrEqual(8);
   });
 });

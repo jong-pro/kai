@@ -16,7 +16,6 @@ import {
   visibleCounts,
   type DangerFact,
   type GameLog,
-  type Step,
   type TableState,
   type Tile,
 } from "@kai/engine";
@@ -29,7 +28,8 @@ export const WIDGET_NAMES: Record<Widget["kind"], string> = { efficiency: "Effic
 
 interface Ctx {
   log: GameLog;
-  step: Step;
+  /** The position the choice was made from (for a discard: just before it). */
+  state: TableState;
   seat: number;
   /** The tile the player actually cut next, if any. */
   actual?: Tile;
@@ -50,7 +50,7 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
 const shantenText = (n: number) => (n < 0 ? "complete" : n === 0 ? "tenpai" : `${n}-shanten`);
 
 function Efficiency({ ctx }: { ctx: Ctx }) {
-  const s = ctx.step.state;
+  const s = ctx.state;
   const hand = s.hands[ctx.seat]!;
   const melds = closedMelds(s, ctx.seat);
   const visible = visibleCounts(s, ctx.seat);
@@ -118,7 +118,7 @@ const level = (f: DangerFact) =>
   f.category === "genbutsu" ? "safe" : f.rms === undefined ? "" : f.rms.percent < 3.5 ? "low" : f.rms.percent < 7 ? "mid" : "high";
 
 function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
-  const s = ctx.step.state;
+  const s = ctx.state;
   const table = dangerTable(s, ctx.seat, against?.filter((o) => o !== ctx.seat && o < s.players));
   const name = (o: number) => ctx.log.names[o] || `Seat ${o + 1}`;
   return (
@@ -175,7 +175,7 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
 }
 
 function Blocks({ ctx }: { ctx: Ctx }) {
-  const s = ctx.step.state;
+  const s = ctx.state;
   const hand = s.hands[ctx.seat]!;
   const melds = closedMelds(s, ctx.seat);
   const split = splitBlocks(toCounts(hand), melds);

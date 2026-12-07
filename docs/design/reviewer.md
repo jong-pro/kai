@@ -67,8 +67,12 @@ bottom.
 
 ## Annotations
 A review is about one player, the **reviewed seat**, chosen in edit mode; in view mode it is locked (owner,
-2026-12-07). Annotations attach only to that player's own moves: draws, discards, riichi, calls, kans, kita and
-their win. Other players' moves, round starts and draws take no notes; widgets show the reviewed player's view.
+2026-12-07). Annotations attach only to that player's **decisions** (owner, 2026-12-07): their discards (a riichi is
+noted on its discard), calls, kans, kita and wins, and other players' discards they could have called or ronned
+(passing is a choice too; ron means the shape completes, yaku and furiten unchecked). Draws, round starts and other
+players' moves take no notes. Widgets show the reviewed player's view of the decision: for a discard, the hand just
+before it, so the cut options include the tile actually cut. ↑/↓ step between decisions, and the action list
+jumps to them.
 An annotation is attached to one step. It holds:
 
 - **kind:** small, medium or large (a mistake's size, as in AI reviews), or **good** for a play worth praising

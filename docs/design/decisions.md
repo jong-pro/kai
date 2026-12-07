@@ -107,3 +107,8 @@ can open a tenhou.net/6 log for a test review. History was flattened to one comm
 The viewed seat is the reviewed player. View mode locks it; edit mode chooses it. Notes can only sit on the reviewed
 player's own moves, never on other players' moves. A pasted log opens on the seat named 私 when it has one.
 Source: owner.
+
+## D-022 Notes go on decisions, not on every move (2026-12-07)
+Refines D-021: the reviewed player's draws aren't choices and take no notes; their discards, calls, kans, kita and
+wins do, and so do other players' discards they could have called or ronned. A discard's widgets show the position
+just before it. Source: owner (a riichi note landed on the draw instead of the 9p discard).

@@ -1,4 +1,4 @@
-import { buildSteps, findStep, isMoveOf, isTurnOf, type GameLog, type Step, type Tile } from "@kai/engine";
+import { buildSteps, decisionState, findStep, isDecisionOf, type GameLog, type Step, type Tile } from "@kai/engine";
 import { render } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { ActionMenu, StepBadge } from "./Actions.tsx";
@@ -180,8 +180,8 @@ function App() {
   const nav = {
     prev: () => go(at.current - 1),
     next: () => go(at.current + 1),
-    prevTurn: () => seek(-1, (s) => isTurnOf(s, pov)),
-    nextTurn: () => seek(1, (s) => isTurnOf(s, pov)),
+    prevTurn: () => seek(-1, (s) => isDecisionOf(s, pov)),
+    nextTurn: () => seek(1, (s) => isDecisionOf(s, pov)),
     prevRound: () => {
       const r = steps[at.current]!.roundIndex;
       const start = steps.findIndex((s) => s.roundIndex === r);
@@ -268,17 +268,18 @@ function App() {
   }
 
   const here = notedSteps.get(idx) ?? [];
-  // Notes belong to the reviewed player's own moves, and widgets show that player's view.
+  // Notes belong to the reviewed player's decisions, and widgets show that player's view of the decision.
   const actor = pov;
-  const canNote = isMoveOf(step, pov);
+  const canNote = isDecisionOf(step, pov);
+  const atDecision = decisionState(steps, idx);
   const offMove = (a: Annotation) => {
     const s = steps[findStep(steps, a.step)];
-    return !s || !isMoveOf(s, pov);
+    return !s || !isDecisionOf(s, pov);
   };
   const setPov = (seat: number) => {
     const stranded = notes.filter((a) => {
       const s = steps[findStep(steps, a.step)];
-      return !s || !isMoveOf(s, seat);
+      return !s || !isDecisionOf(s, seat);
     }).length;
     if (stranded && !confirm(`${stranded} note${stranded > 1 ? "s are" : " is"} not on ${seatName(log, seat)}'s moves and will be flagged until moved or deleted. Review ${seatName(log, seat)} anyway?`)) return;
     update((r) => ({ ...r, pov: seat }));
@@ -363,10 +364,10 @@ function App() {
         <div class="col">
           <div class="controls">
             <button onClick={nav.prevRound} title="PgUp">◀◀ Round</button>
-            <button onClick={nav.prevTurn} title="↑">◀ Turn</button>
+            <button onClick={nav.prevTurn} title="↑ the reviewed player's previous decision">◀ Decision</button>
             <button onClick={nav.prev} title="←">◀ Step</button>
             <button onClick={nav.next} title="→">Step ▶</button>
-            <button onClick={nav.nextTurn} title="↓">Turn ▶</button>
+            <button onClick={nav.nextTurn} title="↓ the reviewed player's next decision">Decision ▶</button>
             <button onClick={nav.nextRound} title="PgDn">Round ▶▶</button>
           </div>
           <div class="controls2">
@@ -407,15 +408,15 @@ function App() {
                   onSave={(n) => update((r) => ({ ...r, annotations: r.annotations.map((x) => (x.id === n.id ? n : x)) }))}
                   onDelete={() => update((r) => ({ ...r, annotations: r.annotations.filter((x) => x.id !== a.id) }))}
                   steps={steps}
-                  renderNote={(n) => <Note a={n} log={log} step={step} actor={actor} actual={actualCut} />}
+                  renderNote={(n) => <Note a={n} log={log} state={atDecision} actor={actor} actual={actualCut} />}
                 />
               ) : (
-                <Note key={a.id} a={a} log={log} step={step} actor={actor} actual={actualCut} />
+                <Note key={a.id} a={a} log={log} state={atDecision} actor={actor} actual={actualCut} />
               ),
             )}
             {edit && !canNote ? (
               <p class="quiet">
-                Notes go on {seatName(log, pov)}'s own moves. <kbd>↑</kbd>
+                Notes go on {seatName(log, pov)}'s decisions: discards, calls, kans, wins, and discards they could have called. <kbd>↑</kbd>
                 <kbd>↓</kbd> jump between them.
               </p>
             ) : null}
@@ -437,7 +438,7 @@ function App() {
           <div class="keys">
             <kbd>←</kbd>
             <kbd>→</kbd> step · <kbd>↑</kbd>
-            <kbd>↓</kbd> your turns · <kbd>PgUp</kbd>
+            <kbd>↓</kbd> decisions · <kbd>PgUp</kbd>
             <kbd>PgDn</kbd> round · <kbd>N</kbd>
             <kbd>P</kbd> notes · wheel over the table steps
           </div>
@@ -536,7 +537,7 @@ function NoteIndex({
             <button onClick={() => i >= 0 && go(i)} disabled={i < 0}>
               <span class={`badge k-${a.kind}`}>{KIND_LABEL[a.kind]}</span> {a.step}
               {i >= 0 ? <span class="dim"> · {describeStep(log, steps[i]!)}</span> : <span class="dim"> · step not in this log</span>}
-              {flag?.(a) ? <span class="error"> · not the reviewed player's move</span> : null}
+              {flag?.(a) ? <span class="error"> · not one of the reviewed player's decisions</span> : null}
             </button>
           </li>
         ))}
