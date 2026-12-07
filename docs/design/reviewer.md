@@ -90,6 +90,11 @@ An annotation is attached to one step. It holds:
   - *Danger:* every tile in hand against each opponent, or the chosen ones (genbutsu, suji, kabe/one-chance,
     honours by copies seen, dora proximity), with RiichiBook ranks and RMS percentages.
   - *Six blocks:* the hand split into blocks, with the weakest one marked.
+  - *Value* (owner, 2026-12-07): what the hand is worth at tenpai, for this player's seat (dealer or not), dama and
+    with riichi. Tenpai now or one cut away: each tenpai cut with its waits, live copies, and ron/tsumo values. One
+    step from tenpai: each tile that brings tenpai (live copies), the best cut after it, and the value range of that
+    tenpai. Ura dora and ippatsu are left out; a wait is scored as a plain tile (a red five would add a han); furiten
+    waits are flagged.
 
   A widget stores only its kind and options (for example which opponents), so it always matches the log.
 

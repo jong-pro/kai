@@ -10,3 +10,4 @@ export * from "./value.ts";
 export * from "./context.ts";
 export * from "./blocks.ts";
 export * from "./steps.ts";
+export * from "./projection.ts";

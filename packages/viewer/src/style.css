@@ -142,6 +142,8 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .wtable .acc .t { --W: 16px; --H: 21px; }
 .tag { font-size: 10px; background: #efe6d3; border-radius: 8px; padding: 0 6px; margin-left: 4px; }
 .tag.pref { background: #d6ecdd; }
+.tag.furiten { background: var(--large); color: #fff; }
+.wtable.value tr.first td { border-top: 2px solid var(--line); }
 .tag.dora { background: var(--large); color: #fff; font-weight: 600; }
 .dz.safe { background: #e3f1e6; }
 .dz.low { background: #f1f5e0; }

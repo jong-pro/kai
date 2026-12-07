@@ -14,7 +14,8 @@ export const PREFERRED_ACTIONS: PreferredAction[] = ["call", "skip call", "riich
 export type Widget =
   | { kind: "efficiency" }
   | { kind: "danger"; against?: number[] }
-  | { kind: "blocks" };
+  | { kind: "blocks" }
+  | { kind: "value" };
 
 export interface Annotation {
   id: string;

@@ -21,10 +21,11 @@ import {
 } from "@kai/engine";
 import type { Widget } from "./review.ts";
 import { T, longName } from "./tiles.tsx";
+import { ValueWidget } from "./ValueWidget.tsx";
 
 const closedMelds = (s: TableState, seat: number) => s.melds[seat]!.filter((m) => m.kind !== "kita").length;
 
-export const WIDGET_NAMES: Record<Widget["kind"], string> = { efficiency: "Efficiency", danger: "Danger", blocks: "Six blocks" };
+export const WIDGET_NAMES: Record<Widget["kind"], string> = { efficiency: "Efficiency", danger: "Danger", blocks: "Six blocks", value: "Value" };
 
 interface Ctx {
   log: GameLog;
@@ -42,7 +43,15 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
       <div class="wtitle">
         {WIDGET_NAMES[w.kind]} <span class="dim">· {ctx.log.names[ctx.seat] || `Seat ${ctx.seat + 1}`}'s view</span>
       </div>
-      {w.kind === "efficiency" ? <Efficiency ctx={ctx} /> : w.kind === "danger" ? <Danger ctx={ctx} against={w.against} /> : <Blocks ctx={ctx} />}
+      {w.kind === "efficiency" ? (
+        <Efficiency ctx={ctx} />
+      ) : w.kind === "danger" ? (
+        <Danger ctx={ctx} against={w.against} />
+      ) : w.kind === "value" ? (
+        <ValueWidget state={ctx.state} seat={ctx.seat} actual={ctx.actual} preferred={ctx.preferred} />
+      ) : (
+        <Blocks ctx={ctx} />
+      )}
     </div>
   );
 }
