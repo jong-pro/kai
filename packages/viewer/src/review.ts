@@ -60,6 +60,9 @@ export function newReview(log: RawLog, pov = 0): Review {
 
 export class OpenError extends Error {}
 
+/** The name exports give the player who saved the log. */
+const ME = "私";
+
 /**
  * Read whatever the user dropped or pasted. Returns a review (a new, empty one for a bare log) whose log parses.
  */
@@ -67,6 +70,7 @@ export function openText(text: string): Review {
   const t = text.trim();
   if (!t) throw new OpenError("Nothing to open.");
   let review: Review;
+  let isNew = true;
   if (/tenhou\.net\/\d\/\?log=/.test(t) && !/json=/.test(t)) {
     throw new OpenError(
       "That's a link to a log on Tenhou's server, which a browser page can't fetch. Open it in Tenhou's viewer, " +
@@ -88,12 +92,19 @@ export function openText(text: string): Review {
     }
     const tw = /[?&#]tw=(\d)/.exec(t);
     if (tw) pov = Number(tw[1]);
-    if (isReview(json)) review = json;
+    if (isReview(json)) {
+      review = json;
+      isNew = false;
+    }
     else if (json && typeof json === "object" && Array.isArray((json as Tenhou6).log)) review = newReview(json as Tenhou6, pov);
     else throw new OpenError("JSON found, but it is neither a Kai review nor a tenhou.net/6 log (no \"log\" array).");
   }
   try {
     const log = parseLog(review.log);
+    // A bare log opens on "私" ("me": the exporting player in Tenhou and Mahjong Soul exports) when it has one.
+    // A review keeps the seat its reviewer chose.
+    const me = log.names.indexOf(ME);
+    if (isNew && me >= 0) review.pov = me;
     if (review.pov >= log.players) review.pov = 0;
   } catch (e) {
     throw new OpenError(`The log didn't replay: ${(e as Error).message}`);

@@ -36,6 +36,16 @@ describe("opening", () => {
     expect(parseLog(r.log).rounds.length).toBeGreaterThan(0);
   });
 
+  it("opens a bare log on the seat named 私, but a review on its saved seat", () => {
+    const json = JSON.parse(t6);
+    json.name[2] = "私";
+    const r = openText(`https://tenhou.net/6/#json=${encodeURIComponent(JSON.stringify(json))}&tw=1`);
+    expect(r.pov).toBe(2);
+    expect(openText(JSON.stringify(json)).pov).toBe(2);
+    r.pov = 3;
+    expect(openText(serialize(r)).pov).toBe(3);
+  });
+
   it("opens mjlog XML", () => {
     const r = openText(mjlog);
     expect("mjlog" in r.log).toBe(true);
