@@ -1,6 +1,6 @@
 # Kai
 
-A riichi mahjong log viewer for human reviewers. Open any tenhou.net/6 log, step through it the way Tenhou's own
+解 Kai: a riichi mahjong log viewer for human reviewers. Open any Tenhou game, step through it the way Tenhou's own
 viewer does, and attach feedback to any action: small, medium or large mistakes, or good plays, like an AI review
 but written by a coach. Back a note up with efficiency, danger or six-block widgets computed from the position.
 Download the review as one JSON file, or share it as a link; it all runs in the browser, with no server.
@@ -17,7 +17,7 @@ corepack pnpm test     # engine and viewer tests
 corepack pnpm build    # static site in packages/viewer/dist
 ```
 
-Open a tenhou.net/6 JSON log (Tenhou's viewer exports it; `corepack pnpm majsoul:convert` turns a Mahjong Soul
+Paste a Tenhou game link or id and Kai fetches the whole game from Tenhou; or open a tenhou.net/6 JSON log (Tenhou's viewer exports it; `corepack pnpm majsoul:convert` turns a Mahjong Soul
 record into one), a Tenhou mjlog, or a `.kai.json` review. Keys: ←/→ step, ↑/↓ the viewed player's turns,
 PgUp/PgDn round, N/P notes; the mouse wheel over the table steps too.
 

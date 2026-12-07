@@ -61,6 +61,67 @@ export function newReview(log: RawLog, pov = 0): Review {
 
 export class OpenError extends Error {}
 
+/** A Tenhou game id, e.g. 2026110704gm-0001-0000-7d66651a. */
+const TENHOU_ID = /\b(\d{10}gm-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8})\b/;
+
+/** Tenhou serves a game's full record (mjlog XML) to any page (Access-Control-Allow-Origin: *). */
+export async function fetchTenhouLog(id: string, fetchFn: typeof fetch = fetch): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetchFn(`https://tenhou.net/0/log/?${id}`);
+  } catch (e) {
+    throw new OpenError(`Couldn't reach Tenhou to fetch ${id}: ${(e as Error).message}`);
+  }
+  const text = res.ok ? await res.text() : "";
+  if (!text.trim().startsWith("<")) throw new OpenError(`Tenhou has no game ${id} (or didn't return it).`);
+  return text;
+}
+
+export interface Opened {
+  review: Review;
+  /** Round to start on (a Tenhou link's ts=, or the hand a one-hand export showed). */
+  round?: number;
+  /** Something to tell the user about how it was opened. */
+  note?: string;
+}
+
+/**
+ * Like openText, plus Tenhou game ids and links (tenhou.net/0/?log=…&tw=…&ts=…), which are fetched from Tenhou
+ * as the whole game, and one-hand tenhou.net/6 exports that name their Tenhou game, which are swapped for the whole
+ * game when Tenhou can be reached.
+ */
+export async function openInput(text: string, fetchFn: typeof fetch = fetch): Promise<Opened> {
+  const t = text.trim();
+  const id = TENHOU_ID.exec(t)?.[1];
+  const param = (name: string) => {
+    const m = new RegExp(`[?&#]${name}=(\\d+)`).exec(t);
+    return m ? Number(m[1]) : undefined;
+  };
+  if (id && !/json=/.test(t) && !t.startsWith("{") && !t.startsWith("<")) {
+    const review = openText(await fetchTenhouLog(id, fetchFn));
+    review.title = `Tenhou ${id}`;
+    const tw = param("tw");
+    if (tw !== undefined && tw < parseLog(review.log).players) review.pov = tw;
+    return { review, round: param("ts") };
+  }
+  const review = openText(t);
+  const raw = review.log as Tenhou6;
+  const ref = !("mjlog" in review.log) ? TENHOU_ID.exec(raw.ref ?? "")?.[1] : undefined;
+  if (review.annotations.length === 0 && ref && raw.log.length === 1) {
+    try {
+      const full = openText(await fetchTenhouLog(ref, fetchFn));
+      full.title = review.title || `Tenhou ${ref}`;
+      full.pov = review.pov;
+      const [rd, honba] = (raw.log[0]![0] as number[]) ?? [];
+      const round = parseLog(full.log).rounds.findIndex((r) => r.round === rd && r.honba === honba);
+      return { review: full, round: round >= 0 ? round : undefined, note: "That export held one hand; loaded the whole game from Tenhou." };
+    } catch {
+      return { review, note: "That export holds only one hand, and the whole game couldn't be fetched from Tenhou." };
+    }
+  }
+  return { review };
+}
+
 /** The name exports give the player who saved the log. */
 const ME = "私";
 
@@ -72,12 +133,6 @@ export function openText(text: string): Review {
   if (!t) throw new OpenError("Nothing to open.");
   let review: Review;
   let isNew = true;
-  if (/tenhou\.net\/\d\/\?log=/.test(t) && !/json=/.test(t)) {
-    throw new OpenError(
-      "That's a link to a log on Tenhou's server, which a browser page can't fetch. Open it in Tenhou's viewer, " +
-        "export the log (tenhou.net/6 JSON), and paste or drop that here.",
-    );
-  }
   if (t.startsWith("<")) {
     review = newReview({ mjlog: t });
   } else {

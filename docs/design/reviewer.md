@@ -109,7 +109,9 @@ in the side panel (size, text, preferred, insert widget). Notes can be edited, m
 draft autosaves in the browser (localStorage), so a reload mid-edit loses nothing.
 
 ## Files and sharing
-- **Open:** drop or choose a file, or paste text. Accepted: tenhou.net/6 JSON (what Tenhou's viewer exports; also
+- **Open:** drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
+  bare game id, fetched from `https://tenhou.net/0/log/?<id>` (mjlog XML; Tenhou sends
+  `Access-Control-Allow-Origin: *`) as the whole game, opening on seat `tw` and hand `ts`; tenhou.net/6 JSON (what Tenhou's viewer exports; also
   Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, or a Kai review.
 - **Review file** (`*.kai.json`):
   ```json
@@ -121,8 +123,9 @@ draft autosaves in the browser (localStorage), so a reload mid-edit loses nothin
 - **Download** saves that file. **Share link** puts the same JSON, compressed with the browser's built-in
   `CompressionStream` (deflate) and base64url-encoded, in the URL hash (`…/#review=…`). A hanchan with notes comes to
   a few KB, well within URL limits. The hash never reaches the server, so nothing is stored anywhere.
-- Fetching a log straight from tenhou.net is blocked by the browser's cross-origin rules, so the user pastes or
-  downloads the log first.
+- A tenhou.net/6 export that holds one hand but names its Tenhou game (`ref`) is swapped for the whole game, on the
+  same seat and hand, when Tenhou can be reached; otherwise the one hand opens and the user is told why.
+- Logo: the kanji 解 ("explain, solve") in a red square, left of "Kai"; also the favicon.
 
 ## Build and hosting
 - **Stack:** Vite + TypeScript, a small UI library for the editor (Preact), and the engine package imported

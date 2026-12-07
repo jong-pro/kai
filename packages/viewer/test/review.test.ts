@@ -2,7 +2,7 @@ import { buildSteps, findStep } from "@kai/engine";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { OpenError, decodeShare, encodeShare, makeHash, openText, parseHash, parseLog, serialize, type Review } from "../src/review.ts";
+import { OpenError, openInput, decodeShare, encodeShare, makeHash, openText, parseHash, parseLog, serialize, type Review } from "../src/review.ts";
 
 const DATA = fileURLToPath(new URL("../../../data/", import.meta.url));
 const t6 = readFileSync(DATA + "logs/" + readdirSync(DATA + "logs").find((f) => f.endsWith(".tenhou6.json"))!, "utf8");
@@ -55,7 +55,6 @@ describe("opening", () => {
   it("explains what it can't open", () => {
     expect(() => openText("hello")).toThrow(OpenError);
     expect(() => openText('{"a":1}')).toThrow(/neither a Kai review nor a tenhou.net\/6 log/);
-    expect(() => openText("https://tenhou.net/0/?log=2026110704gm-0001-0000-7d66651a&tw=0")).toThrow(/can't fetch/);
     expect(() => openText('{"format":"kai-review","version":9}')).toThrow(/version 9/);
   });
 });
@@ -77,5 +76,49 @@ describe("review file", () => {
     expect(await decodeShare(payload)).toEqual(r);
     const hash = makeHash("E2-0.37b", payload);
     expect(parseHash(hash)).toEqual({ step: "E2-0.37b", review: payload });
+  });
+});
+
+describe("Tenhou fetching", () => {
+  const fixtureId = readdirSync(DATA + "fixtures/tenhou")[0]!.replace(".mjlog", "");
+  const calls: string[] = [];
+  const fakeFetch = (async (url: string) => {
+    calls.push(url);
+    return url.endsWith(fixtureId) ? new Response(mjlog) : new Response("", { status: 404 });
+  }) as unknown as typeof fetch;
+  const offline = (async () => {
+    throw new Error("offline");
+  }) as unknown as typeof fetch;
+
+  it("fetches the whole game for a Tenhou link, with its seat and hand", async () => {
+    const { review, round } = await openInput(`https://tenhou.net/0/?log=${fixtureId}&tw=2&ts=3`, fakeFetch);
+    expect(calls.at(-1)).toBe(`https://tenhou.net/0/log/?${fixtureId}`);
+    expect(review.pov).toBe(2);
+    expect(round).toBe(3);
+    expect(review.title).toContain(fixtureId);
+    expect(parseLog(review.log).rounds.length).toBeGreaterThan(1);
+  });
+
+  it("fetches for a bare game id", async () => {
+    const { review } = await openInput(fixtureId, fakeFetch);
+    expect("mjlog" in review.log).toBe(true);
+  });
+
+  it("swaps a one-hand export naming its Tenhou game for the whole game, starting on that hand", async () => {
+    const json = JSON.parse(t6);
+    json.log = [json.log[0]];
+    json.ref = fixtureId;
+    const { review, round, note } = await openInput(JSON.stringify(json), fakeFetch);
+    expect(parseLog(review.log).rounds.length).toBeGreaterThan(1);
+    expect(round).toBe(0);
+    expect(note).toMatch(/whole game/);
+    const fallback = await openInput(JSON.stringify(json), offline);
+    expect(parseLog(fallback.review.log).rounds.length).toBe(1);
+    expect(fallback.note).toMatch(/only one hand/);
+  });
+
+  it("explains a game Tenhou doesn't have, or can't be reached", async () => {
+    await expect(openInput("2026010100gm-0000-0000-00000000", fakeFetch)).rejects.toThrow(/no game/);
+    await expect(openInput(fixtureId, offline)).rejects.toThrow(/Couldn't reach Tenhou/);
   });
 });

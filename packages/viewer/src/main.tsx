@@ -11,6 +11,7 @@ import {
   encodeShare,
   makeHash,
   newId,
+  openInput,
   openText,
   parseHash,
   parseLog,
@@ -53,13 +54,13 @@ function App() {
   const steps: Step[] = useMemo(() => (log ? buildSteps(log) : []), [log]);
   const step = steps[idx];
 
-  const load = useCallback((r: Review, stepId?: string) => {
+  const load = useCallback((r: Review, stepId?: string, round?: number) => {
     const lg = parseLog(r.log);
     const st = buildSteps(lg);
     setSaved(r);
     setDraft(null);
     setHandsOpen(r.handsOpen);
-    const i = stepId ? findStep(st, stepId) : -1;
+    const i = stepId ? findStep(st, stepId) : round !== undefined ? st.findIndex((x) => x.roundIndex === round) : -1;
     setIdx(i >= 0 ? i : 0);
     setOpening(false);
     setError("");
@@ -127,15 +128,21 @@ function App() {
     setTimeout(() => setToast(""), 2500);
   };
 
-  const openFromText = (text: string) => {
+  const [busy, setBusy] = useState(false);
+  const openFromText = async (text: string) => {
+    setBusy(true);
+    setError("");
     try {
-      const r = openText(text);
+      const { review: r, round, note } = await openInput(text);
       sharedPayload.current = undefined;
-      load(r);
+      load(r, undefined, round);
       localStorage.setItem(AUTOSAVE, serialize(r));
       localStorage.removeItem(DRAFT);
+      if (note) flash(note);
     } catch (e) {
       setError(e instanceof OpenError ? e.message : `Couldn't open that: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -261,6 +268,7 @@ function App() {
     return (
       <OpenScreen
         onText={openFromText}
+        busy={busy}
         error={error}
         onCancel={review ? () => setOpening(false) : undefined}
       />
@@ -309,7 +317,9 @@ function App() {
   return (
     <div class="app">
       <header>
-        <h1>Kai</h1>
+        <h1>
+          <Logo />
+        </h1>
         {edit ? (
           <input class="title-in" value={review.title} placeholder="Title" onInput={(e) => update((r) => ({ ...r, title: e.currentTarget.value }))} />
         ) : (
@@ -546,17 +556,32 @@ function NoteIndex({
   );
 }
 
+/** The logo: 解 ("to understand, to solve" — kai) beside the name. */
+function Logo() {
+  return (
+    <span class="logo">
+      <span class="logo-kanji" lang="ja">
+        解
+      </span>
+      <span class="logo-name">Kai</span>
+    </span>
+  );
+}
+
 const SAMPLES = import.meta.glob("../../../data/logs/*.tenhou6.json", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
 
-function OpenScreen({ onText, error, onCancel }: { onText: (t: string) => void; error: string; onCancel?: () => void }) {
+function OpenScreen({ onText, error, onCancel, busy }: { onText: (t: string) => void; error: string; onCancel?: () => void; busy: boolean }) {
   const [text, setText] = useState("");
   const file = useRef<HTMLInputElement>(null);
   return (
     <div class="open">
-      <h1>Kai — mahjong log review</h1>
+      <h1>
+        <Logo /> mahjong log review
+      </h1>
       <p>
-        Open a game to review: a <b>tenhou.net/6 JSON</b> log (Tenhou's viewer exports it; Mahjong Soul logs convert to
-        it), a Tenhou <b>mjlog</b>, or a <b>.kai.json</b> review someone sent you. Everything stays in your browser.
+        Open a game to review: paste a <b>Tenhou game link</b> (<code>tenhou.net/0/?log=…</code>) or game id and Kai
+        fetches the whole game from Tenhou; or open a <b>tenhou.net/6 JSON</b> log (Mahjong Soul logs convert to it), a
+        Tenhou <b>mjlog</b>, or a <b>.kai.json</b> review someone sent you. Reviews stay in your browser.
       </p>
       <div class="drop" onClick={() => file.current?.click()}>
         Drop a file here, or click to choose one
@@ -571,11 +596,16 @@ function OpenScreen({ onText, error, onCancel }: { onText: (t: string) => void; 
           }}
         />
       </div>
-      <p>…or paste the log text (or a Tenhou viewer link with <code>json=</code> in it):</p>
-      <textarea value={text} onInput={(e) => setText(e.currentTarget.value)} rows={8} placeholder='{"title": …, "name": […], "log": [[…]]}' />
+      <p>…or paste a Tenhou game link, a game id, or the log text:</p>
+      <textarea
+        value={text}
+        onInput={(e) => setText(e.currentTarget.value)}
+        rows={8}
+        placeholder={"https://tenhou.net/0/?log=2026110704gm-0001-0000-7d66651a&tw=0\n\nor {\"title\": …, \"name\": […], \"log\": [[…]]}"}
+      />
       <div class="openbtns">
-        <button class="primary" disabled={!text.trim()} onClick={() => onText(text)}>
-          Open
+        <button class="primary" disabled={!text.trim() || busy} onClick={() => onText(text)}>
+          {busy ? "Fetching…" : "Open"}
         </button>
         {Object.keys(SAMPLES).length ? (
           <button
