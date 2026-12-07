@@ -108,6 +108,13 @@ in the side panel (size, text, preferred, insert widget). Notes can be edited, m
 (owner, 2026-12-07). Open, Download and Share link work on the saved review, so they're hidden while editing. The
 draft autosaves in the browser (localStorage), so a reload mid-edit loses nothing.
 
+**Your reviews** (owner, 2026-12-07): every review lives in the browser (localStorage) under its own key, listed on
+the open screen with its title, note count and date, to reopen or delete. Opening another game or a share link adds
+an entry instead of overwriting; the review open last comes back on the next visit. Entries with no notes and no
+draft (games only looked at) are dropped when something else is opened, so the list holds real work. Reopening the
+identical review reuses its entry. The old single autosave slot moves into the list. Storage is per browser: to keep
+a review safe or move it, Download it.
+
 ## Files and sharing
 - **Open:** drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
   bare game id, fetched from `https://tenhou.net/0/log/?<id>` (mjlog XML; Tenhou sends
@@ -130,7 +137,8 @@ draft autosaves in the browser (localStorage), so a reload mid-edit loses nothin
 ## Build and hosting
 - **Stack:** Vite + TypeScript, a small UI library for the editor (Preact), and the engine package imported
   directly. No backend.
-- **Hosting:** GitHub Pages via a GitHub Actions workflow, with the kai repo made public (owner, 2026-12-07) once the first version can open a tenhou.net/6 log for a test review; private until then. History was flattened to one commit on 2026-12-07.
+- **Hosting:** GitHub Pages via a GitHub Actions workflow (`.github/workflows/pages.yml`: test, build, deploy on push
+  to main; skipped while the repo is private), with the kai repo made public (owner, 2026-12-07) once the first version can open a tenhou.net/6 log for a test review; private until then. History was flattened to one commit on 2026-12-07.
   Before it goes public:
   - `data/logs` hold real Mahjong Soul nicknames: replace them with seat names.
   - Screenshots and review threads need a check for names.

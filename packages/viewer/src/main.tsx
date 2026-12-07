@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { ActionMenu, StepBadge } from "./Actions.tsx";
 import { describeStep, roundLabel, seatName } from "./describe.ts";
 import { Editor } from "./Editor.tsx";
+import { Library, StorageFull, type LibraryEntry } from "./library.ts";
 import {
   OpenError,
   SIZE_RANK,
@@ -25,10 +26,8 @@ import { Table } from "./Table.tsx";
 import { KIND_LABEL, Note } from "./Note.tsx";
 import { installTileCss, parseTileName } from "./tiles.tsx";
 
-/** The last saved review. */
-const AUTOSAVE = "kai:autosave";
-/** Unsaved edits in progress, so a reload mid-edit loses nothing. */
-const DRAFT = "kai:draft";
+/** Every review kept in this browser ("Your reviews"). */
+const library = new Library();
 /** Trackpad travel per step after the first. */
 const TRACKPAD_PX = 60;
 
@@ -49,6 +48,20 @@ function App() {
   const [toast, setToast] = useState("");
   /** The share payload this page was opened from, kept in the URL until the review is edited. */
   const sharedPayload = useRef<string | undefined>(undefined);
+  /** The library entry of the open review. */
+  const currentId = useRef<string | null>(null);
+  const [entries, setEntries] = useState<LibraryEntry[]>(() => library.list());
+  const refreshList = () => setEntries(library.list());
+  /** Run a library write; storage can fill up. */
+  const keep = (f: () => void) => {
+    try {
+      f();
+    } catch (e) {
+      if (e instanceof StorageFull) flash(e.message);
+      else throw e;
+    }
+    refreshList();
+  };
 
   const log: GameLog | null = useMemo(() => (review ? parseLog(review.log) : null), [review?.log]);
   const steps: Step[] = useMemo(() => (log ? buildSteps(log) : []), [log]);
@@ -66,7 +79,43 @@ function App() {
     setError("");
   }, []);
 
-  // Start: a share link, else the autosaved review, else the open screen.
+  /** Keep a newly opened review in the library and show it. */
+  const loadNew = (r: Review, stepId?: string, round?: number) => {
+    keep(() => {
+      currentId.current = library.add(r);
+    });
+    load(r, stepId, round);
+  };
+
+  const openSaved = (id: string, stepId?: string) => {
+    const text = library.get(id);
+    if (text === null) return;
+    try {
+      const r = openText(text);
+      sharedPayload.current = undefined;
+      currentId.current = id;
+      library.setCurrent(id);
+      load(r, stepId);
+      const d = library.draft(id);
+      if (d) setDraft(openText(d));
+    } catch (e) {
+      setError(`That saved review couldn't be read: ${(e as Error).message}`);
+    }
+  };
+
+  const deleteSaved = (id: string) => {
+    const e = entries.find((x) => x.id === id);
+    if (!confirm(`Delete "${e?.title || "Untitled"}" from this browser? Download it first if you want to keep it.`)) return;
+    library.remove(id);
+    refreshList();
+    if (currentId.current === id) {
+      currentId.current = null;
+      setSaved(null);
+      setDraft(null);
+    }
+  };
+
+  // Start: a share link, else the review open last, else the open screen.
   useEffect(() => {
     installTileCss();
     const { step: s, review: payload } = parseHash(location.hash);
@@ -74,22 +123,13 @@ function App() {
       decodeShare(payload)
         .then((r) => {
           sharedPayload.current = payload;
-          load(r, s);
+          loadNew(r, s);
         })
         .catch((e) => setError(`This share link couldn't be read: ${(e as Error).message}`));
       return;
     }
-    const stored = localStorage.getItem(AUTOSAVE);
-    if (stored) {
-      try {
-        load(openText(stored), s);
-        const d = localStorage.getItem(DRAFT);
-        if (d) setDraft(openText(d));
-        return;
-      } catch {
-        /* fall through to the open screen */
-      }
-    }
+    const id = library.current();
+    if (id) openSaved(id, s);
   }, []);
 
   // Keep the URL on the current step.
@@ -102,7 +142,8 @@ function App() {
   const update = (f: (r: Review) => Review) => setDraft((r) => (r ? f(r) : r));
 
   useEffect(() => {
-    if (draft) localStorage.setItem(DRAFT, serialize(draft));
+    const id = currentId.current;
+    if (draft && id) keep(() => library.saveDraft(id, draft));
   }, [draft]);
 
   const startEdit = () => setDraft(structuredClone(saved));
@@ -112,15 +153,16 @@ function App() {
     const r = { ...draft, annotations: draft.annotations.filter((a) => a.text.trim() || a.preferred || a.widgets.length) };
     setSaved(r);
     setDraft(null);
-    localStorage.setItem(AUTOSAVE, serialize(r));
-    localStorage.removeItem(DRAFT);
+    const id = currentId.current;
+    if (id) keep(() => library.save(id, r));
+    else keep(() => (currentId.current = library.add(r)));
     sharedPayload.current = undefined;
     flash("Saved.");
   };
   const cancel = () => {
     if (draft && saved && serialize(draft) !== serialize(saved) && !confirm("Discard your unsaved changes?")) return;
     setDraft(null);
-    localStorage.removeItem(DRAFT);
+    if (currentId.current) library.dropDraft(currentId.current);
   };
 
   const flash = (msg: string) => {
@@ -135,9 +177,7 @@ function App() {
     try {
       const { review: r, round, note } = await openInput(text);
       sharedPayload.current = undefined;
-      load(r, undefined, round);
-      localStorage.setItem(AUTOSAVE, serialize(r));
-      localStorage.removeItem(DRAFT);
+      loadNew(r, undefined, round);
       if (note) flash(note);
     } catch (e) {
       setError(e instanceof OpenError ? e.message : `Couldn't open that: ${(e as Error).message}`);
@@ -271,6 +311,10 @@ function App() {
         busy={busy}
         error={error}
         onCancel={review ? () => setOpening(false) : undefined}
+        entries={entries}
+        currentId={review ? currentId.current : null}
+        onOpenSaved={openSaved}
+        onDelete={deleteSaved}
       />
     );
   }
@@ -570,7 +614,25 @@ function Logo() {
 
 const SAMPLES = import.meta.glob("../../../data/logs/*.tenhou6.json", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
 
-function OpenScreen({ onText, error, onCancel, busy }: { onText: (t: string) => void; error: string; onCancel?: () => void; busy: boolean }) {
+function OpenScreen({
+  onText,
+  error,
+  onCancel,
+  busy,
+  entries,
+  currentId,
+  onOpenSaved,
+  onDelete,
+}: {
+  onText: (t: string) => void;
+  error: string;
+  onCancel?: () => void;
+  busy: boolean;
+  entries: LibraryEntry[];
+  currentId: string | null;
+  onOpenSaved: (id: string) => void;
+  onDelete: (id: string) => void;
+}) {
   const [text, setText] = useState("");
   const file = useRef<HTMLInputElement>(null);
   return (
@@ -620,7 +682,45 @@ function OpenScreen({ onText, error, onCancel, busy }: { onText: (t: string) => 
         {onCancel ? <button onClick={onCancel}>Cancel</button> : null}
       </div>
       {error ? <p class="error">{error}</p> : null}
+      <YourReviews entries={entries} currentId={currentId} onOpen={onOpenSaved} onDelete={onDelete} />
     </div>
+  );
+}
+
+function YourReviews({
+  entries,
+  currentId,
+  onOpen,
+  onDelete,
+}: {
+  entries: LibraryEntry[];
+  currentId: string | null;
+  onOpen: (id: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  if (!entries.length) return null;
+  return (
+    <section class="library">
+      <h2>Your reviews</h2>
+      <p class="dim">Kept in this browser only. Download a review to keep a copy or move it to another device.</p>
+      <ul>
+        {entries.map((e) => (
+          <li key={e.id} class={e.id === currentId ? "cur" : ""}>
+            <button class="lib-open" onClick={() => onOpen(e.id)}>
+              <span class="lib-title">{e.title || "Untitled"}</span>
+              <span class="dim">
+                {" "}
+                · {e.notes} note{e.notes === 1 ? "" : "s"} · {new Date(e.updated).toLocaleDateString()}
+                {e.id === currentId ? " · open now" : ""}
+              </span>
+            </button>
+            <button class="lib-del" title="Delete from this browser" onClick={() => onDelete(e.id)}>
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
