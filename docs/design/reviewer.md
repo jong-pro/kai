@@ -45,6 +45,12 @@ A double ron gives each winner their own pair of steps. Step ids are stable and 
 round, the event index within it, and a sub-step letter. The URL hash holds the current step, so any point in the
 game is a link.
 
+Each step has a one-line description ("East discards 4p"). On the reviewed player's discards it carries the turn's
+shanten change ("2 shanten → 1 shanten": the hand at the start of the turn against after the discard). Clicking the
+step id lists the reviewed player's actions in the round ("draw 4p discard 9m", "draw 2s riichi discard 5m",
+"pon E discard 1p", "tsumo 3m", "ron 7p"), each badged with its shanten change when there is one; picking one jumps
+there (owner, 2026-12-07).
+
 Navigation, as in Tenhou's viewer and killer_mortal_gui:
 - ← / → or the mouse wheel over the table: previous / next step.
 - ↑ / ↓: previous / next turn of the viewed seat (skips other players' steps).

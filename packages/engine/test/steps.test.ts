@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSteps, findStep, isMoveOf, kind, type GameLog } from "../src/index.ts";
+import { actionAt, buildSteps, findStep, isMoveOf, kind, playerActions, type GameLog } from "../src/index.ts";
 import { reviewedGames, tenhouFixtures } from "./helpers.ts";
 
 const all: [string, GameLog][] = [
@@ -106,5 +106,42 @@ describe("isMoveOf", () => {
     for (const s of own) expect(s.seat).toBe(seat);
     for (const s of steps.filter((s) => s.kind === "start" || s.kind === "ryuukyoku")) expect(isMoveOf(s, seat)).toBe(false);
     expect(steps.some((s) => s.kind === "discard" && s.seat !== seat && !isMoveOf(s, seat))).toBe(true);
+  });
+});
+
+describe("playerActions", () => {
+  it.each(all)("%s: every own step belongs to exactly one action, and turns end in a discard or a win", (_n, log) => {
+    const steps = buildSteps(log);
+    for (let ri = 0; ri < log.rounds.length; ri++) {
+      for (let seat = 0; seat < log.players; seat++) {
+        const acts = playerActions(steps, ri, seat);
+        const own = steps.filter((s) => s.roundIndex === ri && isMoveOf(s, seat)).map((s) => s.index);
+        expect(acts.flatMap((a) => a.steps).sort((a, b) => a - b)).toEqual(own);
+        for (const a of acts) {
+          const last = a.parts.at(-1)!.verb;
+          const roundEnds = a.steps.at(-1) === own.at(-1);
+          if (!roundEnds) expect(["discard", "tsumo", "ron"]).toContain(last);
+          if (last === "discard") {
+            expect(a.shantenAfter).toBeDefined();
+            // A turn improves the hand by at most one shanten per tile it takes in (replacement draws included).
+            const takes = a.parts.filter((p) => ["draw", "chi", "pon"].includes(p.verb) || (p.verb === "kan" && a.parts[0] === p)).length;
+            expect(a.shantenAfter!).toBeGreaterThanOrEqual(a.shantenBefore! - takes);
+          }
+          if (a.parts.some((p) => p.verb === "riichi")) expect(a.shantenAfter).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("labels a riichi turn and a win", () => {
+    const { log } = reviewedGames()[2]!;
+    const steps = buildSteps(log);
+    const r = steps.find((s) => s.kind === "riichi")!;
+    const act = actionAt(steps, r.index, r.seat!)!;
+    expect(act.parts.map((p) => p.verb)).toEqual(["draw", "riichi", "discard"]);
+    const w = steps.find((s) => s.kind === "win")!;
+    const win = actionAt(steps, w.index, w.seat!)!;
+    expect(["tsumo", "ron"]).toContain(win.parts.at(-1)!.verb);
+    expect(win.steps).toContain(w.index + 1);
   });
 });

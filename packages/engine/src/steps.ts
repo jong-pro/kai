@@ -125,3 +125,94 @@ export function isTurnOf(step: Step, seat: number): boolean {
 export function isMoveOf(step: Step, seat: number): boolean {
   return step.seat === seat && step.kind !== "start" && step.kind !== "ryuukyoku";
 }
+
+/** One part of an action: "draw 4p", "riichi", "discard 9m", "pon E", "kan 5s", "kita", "tsumo 3m", "ron 7p". */
+export interface ActionPart {
+  verb: "draw" | "discard" | "riichi" | "chi" | "pon" | "kan" | "kita" | "tsumo" | "ron";
+  tile?: Tile;
+}
+
+/**
+ * A player's action within a round: a turn from its draw or call to its discard (with any kans, kita and riichi in
+ * between), a tsumo, or a ron.
+ */
+export interface PlayerAction {
+  /** Indexes of the steps in this action; the first is where the turn starts (draw, call, or the ron). */
+  steps: number[];
+  /** The player's own turn number in the round (draws and calls count); for a ron, the turn it came after. */
+  turn: number;
+  parts: ActionPart[];
+  /** Shanten of the 13-tile hand when the turn started, and after its discard (only for turns ending in a discard). */
+  shantenBefore?: number;
+  shantenAfter?: number;
+}
+
+const handShanten = (s: TableState, seat: number) =>
+  shanten(toCounts(s.hands[seat]!), s.melds[seat]!.filter((m) => m.kind !== "kita").length).shanten;
+
+/** `seat`'s actions in round `roundIndex`, in order. */
+export function playerActions(steps: Step[], roundIndex: number, seat: number): PlayerAction[] {
+  const out: PlayerAction[] = [];
+  let cur: PlayerAction | undefined;
+  let lastTurn = 0;
+  for (const st of steps) {
+    if (st.roundIndex !== roundIndex || st.seat !== seat) continue;
+    const prev = steps[st.index - 1]!;
+    const start = (parts: ActionPart[]) => {
+      cur = { steps: [st.index], turn: st.turn ?? lastTurn, parts, shantenBefore: handShanten(prev.state, seat) };
+      out.push(cur);
+    };
+    const e = st.event;
+    switch (st.kind) {
+      case "draw":
+        // A draw while a turn is still open (after a kan or kita) is its replacement draw.
+        if (cur) {
+          cur.steps.push(st.index);
+          cur.parts.push({ verb: "draw", tile: st.tile });
+        } else start([{ verb: "draw", tile: st.tile }]);
+        lastTurn = st.turn ?? lastTurn;
+        break;
+      case "call":
+        start([{ verb: e?.type === "call" && e.kind !== "daiminkan" ? e.kind : "kan", tile: st.tile }]);
+        lastTurn = st.turn ?? lastTurn;
+        break;
+      case "kan":
+      case "kita":
+      case "riichi":
+        if (!cur) break;
+        cur.steps.push(st.index);
+        cur.parts.push(st.kind === "kita" ? { verb: "kita" } : st.kind === "kan" ? { verb: "kan", tile: st.tile } : { verb: "riichi" });
+        break;
+      case "discard":
+        if (!cur) break;
+        cur.steps.push(st.index);
+        cur.parts.push({ verb: "discard", tile: st.tile });
+        cur.shantenAfter = handShanten(st.state, seat);
+        cur = undefined;
+        break;
+      case "win":
+        if (e?.type === "agari" && e.from === seat && cur) {
+          // Tsumo: the turn's draw is the winning tile.
+          cur.steps.push(st.index);
+          cur.parts = [...cur.parts.slice(0, -1), { verb: "tsumo", tile: st.tile }];
+          cur.shantenBefore = undefined;
+        } else {
+          cur = { steps: [st.index], turn: lastTurn, parts: [{ verb: "ron", tile: st.tile }] };
+          out.push(cur);
+        }
+        break;
+      case "result":
+        if (cur) cur.steps.push(st.index);
+        cur = undefined;
+        break;
+    }
+  }
+  return out;
+}
+
+/** The action containing step `index`, if it is one of `seat`'s. */
+export function actionAt(steps: Step[], index: number, seat: number): PlayerAction | undefined {
+  const st = steps[index];
+  if (!st) return undefined;
+  return playerActions(steps, st.roundIndex, seat).find((a) => a.steps.includes(index));
+}

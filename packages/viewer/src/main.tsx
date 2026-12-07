@@ -1,6 +1,7 @@
 import { buildSteps, findStep, isMoveOf, isTurnOf, type GameLog, type Step, type Tile } from "@kai/engine";
 import { render } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { ActionMenu, StepBadge } from "./Actions.tsx";
 import { describeStep, roundLabel, seatName } from "./describe.ts";
 import { Editor } from "./Editor.tsx";
 import {
@@ -388,10 +389,8 @@ function App() {
                 </option>
               ))}
             </select>{" "}
-            <a href={makeHash(step.id)} class="stepid" title="Link to this step">
-              {step.id}
-            </a>{" "}
-            · {describeStep(log, step)}
+            <ActionMenu log={log} steps={steps} step={step} pov={pov} go={go} /> · {describeStep(log, step)}{" "}
+            <StepBadge steps={steps} step={step} pov={pov} />
           </div>
           <div class="panel">
             {here.length === 0 && !edit ? <p class="quiet">No notes at this step.</p> : null}
