@@ -1,0 +1,518 @@
+import { buildSteps, findStep, isTurnOf, type GameLog, type Step, type Tile } from "@kai/engine";
+import { render } from "preact";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { describeStep, roundLabel, seatName } from "./describe.ts";
+import { Editor } from "./Editor.tsx";
+import {
+  OpenError,
+  SIZE_RANK,
+  decodeShare,
+  encodeShare,
+  makeHash,
+  newId,
+  openText,
+  parseHash,
+  parseLog,
+  serialize,
+  type Annotation,
+  type NoteKind,
+  type Review,
+} from "./review.ts";
+import "./style.css";
+import { Table } from "./Table.tsx";
+import { KIND_LABEL, Note } from "./Note.tsx";
+import { installTileCss, parseTileName } from "./tiles.tsx";
+
+const AUTOSAVE = "kai:autosave";
+
+type MinSize = 1 | 2 | 3;
+
+function App() {
+  const [review, setReview] = useState<Review | null>(null);
+  const [idx, setIdx] = useState(0);
+  const [edit, setEdit] = useState(false);
+  const [minSize, setMinSize] = useState<MinSize>(1);
+  const [showGood, setShowGood] = useState(true);
+  const [handsOpen, setHandsOpen] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  /** Set once the review is changed here; only then does it autosave (a reader browsing a shared review doesn't). */
+  const dirty = useRef(false);
+  /** The share payload this page was opened from, kept in the URL until the review is edited. */
+  const sharedPayload = useRef<string | undefined>(undefined);
+
+  const log: GameLog | null = useMemo(() => (review ? parseLog(review.log) : null), [review?.log]);
+  const steps: Step[] = useMemo(() => (log ? buildSteps(log) : []), [log]);
+  const step = steps[idx];
+
+  const load = useCallback((r: Review, stepId?: string) => {
+    const lg = parseLog(r.log);
+    const st = buildSteps(lg);
+    setReview(r);
+    setHandsOpen(r.handsOpen);
+    const i = stepId ? findStep(st, stepId) : -1;
+    setIdx(i >= 0 ? i : 0);
+    setOpening(false);
+    setError("");
+  }, []);
+
+  // Start: a share link, else the autosaved review, else the open screen.
+  useEffect(() => {
+    installTileCss();
+    const { step: s, review: payload } = parseHash(location.hash);
+    if (payload) {
+      decodeShare(payload)
+        .then((r) => {
+          sharedPayload.current = payload;
+          load(r, s);
+        })
+        .catch((e) => setError(`This share link couldn't be read: ${(e as Error).message}`));
+      return;
+    }
+    const saved = localStorage.getItem(AUTOSAVE);
+    if (saved) {
+      try {
+        load(openText(saved), s);
+        return;
+      } catch {
+        /* fall through to the open screen */
+      }
+    }
+  }, []);
+
+  // Keep the URL on the current step.
+  useEffect(() => {
+    if (!step) return;
+    history.replaceState(null, "", makeHash(step.id, sharedPayload.current) || location.pathname);
+  }, [step?.id]);
+
+  const update = (f: (r: Review) => Review) => {
+    setReview((r) => {
+      if (!r) return r;
+      const next = f(r);
+      dirty.current = true;
+      sharedPayload.current = undefined;
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (review && dirty.current) localStorage.setItem(AUTOSAVE, serialize(review));
+  }, [review]);
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2500);
+  };
+
+  const openFromText = (text: string) => {
+    try {
+      const r = openText(text);
+      sharedPayload.current = undefined;
+      dirty.current = true;
+      load(r);
+      localStorage.setItem(AUTOSAVE, serialize(r));
+    } catch (e) {
+      setError(e instanceof OpenError ? e.message : `Couldn't open that: ${(e as Error).message}`);
+    }
+  };
+
+  // Drop a file anywhere.
+  useEffect(() => {
+    const over = (e: DragEvent) => e.preventDefault();
+    const drop = async (e: DragEvent) => {
+      e.preventDefault();
+      const f = e.dataTransfer?.files[0];
+      if (f) openFromText(await f.text());
+    };
+    addEventListener("dragover", over);
+    addEventListener("drop", drop);
+    return () => {
+      removeEventListener("dragover", over);
+      removeEventListener("drop", drop);
+    };
+  }, []);
+
+  const pov = review?.pov ?? 0;
+  const notes = review?.annotations ?? [];
+  const visibleKind = (k: NoteKind) => (k === "good" ? showGood : SIZE_RANK[k] >= minSize);
+  const notedSteps = useMemo(() => {
+    const m = new Map<number, Annotation[]>();
+    for (const a of notes) {
+      const i = findStep(steps, a.step);
+      if (i >= 0) m.set(i, [...(m.get(i) ?? []), a]);
+    }
+    return m;
+  }, [notes, steps]);
+
+  const go = (i: number) => setIdx(Math.max(0, Math.min(steps.length - 1, i)));
+  const seek = (dir: 1 | -1, pred: (s: Step) => boolean) => {
+    for (let i = idx + dir; i >= 0 && i < steps.length; i += dir) if (pred(steps[i]!)) return go(i);
+  };
+  const nav = {
+    prev: () => go(idx - 1),
+    next: () => go(idx + 1),
+    prevTurn: () => seek(-1, (s) => isTurnOf(s, pov)),
+    nextTurn: () => seek(1, (s) => isTurnOf(s, pov)),
+    prevRound: () => {
+      const r = step!.roundIndex;
+      const start = steps.findIndex((s) => s.roundIndex === r);
+      go(idx > start ? start : steps.findIndex((s) => s.roundIndex === r - 1));
+    },
+    nextRound: () => {
+      const i = steps.findIndex((s) => s.roundIndex === step!.roundIndex + 1);
+      if (i >= 0) go(i);
+    },
+    nextNote: () => seek(1, (s) => (notedSteps.get(s.index) ?? []).some((a) => visibleKind(a.kind))),
+    prevNote: () => seek(-1, (s) => (notedSteps.get(s.index) ?? []).some((a) => visibleKind(a.kind))),
+  };
+
+  // Keyboard, as in Tenhou's viewer: ←/→ step, ↑/↓ own turn, PgUp/PgDn round, N/P note.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!review) return;
+      const map: Record<string, () => void> = {
+        ArrowLeft: nav.prev,
+        ArrowRight: nav.next,
+        ArrowUp: nav.prevTurn,
+        ArrowDown: nav.nextTurn,
+        PageUp: nav.prevRound,
+        PageDown: nav.nextRound,
+        n: nav.nextNote,
+        p: nav.prevNote,
+        Home: () => go(0),
+        End: () => go(steps.length - 1),
+      };
+      const f = map[e.key];
+      if (f) {
+        e.preventDefault();
+        f();
+      }
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  });
+
+  // Mouse wheel over the table steps through the game.
+  const wheelAcc = useRef(0);
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    wheelAcc.current += e.deltaY;
+    if (Math.abs(wheelAcc.current) >= 40) {
+      wheelAcc.current > 0 ? nav.next() : nav.prev();
+      wheelAcc.current = 0;
+    }
+  };
+  const boardWrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = boardWrap.current;
+    if (!el) return;
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
+  if (!review || !log || !step || opening) {
+    return (
+      <OpenScreen
+        onText={openFromText}
+        error={error}
+        onCancel={review ? () => setOpening(false) : undefined}
+      />
+    );
+  }
+
+  const here = notedSteps.get(idx) ?? [];
+  const actor = step.seat ?? pov;
+  const actualCut = nextCut(steps, idx, actor);
+  const prefTile = here.map((a) => (a.preferred?.tile ? parseTileName(a.preferred.tile) : undefined)).find((t) => t !== undefined);
+
+  const download = () => {
+    const blob = new Blob([serialize(review)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(review.title || "review").replace(/[^\w.-]+/g, "_").slice(0, 60)}.kai.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const share = async () => {
+    const payload = await encodeShare(review);
+    const link = `${location.origin}${location.pathname}${makeHash(step.id, payload)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      flash(`Share link copied (${Math.round(link.length / 1024)} KB). It holds the whole review; nothing is uploaded.`);
+    } catch {
+      prompt("Copy this link:", link);
+    }
+  };
+
+  return (
+    <div class="app">
+      <header>
+        <h1>Kai</h1>
+        {edit ? (
+          <input class="title-in" value={review.title} placeholder="Title" onInput={(e) => update((r) => ({ ...r, title: e.currentTarget.value }))} />
+        ) : (
+          <span class="title">{review.title}</span>
+        )}
+        {edit ? (
+          <input class="rev-in" value={review.reviewer} placeholder="Reviewer" onInput={(e) => update((r) => ({ ...r, reviewer: e.currentTarget.value }))} />
+        ) : review.reviewer ? (
+          <span class="sub">reviewed by {review.reviewer}</span>
+        ) : null}
+        <span class="spacer" />
+        <label class="hdr">
+          Viewing
+          <select value={pov} onChange={(e) => update((r) => ({ ...r, pov: Number(e.currentTarget.value) }))}>
+            {log.names.map((_, s) => (
+              <option key={s} value={s}>
+                {seatName(log, s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="hdr">
+          <input type="checkbox" checked={handsOpen} onChange={(e) => setHandsOpen(e.currentTarget.checked)} /> All hands
+        </label>
+        <button onClick={() => setOpening(true)}>Open…</button>
+        <button onClick={download} title="Save the review as a .kai.json file">Download</button>
+        <button onClick={share} title="Copy a link that carries the whole review">Share link</button>
+        <button class={edit ? "on" : ""} onClick={() => setEdit(!edit)}>
+          {edit ? "Done editing" : "Edit"}
+        </button>
+      </header>
+      {toast ? <div class="toast">{toast}</div> : null}
+      <main>
+        <div class="boardcol">
+          <div ref={boardWrap}>
+            <Table log={log} step={step} pov={pov} handsOpen={handsOpen} preferredTile={prefTile} actor={actor} />
+          </div>
+          <Timeline steps={steps} idx={idx} notedSteps={notedSteps} visibleKind={visibleKind} go={go} log={log} />
+        </div>
+        <div class="col">
+          <div class="controls">
+            <button onClick={nav.prevRound} title="PgUp">◀◀ Round</button>
+            <button onClick={nav.prevTurn} title="↑">◀ Turn</button>
+            <button onClick={nav.prev} title="←">◀ Step</button>
+            <button onClick={nav.next} title="→">Step ▶</button>
+            <button onClick={nav.nextTurn} title="↓">Turn ▶</button>
+            <button onClick={nav.nextRound} title="PgDn">Round ▶▶</button>
+          </div>
+          <div class="controls2">
+            <button onClick={nav.prevNote} title="P">◀ Note</button>
+            <select value={minSize} onChange={(e) => setMinSize(Number(e.currentTarget.value) as MinSize)} title="Which mistakes N/P and the timeline show">
+              <option value={1}>All mistakes</option>
+              <option value={2}>Medium and large</option>
+              <option value={3}>Large only</option>
+            </select>
+            <label>
+              <input type="checkbox" checked={showGood} onChange={(e) => setShowGood(e.currentTarget.checked)} /> Good plays
+            </label>
+            <button onClick={nav.nextNote} title="N">Note ▶</button>
+          </div>
+          <div class="where">
+            <select value={step.roundIndex} onChange={(e) => go(steps.findIndex((s) => s.roundIndex === Number(e.currentTarget.value)))}>
+              {log.rounds.map((_, ri) => (
+                <option key={ri} value={ri}>
+                  {roundLabel(log, ri)}
+                </option>
+              ))}
+            </select>{" "}
+            <a href={makeHash(step.id)} class="stepid" title="Link to this step">
+              {step.id}
+            </a>{" "}
+            · {describeStep(log, step)}
+          </div>
+          <div class="panel">
+            {here.length === 0 && !edit ? <p class="quiet">No notes at this step.</p> : null}
+            {here.map((a) =>
+              edit ? (
+                <Editor
+                  key={a.id}
+                  note={a}
+                  log={log}
+                  step={step}
+                  actor={actor}
+                  onSave={(n) => update((r) => ({ ...r, annotations: r.annotations.map((x) => (x.id === n.id ? n : x)) }))}
+                  onDelete={() => update((r) => ({ ...r, annotations: r.annotations.filter((x) => x.id !== a.id) }))}
+                  steps={steps}
+                  renderNote={(n) => <Note a={n} log={log} step={step} actor={actor} actual={actualCut} />}
+                />
+              ) : (
+                <Note key={a.id} a={a} log={log} step={step} actor={actor} actual={actualCut} />
+              ),
+            )}
+            {edit ? (
+              <button
+                class="add"
+                onClick={() =>
+                  update((r) => ({
+                    ...r,
+                    annotations: [...r.annotations, { id: newId(r), step: step.id, kind: "medium", text: "", widgets: [] }],
+                  }))
+                }
+              >
+                + Add note at {step.id}
+              </button>
+            ) : null}
+          </div>
+          <NoteIndex notes={notes} steps={steps} log={log} go={go} visibleKind={visibleKind} current={idx} />
+          <div class="keys">
+            <kbd>←</kbd>
+            <kbd>→</kbd> step · <kbd>↑</kbd>
+            <kbd>↓</kbd> your turns · <kbd>PgUp</kbd>
+            <kbd>PgDn</kbd> round · <kbd>N</kbd>
+            <kbd>P</kbd> notes · wheel over the table steps
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** The tile `seat` cuts next in this round, from step `i` on. */
+function nextCut(steps: Step[], i: number, seat: number): Tile | undefined {
+  const ri = steps[i]!.roundIndex;
+  if (steps[i]!.kind === "discard" && steps[i]!.seat === seat) return steps[i]!.tile;
+  for (let j = i + 1; j < steps.length && steps[j]!.roundIndex === ri; j++) {
+    const s = steps[j]!;
+    if (s.seat !== seat) continue;
+    if (s.kind === "discard") return s.tile;
+    if (s.kind === "draw" || s.kind === "call") return undefined;
+  }
+  return undefined;
+}
+
+function Timeline({
+  steps,
+  idx,
+  notedSteps,
+  visibleKind,
+  go,
+  log,
+}: {
+  steps: Step[];
+  idx: number;
+  notedSteps: Map<number, Annotation[]>;
+  visibleKind: (k: NoteKind) => boolean;
+  go: (i: number) => void;
+  log: GameLog;
+}) {
+  const n = steps.length;
+  const pct = (i: number) => `${(i / Math.max(1, n - 1)) * 100}%`;
+  const starts = steps.filter((s) => s.kind === "start");
+  const marks = [...notedSteps.entries()].flatMap(([i, as]) => {
+    const shown = as.filter((a) => visibleKind(a.kind));
+    if (!shown.length) return [];
+    const top = shown.reduce((x, y) => (SIZE_RANK[y.kind] > SIZE_RANK[x.kind] ? y : x));
+    return [{ i, kind: top.kind }];
+  });
+  const onClick = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    go(Math.round(((e.clientX - r.left) / r.width) * (n - 1)));
+  };
+  return (
+    <div class="timeline" onClick={onClick} title="Click to jump">
+      {starts.map((s) => (
+        <span key={s.id} class="tl-round" style={{ left: pct(s.index) }}>
+          <span class="tl-label">{roundLabel(log, s.roundIndex)}</span>
+        </span>
+      ))}
+      {marks.map((m) => (
+        <span key={m.i} class={`tl-mark k-${m.kind}`} style={{ left: pct(m.i) }} />
+      ))}
+      <span class="tl-cursor" style={{ left: pct(idx) }} />
+    </div>
+  );
+}
+
+function NoteIndex({
+  notes,
+  steps,
+  log,
+  go,
+  visibleKind,
+  current,
+}: {
+  notes: Annotation[];
+  steps: Step[];
+  log: GameLog;
+  go: (i: number) => void;
+  visibleKind: (k: NoteKind) => boolean;
+  current: number;
+}) {
+  const list = notes
+    .map((a) => ({ a, i: findStep(steps, a.step) }))
+    .filter((x) => visibleKind(x.a.kind))
+    .sort((x, y) => x.i - y.i);
+  if (!list.length) return null;
+  return (
+    <details class="index">
+      <summary>
+        All notes ({list.length}) <span class="dim">— jump to any; their text shows when you get there</span>
+      </summary>
+      <ul>
+        {list.map(({ a, i }) => (
+          <li key={a.id} class={i === current ? "cur" : ""}>
+            <button onClick={() => i >= 0 && go(i)} disabled={i < 0}>
+              <span class={`badge k-${a.kind}`}>{KIND_LABEL[a.kind]}</span> {a.step}
+              {i >= 0 ? <span class="dim"> · {describeStep(log, steps[i]!)}</span> : <span class="dim"> · step not in this log</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const SAMPLES = import.meta.glob("../../../data/logs/*.tenhou6.json", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+
+function OpenScreen({ onText, error, onCancel }: { onText: (t: string) => void; error: string; onCancel?: () => void }) {
+  const [text, setText] = useState("");
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <div class="open">
+      <h1>Kai — mahjong log review</h1>
+      <p>
+        Open a game to review: a <b>tenhou.net/6 JSON</b> log (Tenhou's viewer exports it; Mahjong Soul logs convert to
+        it), a Tenhou <b>mjlog</b>, or a <b>.kai.json</b> review someone sent you. Everything stays in your browser.
+      </p>
+      <div class="drop" onClick={() => file.current?.click()}>
+        Drop a file here, or click to choose one
+        <input
+          ref={file}
+          type="file"
+          accept=".json,.mjlog,.xml,.txt"
+          hidden
+          onChange={async (e) => {
+            const f = e.currentTarget.files?.[0];
+            if (f) onText(await f.text());
+          }}
+        />
+      </div>
+      <p>…or paste the log text (or a Tenhou viewer link with <code>json=</code> in it):</p>
+      <textarea value={text} onInput={(e) => setText(e.currentTarget.value)} rows={8} placeholder='{"title": …, "name": […], "log": [[…]]}' />
+      <div class="openbtns">
+        <button class="primary" disabled={!text.trim()} onClick={() => onText(text)}>
+          Open
+        </button>
+        {Object.keys(SAMPLES).length ? (
+          <button
+            onClick={async () => {
+              const first = Object.values(SAMPLES)[0]!;
+              onText(await first());
+            }}
+          >
+            Try a sample game
+          </button>
+        ) : null}
+        {onCancel ? <button onClick={onCancel}>Cancel</button> : null}
+      </div>
+      {error ? <p class="error">{error}</p> : null}
+    </div>
+  );
+}
+
+render(<App />, document.getElementById("app")!);

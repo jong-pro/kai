@@ -1,0 +1,22 @@
+{
+  "name": "@kai/viewer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kai reviewer: the static web viewer and editor (reviewer.md).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kai/engine": "workspace:*",
+    "preact": "^10.27.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.0",
+    "vite": "^7.1.0"
+  }
+}

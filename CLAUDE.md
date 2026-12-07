@@ -11,8 +11,11 @@ no server (D-019). 4-player and sanma.
   - `danger.md` — the danger facts the danger widget shows.
 - `docs/research/` — research notes, facts tagged [V] verified / [I] inferred / [S] secondary.
 - `packages/engine/` — TypeScript engine: ingest (`src/ingest/`: Tenhou mjlog, tenhou.net/6), replay to positions,
-  shanten/efficiency, hand value, blocks, danger facts. `corepack pnpm test` / `corepack pnpm typecheck` from the root.
-- `data/logs/` — decoded logs in tenhou.net/6 JSON (player names replaced by seat names); `data/reviews/` — the
+  the viewer's step builder (`src/steps.ts`), shanten/efficiency, hand value, blocks, danger facts.
+- `packages/viewer/` — the web app (Vite + Preact): table, stepping, notes, editor, widgets, review file and share
+  links (`src/review.ts`).
+- From the root: `corepack pnpm dev` / `test` / `typecheck` / `build`.
+- `data/logs/` — decoded logs in tenhou.net/6 JSON (player names replaced by seat names; the viewer's samples); `data/reviews/` — the
   owner's two reviews, to become sample review files; `data/fixtures/tenhou/` — public Tenhou mjlogs (4p, sanma).
 - `assets/tiles/` — tile art (FluffyStuff, CC0).
 - `memory/` — durable agent memory for this project (see below).

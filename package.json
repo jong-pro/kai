@@ -3,10 +3,14 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
+    "dev": "corepack pnpm --filter @kai/viewer dev",
+    "build": "corepack pnpm --filter @kai/viewer build",
+    "test": "corepack pnpm -r test",
+    "typecheck": "corepack pnpm -r typecheck",
     "majsoul:convert": "node scripts/majsoul-to-tenhou6.mjs"
   },
   "devDependencies": {

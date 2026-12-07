@@ -20,3 +20,4 @@ Projects and people whose work Kai builds on.
 - **killer_mortal_gui** (killerducky / Andy Olsen, MIT, github.com/killerducky/killer_mortal_gui) — the
   viewer's table layout (hands and ponds around a central info square, step-through controls) follows its design. Kai's
   code is its own.
+- **Preact** (MIT) and **Vite** (MIT) — the viewer's UI library and build tool.
