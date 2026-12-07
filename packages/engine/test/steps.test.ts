@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionAt, buildSteps, callChance, decisionState, findStep, isDecisionOf, isMoveOf, kind, playerActions, shanten, toCounts, type GameLog } from "../src/index.ts";
+import { actionAt, tenpaiNote, buildSteps, callChance, decisionState, findStep, isDecisionOf, isMoveOf, kind, playerActions, shanten, toCounts, type GameLog } from "../src/index.ts";
 import { reviewedGames, tenhouFixtures } from "./helpers.ts";
 
 const all: [string, GameLog][] = [
@@ -180,5 +180,20 @@ describe("decisions", () => {
     const before = decisionState(steps, d.index);
     expect(before.hands[seat]!.length).toBe(d.state.hands[seat]!.length + 1);
     expect(shanten(toCounts(before.hands[seat]!), 0).shanten).toBeLessThanOrEqual(8);
+  });
+});
+
+describe("tenpai notes", () => {
+  it.each(all)("%s: best is never worse than the actual cut; riichi turns reach tenpai unless already there", (_n, log) => {
+    const steps = buildSteps(log);
+    for (let ri = 0; ri < log.rounds.length; ri++)
+      for (let seat = 0; seat < log.players; seat++)
+        for (const a of playerActions(steps, ri, seat)) {
+          if (a.shantenAfter === undefined) continue;
+          expect(a.shantenBest!).toBeLessThanOrEqual(a.shantenAfter);
+          const note = tenpaiNote(a);
+          if (a.parts.some((p) => p.verb === "riichi")) expect(note === "tenpai" || a.shantenBefore === 0).toBe(true);
+          if (note === "tenpai declined") expect(a.shantenAfter).toBeGreaterThan(0);
+        }
   });
 });

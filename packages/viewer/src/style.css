@@ -115,7 +115,11 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .part { display: inline-flex; align-items: center; gap: 3px; }
 .part.passed { color: var(--dim); font-style: italic; }
 .part .t, .where .part .t { --W: 18px; --H: 24px; }
-.sbadge { font: 11px system-ui, sans-serif; border-radius: 9px; padding: 1px 7px; white-space: nowrap; margin-left: auto; }
+.sbadge, .ttag { font: 11px system-ui, sans-serif; border-radius: 9px; padding: 1px 7px; white-space: nowrap; }
+.actlist .badges { margin-left: auto; display: inline-flex; gap: 4px; }
+.where .ttag { margin-left: 4px; }
+.ttag.reached { background: var(--good); color: #fff; font-weight: 600; }
+.ttag.declined { background: var(--medium); color: #fff; font-weight: 600; }
 .where .sbadge { margin-left: 4px; }
 .sbadge.better { background: #d6ecdd; color: #1d5a36; }
 .sbadge.worse { background: #f8d6d0; color: #8a2a1f; }

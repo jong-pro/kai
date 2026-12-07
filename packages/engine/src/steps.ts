@@ -198,6 +198,29 @@ export interface PlayerAction {
   /** Shanten of the 13-tile hand when the turn started, and after its discard (only for turns ending in a discard). */
   shantenBefore?: number;
   shantenAfter?: number;
+  /** The best shanten any discard from the same hand would have left (turns ending in a discard). */
+  shantenBest?: number;
+}
+
+/** "tenpai": the turn reached tenpai; "tenpai declined": another cut would have been tenpai and this one isn't. */
+export function tenpaiNote(a: PlayerAction): "tenpai" | "tenpai declined" | undefined {
+  if (a.shantenAfter === undefined || a.shantenBest === undefined) return undefined;
+  if (a.shantenAfter === 0 && a.shantenBefore !== 0) return "tenpai";
+  if (a.shantenBest === 0 && a.shantenAfter > 0) return "tenpai declined";
+  return undefined;
+}
+
+/** Lowest shanten reachable by discarding one tile from a 3n+2 hand. */
+function bestDiscardShanten(hand: Tile[], melds: number): number {
+  const counts = toCounts(hand);
+  let best = Infinity;
+  for (let k = 0; k < 34; k++) {
+    if (!counts[k]) continue;
+    counts[k]!--;
+    best = Math.min(best, shanten(counts, melds).shanten);
+    counts[k]!++;
+  }
+  return best;
 }
 
 const handShanten = (s: TableState, seat: number) =>
@@ -249,6 +272,7 @@ export function playerActions(steps: Step[], roundIndex: number, seat: number): 
         cur.steps.push(st.index);
         cur.parts.push({ verb: "discard", tile: st.tile });
         cur.shantenAfter = handShanten(st.state, seat);
+        cur.shantenBest = bestDiscardShanten(prev.state.hands[seat]!, prev.state.melds[seat]!.filter((m) => m.kind !== "kita").length);
         cur = undefined;
         break;
       case "win":

@@ -3,7 +3,7 @@
  * discard 1p", "tsumo 3m", "ron 7p", "passed pon on 3p", each badged with its shanten change. Opens from the step id;
  * picking one jumps to its decision (the discard, call, kan, win, or the passed discard).
  */
-import { actionAt, playerActions, type ActionPart, type GameLog, type PlayerAction, type Step } from "@kai/engine";
+import { actionAt, playerActions, tenpaiNote, type ActionPart, type GameLog, type PlayerAction, type Step } from "@kai/engine";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { seatName } from "./describe.ts";
 import { T } from "./tiles.tsx";
@@ -17,6 +17,16 @@ export function ShantenBadge({ a }: { a: PlayerAction }) {
     <span class={`sbadge ${better ? "better" : "worse"}`} title="Shanten of the hand at the start of the turn → after the discard">
       {shantenName(a.shantenBefore)} → {shantenName(a.shantenAfter)}
     </span>
+  );
+}
+
+export function TenpaiTag({ a }: { a: PlayerAction }) {
+  const n = tenpaiNote(a);
+  if (!n) return null;
+  return n === "tenpai" ? (
+    <span class="ttag reached" title="This turn made the hand tenpai">tenpai</span>
+  ) : (
+    <span class="ttag declined" title={`Another cut would have been tenpai; this one left ${shantenName(a.shantenAfter!)}`}>tenpai declined</span>
   );
 }
 
@@ -44,7 +54,12 @@ function Parts({ parts }: { parts: ActionPart[] }) {
 export function StepBadge({ steps, step, pov }: { steps: Step[]; step: Step; pov: number }) {
   if (step.seat !== pov || step.kind !== "discard") return null;
   const a = actionAt(steps, step.index, pov);
-  return a ? <ShantenBadge a={a} /> : null;
+  return a ? (
+    <>
+      <ShantenBadge a={a} />
+      <TenpaiTag a={a} />
+    </>
+  ) : null;
 }
 
 export function ActionMenu({ log, steps, step, pov, go }: { log: GameLog; steps: Step[]; step: Step; pov: number; go: (i: number) => void }) {
@@ -87,9 +102,12 @@ export function ActionMenu({ log, steps, step, pov, go }: { log: GameLog; steps:
                 setOpen(false);
               }}
             >
-              <span class="turn">T{a.turn}</span>
+              <span class="turn">{a.parts[0]!.verb === "pass" ? "" : `T${a.turn}`}</span>
               <Parts parts={a.parts} />
-              <ShantenBadge a={a} />
+              <span class="badges">
+                <ShantenBadge a={a} />
+                <TenpaiTag a={a} />
+              </span>
             </button>
           ))}
         </div>

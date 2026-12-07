@@ -48,8 +48,9 @@ game is a link.
 Each step has a one-line description ("East discards 4p"). On the reviewed player's discards it carries the turn's
 shanten change ("2 shanten → 1 shanten": the hand at the start of the turn against after the discard). Clicking the
 step id lists the reviewed player's actions in the round ("draw 4p discard 9m", "draw 2s riichi discard 5m",
-"pon E discard 1p", "tsumo 3m", "ron 7p"), each badged with its shanten change when there is one; picking one jumps
-there (owner, 2026-12-07).
+"pon E discard 1p", "tsumo 3m", "ron 7p"), each badged with its shanten change when there is one, **tenpai** when the turn reached tenpai, and **tenpai
+declined** when another cut would have been tenpai and the actual one isn't; picking one jumps there (owner,
+2026-12-07).
 
 Navigation, as in Tenhou's viewer and killer_mortal_gui:
 - ← / → or the mouse wheel over the table: previous / next step.
