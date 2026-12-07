@@ -1,0 +1,132 @@
+# Kai reviewer: a log viewer with human annotations
+
+Status: Proposed (2026-12-07) — supersedes the rule-based review (architecture.md pipeline, principle packs,
+principles.md as detectors, eval-set scoring) once accepted.
+
+## Goal
+A static web app, published on GitHub Pages, that opens any tenhou.net/6 log and lets a human reviewer annotate it
+the way an AI review is annotated. It works offline, with no accounts, no database and no server.
+
+- **View mode:** steps through the game the way Tenhou's own viewer does. Annotations are ranked small, medium or
+  large; the viewer can jump between them, or only those above a chosen size, just as with an AI review.
+- **Edit mode:** the reviewer attaches feedback to any step. Into each note they can insert calculator widgets:
+  efficiency, danger, six-block. Those are computed from the position, never typed by hand.
+- **Sharing:** the review is one JSON file (the log plus the annotations). The reviewer downloads it and sends it;
+  the reader opens it in their own browser. A share link that carries the whole review inside the URL also works
+  without any server (see "Sharing").
+
+Kai no longer judges play itself. The calculators stay because they back up a human's argument: "4p was 7%
+against the new riichi; 9p was genbutsu" is a widget, not a rule.
+
+## What stays, what goes
+| Keep (packages/engine) | Remove |
+|---|---|
+| `tiles`, `log`, ingest (tenhou.net/6 JSON, Tenhou mjlog XML), `replay` | `analyze/` (evidence, packs, decisions, cases), `packs/`, CEL and YAML dependencies |
+| `shanten`/`efficiency`/`ukeire`, `danger` (facts, RiichiBook ranks, RMS %) | `principles.md`, `principle-packs.md`, `eval-set.md` results → marked Superseded (kept in history) |
+| `blocks` (six-block widget), `value`/`yaku`/`context` (result screens, tenpai values in widgets) | Report mockup (`docs/design/mockups/`) |
+| Tile art (`assets/tiles`), the owner's reviews in `data/reviews` (become sample reviews) | MCP server plans (D-010/D-016): dropped (owner, 2026-12-07); the engine stays pure TypeScript, so it could return |
+
+## Stepping (Tenhou-viewer feel)
+The game is a list of **steps**. Each step is a stopping point: it can be shown, screenshotted, linked to and
+annotated. Within a round:
+
+| Event | Steps |
+|---|---|
+| Round start | 1: all starting hands, dora indicator, scores |
+| Draw | 1: the tile appears apart at the right of the hand |
+| Discard | 1: the tile goes into the pond (tsumogiri shown dimmed) |
+| Riichi | 2: **"Riichi"** callout with the tile still in hand → the declaration tile goes in sideways. The stick appears with the next step if nobody rons (Tenhou's order) |
+| Chi / pon / open kan | 1: **"Pon"** (etc.) callout, the meld forms, the called tile leaves the pond |
+| Closed kan, added kan, kita | 1: callout and meld; a new dora indicator shows with it |
+| Ron / tsumo | 2: **"Ron"** callout with the winner's hand opened → result: yaku, han/fu, points, score changes (the hand value calculator checks the platform's numbers) |
+| Draw (ryuukyoku) | 1: tenpai hands opened, score changes |
+
+A double ron gives each winner their own pair of steps. Step ids are stable and readable: `E2-0.37b` means the
+round, the event index within it, and a sub-step letter. The URL hash holds the current step, so any point in the
+game is a link.
+
+Navigation, as in Tenhou's viewer and killer_mortal_gui:
+- ← / → or the mouse wheel over the table: previous / next step.
+- ↑ / ↓: previous / next turn of the viewed seat (skips other players' steps).
+- PgUp / PgDn: previous / next round. A round list jumps anywhere.
+- N / P: next / previous annotation at or above the size filter (small+, medium+, large only).
+
+## The table
+The layout follows killer_mortal_gui: four hands around a centre square with ponds, round, wall count, sticks and
+honba, dora indicators, seat winds and scores. Riichi and called tiles are sideways. The viewed seat sits at the
+bottom.
+
+**Hands:** by default only the viewed seat's hand is open, so the reader sees what the player saw (owner,
+2026-12-07). A toggle opens all hands, as in Tenhou's viewer; a review can save either default.
+
+## Annotations
+An annotation is attached to one step. It holds:
+
+- **kind:** small, medium or large (a mistake's size, as in AI reviews), or **good** for a play worth praising
+  (shown in green; owner, 2026-12-07). The size filter applies to mistakes; good plays have their own show/hide
+  toggle.
+- **text:** plain text with light formatting (paragraphs, bold, links). Tile codes such as `4p` or `[0m]` render
+  as tile images.
+- **preferred** (optional): the action the reviewer would have taken: a tile, "call", "skip call", "riichi" or
+  "dama". It is outlined on the table the way an AI review shows its choice.
+- **widgets** (optional, any number): computed live from the position at that step, from the acting player's
+  view.
+  - *Efficiency:* every discard with the resulting shanten, live acceptance and the accepted tiles; the actual
+    and preferred cuts are marked.
+  - *Danger:* every tile in hand against each opponent, or the chosen ones (genbutsu, suji, kabe/one-chance,
+    honours by copies seen, dora proximity), with RiichiBook ranks and RMS percentages.
+  - *Six blocks:* the hand split into blocks, with the weakest one marked.
+
+  A widget stores only its kind and options (for example which opponents), so it always matches the log.
+
+**Viewing:** a step with an annotation is marked on the timeline in its size's colour. The side panel shows the
+notes at the current step only; later steps stay hidden until you reach them. An index lists every annotation for
+jumping.
+
+**Editing:** an Edit toggle. At any step: "Add note" opens the editor in the side panel (size, text, preferred,
+insert widget). Notes can be edited, moved to another step or deleted. Work in progress autosaves in the browser
+(localStorage) so a reload loses nothing.
+
+## Files and sharing
+- **Open:** drop or choose a file, or paste text. Accepted: tenhou.net/6 JSON (what Tenhou's viewer exports; also
+  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, or a Kai review.
+- **Review file** (`*.kai.json`):
+  ```json
+  { "format": "kai-review", "version": 1, "title": "…", "reviewer": "…", "created": "2026-12-07",
+    "pov": 2, "handsOpen": true, "log": { …tenhou.net/6 JSON… },
+    "annotations": [ { "id": "a1", "step": "E2-0.37b", "kind": "large", "text": "…",
+                       "preferred": { "tile": "9p" }, "widgets": [ { "kind": "danger", "against": [1, 3] } ] } ] }
+  ```
+- **Download** saves that file. **Share link** puts the same JSON, compressed with the browser's built-in
+  `CompressionStream` (deflate) and base64url-encoded, in the URL hash (`…/#review=…`). A hanchan with notes comes to
+  a few KB, well within URL limits. The hash never reaches the server, so nothing is stored anywhere.
+- Fetching a log straight from tenhou.net is blocked by the browser's cross-origin rules, so the user pastes or
+  downloads the log first.
+
+## Build and hosting
+- **Stack:** Vite + TypeScript, a small UI library for the editor (Preact), and the engine package imported
+  directly. No backend.
+- **Hosting:** GitHub Pages via a GitHub Actions workflow, with the kai repo made public (owner, 2026-12-07).
+  Before it goes public:
+  - `data/logs` hold real Mahjong Soul nicknames: replace them with seat names.
+  - Screenshots and review threads need a check for names.
+  - Git history still contains the originals, so publish from a fresh history (or rewrite it).
+  These need the owner's go-ahead at deploy time.
+- **Offline:** the built site can also be produced as a single HTML file (tiles and code inlined) that opens from
+  disk.
+- **Tests:** the engine keeps its tests. New tests:
+  - the step builder (the riichi/call/ron order above, on the fixtures and the reviewed games);
+  - the review file round-trip (save → load → same steps);
+  - widget output at known positions (the existing danger and efficiency checks).
+
+## Credits
+- killer_mortal_gui (killerducky, MIT): the table layout and navigation.
+- FluffyStuff tiles (CC0).
+- Tenhou's viewer: the stepping model (studied, not copied).
+
+## Build order (after acceptance)
+1. Remove the rule-based code and docs (marked Superseded); add the step builder and its tests.
+2. View mode: table, stepping, keyboard/wheel, links, round list, open file / paste.
+3. Annotations in view mode, with the owner's two reviews converted to `.kai.json` as samples.
+4. Edit mode, widgets, download, share link, autosave.
+5. GitHub Pages deploy; single-file build.

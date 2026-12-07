@@ -1,0 +1,14 @@
+{
+  "name": "@kai/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kai engine: log ingest, replay, efficiency and danger calculators. Pure: no filesystem or network I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}

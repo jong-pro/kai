@@ -1,0 +1,22 @@
+# Thanks
+
+Projects and people whose work Kai builds on.
+
+- **anyRiichi** (joshk0/anyriichi) — Tenhou log access research, Mahjong Soul capture research and the debug
+  extension used to capture the owner's reviewed replays.
+- **mjai-reviewer** (Equim-chan, Apache-2.0) — studied for how AI log review works; informs Kai's design
+  (`docs/research/review-engines.md`). No code used.
+- **akochan** (critter-mj) — licence reviewed; not used.
+- **majsoul-naga** (AsaChiri, MIT) — used as a pinned devDependency to decode Mahjong Soul `fetchGameRecord`
+  captures into tenhou.net/6 JSON (`scripts/majsoul-to-tenhou6.mjs`, D-008).
+- **Daina Chiba, *Riichi Book I*** (CC BY-NC 3.0, github.com/dainachiba/RiichiBooks) — the safety ranking scale
+  (AAA … D) shown in the danger widget (`docs/design/danger.md`).
+- **Nemata, *現代麻雀技術論*** (edited by Fukuchi Makoto), and the anonymous translator of *Riichi Mahjong Strategy* —
+  the deal-in percentage table shown in the danger widget.
+- **Riichi-Trainer** (Euophrys, GPL-3.0) — the efficiency/ukeire tool and replay-analyzer ideas behind Kai's
+  `efficiency` tool. No code used (GPL-3.0 would bind Kai's licence); Kai implements its own shanten/ukeire.
+- **riichi-mahjong-tiles** (FluffyStuff, CC0 / public domain, github.com/FluffyStuff/riichi-mahjong-tiles) — the
+  tile artwork (`assets/tiles/`, the Regular set, minified with svgo).
+- **killer_mortal_gui** (killerducky / Andy Olsen, MIT, github.com/killerducky/killer_mortal_gui) — the
+  viewer's table layout (hands and ponds around a central info square, step-through controls) follows its design. Kai's
+  code is its own.

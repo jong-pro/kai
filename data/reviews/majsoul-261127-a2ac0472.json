@@ -1,0 +1,353 @@
+{
+  "source": {
+    "platform": "majsoul",
+    "log_id": "261127-a2ac0472-c5c5-40fe-bc2d-17c6562e7b57",
+    "log_file": "data/logs/majsoul-261127-a2ac0472-c5c5-40fe-bc2d-17c6562e7b57.tenhou6.json",
+    "thread": "R2",
+    "reviewed_seat": 2,
+    "rules": "4p hanchan, Mahjong Soul friendly match"
+  },
+  "notes": "State refs as in R1.",
+  "cases": [
+    {
+      "id": "R2-E1-0-cut-6m",
+      "round": "E1",
+      "honba": 0,
+      "turn": 3,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "6m",
+      "preferred": [
+        "4p (break the 46p block)"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-003",
+        "P-005"
+      ],
+      "reviewer_text": "cutting 6m from a pair to keep 7m (confirm ryanmen) / So this hand is very early and honestly it's very good. I think we need the flexibility from 667m. We'd love to pon and get mangan from yaku yaku toitoi, even if its a bit unlikely. Additionally, we're at 6blocks: [13] [667] [46] [55] [WW] [FFF] / We need to break a block, and while considering toitoi and dora acceptance, I'm thinking of cutting the 46p block starting with 4p / cutting 4p also furthers the slight possibility of honitsu in manzu, which will have a minimum value of 5200 / but honitsu is a bit slow here"
+    },
+    {
+      "id": "R2-E1-0-chii",
+      "round": "E1",
+      "honba": 0,
+      "turn": 9,
+      "phase": "decision",
+      "decision": "call",
+      "actual": "chii 5p (456p), cut 8p",
+      "preferred": [
+        "skip; call later (late row 2 / early row 3)"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-001"
+      ],
+      "reviewer_text": "this chii caps your possible hand value to 2k assuming you don't find a dora before you cut the other 8p / i think i would support this chii as oya, but not from west seat / we have mangan material, lets hold out a little more / from this seat and hand shape, i would take this chii in like late row 2 or early row 3"
+    },
+    {
+      "id": "R2-E1-0-pass-chi-7m-tenpai",
+      "round": "E1",
+      "honba": 0,
+      "turn": 13,
+      "phase": "call-chance",
+      "decision": "pass",
+      "actual": "no call (passed chi on 7m, hand 567m 55s 33666z + chi 456p, tenpai)",
+      "verdict": "good",
+      "confidence": "high",
+      "principles": [
+        "P-001"
+      ],
+      "reviewer_text": "yes we passed chi, but we already had that shape in our hand. it's pretty standard not to do something like this because of kuikae rules and it would needlessly give information about our hand to others as well. because of kuikae, actually taking this would actually force us to break tenpai because we couldn't chii 7m and deal 7m. the hand was already tenpai!",
+      "source_note": "Owner's comment on the Kai report mockup, 2026-12-04 (not part of the original Discord review)."
+    },
+    {
+      "id": "R2-E2-0-cut-4p",
+      "round": "E2",
+      "honba": 0,
+      "turn": 12,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "4p",
+      "preferred": [
+        "9p"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-006"
+      ],
+      "reviewer_text": "i know this is a really sticky situation but 4p is very dangerous for the new riichi. i might play 9p to have two turns of safety and be safe from the new riichi ippatsu. it's obviously not safe to oya, but i feel like dodging ippatsu is more important. also, 9p9p has a chance of getting you back in tenpai",
+      "followups": [
+        {
+          "student": "how do you tell it's especially dangerous for the new riichi?",
+          "reviewer": "I mean it's a suit they haven't cut much of / And you know they're purging manzu / Also, when someone chases they may be able to target the original riichi genbutsu / It's a small thing to consider, not huge"
+        }
+      ]
+    },
+    {
+      "id": "R2-E2-0-cut-8p",
+      "round": "E2",
+      "honba": 0,
+      "turn": 14,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "8p (tsumogiri)",
+      "preferred": [
+        "3p"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-006"
+      ],
+      "reviewer_text": "idk if this was a mistake, but 8p did not pass the new riichi, so it's pretty dangerous. since we're fully folding, 3p"
+    },
+    {
+      "id": "R2-E3-0-cut-dora-north",
+      "round": "E3",
+      "honba": 0,
+      "turn": 6,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "4z (North, dora)",
+      "preferred": [
+        "4p (tsumogiri)"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-004"
+      ],
+      "reviewer_text": "we cut pei to keep dora 4p / i know it's very efficient to have this shape where you can pon 9s, but you'll be on this shitty penchan / i'd rather keep the dora so that people are scared to deal it for a little longer. i think i would tsumogiri the 4p",
+      "teaching_note": "Dora this round is North (4z). The student cut the North dora to keep the drawn 4p; the reviewer's 'keep dora 4p' was a slip (confirmed by the owner 2026-12-04). Kai should say: keep the North (dora), tsumogiri the 4p."
+    },
+    {
+      "id": "R2-E3-0-keep-dora-north",
+      "round": "E3",
+      "honba": 0,
+      "turn": 5,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "Gr (kept N, the dora: indicator W)",
+      "verdict": "fine",
+      "confidence": "medium",
+      "principles": [
+        "P-004",
+        "P-009"
+      ],
+      "reviewer_text": "isn't north the dora? at turn 5, we advise the user to throw the dora because it's more valuable to others.",
+      "source_note": "Owner's comment on the Kai report mockup, 2026-12-04 (not part of the original Discord review): advising to cut the dora North first was wrong."
+    },
+    {
+      "id": "R2-E4-0-honitsu",
+      "round": "E4",
+      "honba": 0,
+      "turn": 3,
+      "phase": "decision",
+      "decision": "discard",
+      "actual": "1z",
+      "preferred": [
+        "4p (go honitsu)"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-005"
+      ],
+      "reviewer_text": "ok hear me out ... this should be honitsu. cut 4p / you need the points, and it feels like its possible to pair up a yakuhai and pon (yaku honitsu dora = mangan), or even it could be closed for dama mangan / no question, it requires some more lucky draws / but you need to leave the door for a lucky outcome open / otherwise this feels like riichi dora 1 and iipeikou if you're lucky"
+    },
+    {
+      "id": "R2-E4-0-two-riichi-cut",
+      "round": "E4",
+      "honba": 0,
+      "turn": 12,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "2m",
+      "preferred": [
+        "1m"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-006"
+      ],
+      "reviewer_text": "we cut 2m here to dodge the two riichis. i kinda like 1m. it is one chance to toimen and safe for kamicha, and lets you pon 2 kinds of genbutsu from shimo cha to return to honitsu tenpai in the event that 8s becomes safer"
+    },
+    {
+      "id": "R2-S1-0-cut-7m",
+      "round": "S1",
+      "honba": 0,
+      "turn": 10,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "7m",
+      "preferred": [
+        "9p"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-003",
+        "P-011"
+      ],
+      "reviewer_text": "cut 7m to keep 9p / I think we would like the flexibility of 577m. I think 9p goes back out / 6 block situation",
+      "followups": [
+        {
+          "student": "why are shapes like 577 better?",
+          "reviewer": "577 can become 567 or 777 / or in the case the ipk fills in then 77 is your pair"
+        }
+      ]
+    },
+    {
+      "id": "R2-S1-0-dama",
+      "round": "S1",
+      "honba": 0,
+      "turn": 16,
+      "phase": "after-discard",
+      "decision": "riichi",
+      "actual": "dama (cut 5p)",
+      "preferred": [
+        "riichi"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-008"
+      ],
+      "reviewer_text": "we dama pinfu dora 1 takame ipk+another dora, but i think we need to maximize the possible value from the other riichi player. throw a stick / your yasume is dealer genbutsu, but its only pinfu dora1 / you need points / sure, dama will make another 4s come out easier, but you're not that happy ronning 2k"
+    },
+    {
+      "id": "R2-S2-1-decline-tenpai",
+      "round": "S2",
+      "honba": 1,
+      "turn": 9,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "2m (tsumogiri, declines tenpai)",
+      "preferred": [
+        "4m (nakasuji) for tenpai, dama or riichi"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-007"
+      ],
+      "reviewer_text": "decline tenpai by tsumogiri 2m / i think we gotta take this tenpai and cut the nakasuji 4m. i'm not saying we have to throw a stick, because obviously this is super dangerous. but tsumo dora 3 is mangan / and you can't really afford to cut 3s for pinfu, its too dangerous"
+    },
+    {
+      "id": "R2-S2-1-riichi",
+      "round": "S2",
+      "honba": 1,
+      "turn": 10,
+      "phase": "after-discard",
+      "decision": "riichi",
+      "actual": "riichi, cut 3m",
+      "preferred": [],
+      "verdict": "fine",
+      "confidence": "close-call",
+      "principles": [
+        "P-007",
+        "P-008"
+      ],
+      "reviewer_text": "this stick is gutsy LOL / in a way, i like it because you're last but you gonna have a heart attack if you ever draw a hatsu",
+      "outcome": "won haneman (riichi pinfu ...), +14300"
+    },
+    {
+      "id": "R2-S3-0-cut-dora-chun",
+      "round": "S3",
+      "honba": 0,
+      "turn": 6,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "7z (Red, dora)",
+      "preferred": [
+        "hold the dora until 1-shanten/tenpai or danger"
+      ],
+      "verdict": "mistake",
+      "confidence": "high",
+      "principles": [
+        "P-004"
+      ],
+      "reviewer_text": "this earlyish dora cut again (1) reduces your hand potential (2) helps other people play their hands more freely / we should only cut it once we're 1shanten or tenpai or there is more danger visible"
+    },
+    {
+      "id": "R2-S3-0-tanyao-9s",
+      "round": "S3",
+      "honba": 0,
+      "turn": 7,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "8s",
+      "preferred": [
+        "9s"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-005",
+        "P-011"
+      ],
+      "reviewer_text": "from here the hand really wants to be tanyao so just cut 9s"
+    },
+    {
+      "id": "R2-S3-0-headless",
+      "round": "S3",
+      "honba": 0,
+      "turn": 9,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "6m",
+      "preferred": [
+        "2p",
+        "5p",
+        "8p"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-011"
+      ],
+      "reviewer_text": "draw 4m, cut 6m / so this is a headless iishanten problem, here's the efficiency calculator / i think i might've made a mistake here too in-game, but according to the calculator, fixing two runs in pinzu and cutting any of 258p is better by a longshot / i think the easiest way to see it is that 66m is provisionally your pair, but there's 6 ways for it to also participate in a ryanmen / and for the pair to shift into one of the souzu / idk this is hard"
+    },
+    {
+      "id": "R2-S3-0-riichi-vs-dama",
+      "round": "S3",
+      "honba": 0,
+      "turn": 12,
+      "phase": "after-discard",
+      "decision": "riichi",
+      "actual": "riichi, cut 4s",
+      "preferred": [
+        "dama"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-008"
+      ],
+      "reviewer_text": "draw 4m riichi cut 4s / this is a fine push as dealer buuut the scores are very tight and we have plenty of potential genbutsu / i like to dama this / tanpin dora is 5800, perfect to enter s4 with a cushion, but if you draw another dora ... i'd like to fold"
+    },
+    {
+      "id": "R2-S4-0-cut-south-first",
+      "round": "S4",
+      "honba": 0,
+      "turn": 1,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "6z",
+      "preferred": [
+        "2z (South) first"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-009"
+      ],
+      "reviewer_text": "this is minor, but i think you should cut south first because it is more valuable to someone else than it is to you. scores are close, so you want to cut it before toimen can pair it up. if it's already paired, well. at least you know. lol / https://natsuai.com/mahjong/digital/chapter-1-1/"
+    }
+  ],
+  "summary_text": "S4 - nothing you did wrong there .... just unlucky. / I think the themes are similar with the last log! I'll stop reviewing the next ones since i think there's a few themes to think about / these take a while and i'll probably have to keep saying the same thing"
+}

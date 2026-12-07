@@ -1,0 +1,100 @@
+# Decision log
+
+Append-only. Each entry: id, date, decision, why, source.
+
+## D-001 Standalone repo (2026-12-04)
+Kai is its own repo, not part of anyRiichi. The two may later talk to each other as black boxes (e.g. a
+"review this game" link from anyRiichi). Source: owner, kickoff answers.
+
+## D-002 Hosted from the start (2026-12-04) — superseded by D-010
+Kai is designed as a hosted web app from v1; local runs are for iteration. Source: owner.
+
+## D-003 Sanma in v1 (2026-12-04)
+3-player support ships with the first version, alongside 4-player. Source: owner.
+
+## D-004 v1 input is Tenhou log ids (2026-12-04)
+The first version reviews Tenhou logs by id/URL only. Mahjong Soul comes later; for now Mahjong Soul captures are
+used only to build training/eval data from the owner's past reviews. Source: owner.
+
+## D-005 Detectors, not an AI engine, decide what gets flagged (2026-12-04)
+Kai flags decisions with deterministic detectors that encode coaching principles; the LLM explains and converses
+but never computes tile math. No Mortal/akochan baseline in v1 (weights unavailable / license limits / no sanma —
+see `docs/research/review-engines.md`). Source: proposal accepted in conversation; architecture details still
+`Proposed`.
+
+## D-006 Kai teaches concepts to beginner–intermediate players (2026-12-04)
+Kai will be weaker than a quantitative ML model, and that's accepted. Its audience is beginner-to-intermediate
+human learners, and its purpose is to reinforce the concepts in the resources they read (RiichiBooks, natsuai's
+Mahjong Digital, the owner's book library). Findings cite those resources and are ranked by teaching value.
+Source: owner.
+
+## D-007 Private repo; owner's reviews and screenshots are committed, books never (2026-12-04)
+The repo stays private for now. Cleaned review threads (student anonymized, Discord links removed), the matched
+screenshots and the decoded logs are committed under `data/` as training/eval data. Book PDFs are never committed.
+Resolves Q-006. Source: owner.
+
+## D-008 Mahjong Soul decoding uses majsoul-naga as a black-box dependency (2026-12-04)
+`majsoul-naga` (AsaChiri, MIT) is a devDependency pinned to a commit; `scripts/majsoul-to-tenhou6.mjs` runs its
+userscript inside a `node:vm` context with no network, filesystem or GM_* APIs and calls only its exported
+converter. 4-player only; Kai's own converter (with sanma) comes when Mahjong Soul becomes a user feature.
+Resolves Q-007. Source: owner.
+
+## D-009 Book rules by default; conflicting viewpoints are shown, attributed (2026-12-04)
+When the books and the owner (or two books) disagree, Kai keeps the book rule as its default verdict, and
+presents the other viewpoints alongside with their source ("RiichiBook: …; RMS: …; the reviewer's view: …").
+Kai doesn't have to pick a single answer. Source: owner ("ideally, Kai could offer a variety of even conflicting
+viewpoints").
+
+## D-010 Local-first: CLI report + local MCP server; supersedes D-002 (2026-12-04)
+Kai runs locally and outputs a self-contained HTML report like mjai-reviewer's
+(gh.ekyu.moe/mjai-reviewer-demo.html). Where an LLM is needed (summaries, conversation), Kai is a locally running
+MCP server used from the runner's own LLM client, so the LLM cost is borne by the runner. No hosting, accounts or
+spend caps. Stack: TypeScript/Node. Resolves Q-001 and Q-002. Source: owner.
+
+## D-011 Private GitHub repo joshk0/kai (2026-12-04)
+Source: owner.
+
+## D-012 MCP exposes detectors and calculators as individual tools (2026-12-04)
+Each detector is its own MCP tool, alongside calculators (shanten, efficiency/ukeire with upgrades as in
+Riichi-Trainer, hand value, danger, placement, blocks). All tools accept a log position or a free position. Kai
+writes its own efficiency code; Riichi-Trainer is GPL-3.0 and is credited for the idea only. Source: owner.
+
+## D-013 One `analyze` tool; Kai analyzes the action taken, not what to do (2026-12-04)
+The MCP exposes a single judgment tool, `analyze(position, action)`, which runs every detector and returns all
+principles the player's action touches, with stance `against` / `with` / `tension`, evidence, viewpoints and
+references. Detectors are internal (no per-detector tools); calculators stay separate tools. Kai's subject is the
+decision already made: alternatives appear only as comparisons that explain what the action gained or gave up,
+never as a recommended move. Supersedes the per-detector part of D-012. Source: owner.
+
+## D-014 The owner's principle pack is called "Josh" (2026-12-04)
+Pack id `josh`, built from the owner's reviews. Opt-in like any other coach's pack; the book packs are the default
+(the owner named the pack; the opt-in default follows the proposal and can be revisited). Source: owner.
+
+## D-015 Pack conditions are written in CEL (2026-12-04)
+Use an existing expression language that's easy for an agent to write while turning a book or a player's reviews
+into a pack: CEL (Common Expression Language) — readable, side-effect-free, type-checked against the detectors'
+evidence schema. Source: owner (chose "an existing one"; CEL picked over JSONLogic for readability).
+
+## D-016 MCP transport: stdio first, small hosted endpoint planned (2026-12-04)
+v1 supports stdio clients only (Claude Desktop, Claude Code). A small, stateless, account-free hosted endpoint
+over Streamable HTTP is planned so ChatGPT and the Gemini app can use Kai; v1 is built to make that easy
+(stateless tools, I/O-free engine, transport separated from tools). Resolves Q-013. Source: owner.
+
+## D-017 Design docs accepted; build starts with the engine core (2026-12-04)
+architecture.md, danger.md, principle-packs.md, eval-set.md and principles.md are Accepted. First build: the engine
+core (Tenhou ingest for 4p and sanma, replay, shanten/ukeire, danger facts), tested against the eval cases.
+Source: owner.
+
+## D-018 P-006a: more than one riichi (2026-12-04)
+New sub-principle under P-006, worded "more than one riichi" (owner's wording). When no tile is safe against every
+riichi, explanations say so first and weigh whose riichi to respect; single-riichi "safest tile" rules stay quiet
+there. Riichi Book's riichi-tile-suji note is shown only when the cut actually is suji through a riichi
+declaration tile. Source: owner, on the report mockup (R2 E2-0 t12/t14).
+
+## D-019 Pivot: human-annotated log reviewer; rule-based review dropped (2026-12-07)
+Kai becomes a static web viewer and editor for tenhou.net/6 logs: Tenhou-viewer-style stepping, human annotations
+(small/medium/large/good) with efficiency, danger and six-block widgets, review files downloadable as JSON and
+shareable by link, hosted on GitHub Pages with no backend. The rule-based review (principle packs, detectors, eval
+scoring) and the MCP server are dropped; the engine's calculators stay. The design is in `reviewer.md`, status
+Proposed. Default view shows only the viewed seat's hand; the repo is to be made public for Pages after the data is
+scrubbed. Source: owner.

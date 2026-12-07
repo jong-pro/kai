@@ -1,0 +1,2 @@
+- [Owner working style](owner-working-style.md) — propose before building; questions in open-questions.md
+- [Owner is the reviewer](owner-is-the-reviewer.md) — the owner's reviews are ground truth; students stay anonymous

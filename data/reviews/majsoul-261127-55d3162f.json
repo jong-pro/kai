@@ -1,0 +1,209 @@
+{
+  "source": {
+    "platform": "majsoul",
+    "log_id": "261127-55d3162f-f9ec-4b06-8e14-0cb4e02ee5e3",
+    "log_file": "data/logs/majsoul-261127-55d3162f-f9ec-4b06-8e14-0cb4e02ee5e3.tenhou6.json",
+    "thread": "R1",
+    "reviewed_seat": 1,
+    "rules": "4p hanchan, Mahjong Soul friendly match"
+  },
+  "notes": "State refs: turn = the reviewed player's own draw/discard count (1-based); phase = pre-draw | decision (14 tiles, before acting) | after-discard.",
+  "cases": [
+    {
+      "id": "R1-E1-0-pon",
+      "round": "E1",
+      "honba": 0,
+      "turn": 5,
+      "phase": "decision",
+      "decision": "call",
+      "actual": "pon 8m",
+      "preferred": [
+        "skip"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-001"
+      ],
+      "reviewer_text": "i think this 8m pon is a bit too early. we're unsure if we'll ever get an east, and our shapes are pretty good. we'd prefer to riichi something like east shanpon / you are limiting your hand value by doing that / it will have to be forced to honitsu to be anything more than east only for 1000 or 1300 points / and honitsu is too slow"
+    },
+    {
+      "id": "R1-E1-0-cut-3s",
+      "round": "E1",
+      "honba": 0,
+      "turn": 5,
+      "phase": "decision",
+      "decision": "discard",
+      "actual": "3s",
+      "preferred": [],
+      "verdict": "fine",
+      "confidence": "medium",
+      "principles": [
+        "P-003"
+      ],
+      "reviewer_text": "we also cut 3s from this pon, which I don't love because you are at 6 blocks [22m] [46m] [11s] [78s] [EE] + your [888m] / assuming you had good value, you'd like to be able to accept 4 copies of 2s / however, since you don't, this move is ok because it moves you closer to toitoi, which is the only remaining value path"
+    },
+    {
+      "id": "R1-E2-2-cut-9m",
+      "round": "E2",
+      "honba": 2,
+      "turn": 8,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "9m",
+      "preferred": [
+        "8p",
+        "7s"
+      ],
+      "verdict": "mistake",
+      "confidence": "high",
+      "principles": [
+        "P-002"
+      ],
+      "reviewer_text": "you drew dora and progressed to 1shanten which is great! / however, you cut 9m to break the penchan. this is not good because you go back to 2shanten. You're dealer and you have 3 dora. you need to maximize speed. cut 8p (confirm the pair) or 7s (floater you don't need because you have enough blocks) / A penchan is not an awesome shape, but it is a shape. With 2 out, it's even more garbage but you have to take this 1shanten for now / I recommend cutting 8p with hopes of expanding in upper souzu, then you could cut then penchan to be tenpai",
+      "followups": [
+        {
+          "student": "And it's good to cut 8p to confirm the pair?",
+          "reviewer": "Yeah I would do 8p / Bc area around Dora is more dangerous / Get rid of it first"
+        }
+      ]
+    },
+    {
+      "id": "R1-E3-0-cut-dora-south",
+      "round": "E3",
+      "honba": 0,
+      "turn": 4,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "2z",
+      "preferred": [
+        "8p"
+      ],
+      "verdict": "questionable",
+      "confidence": "medium",
+      "principles": [
+        "P-004"
+      ],
+      "reviewer_text": "we draw a 3p and advance to 1shanten, but you cut the dora South here. it's early, and I think i'd like to preserve the possibility of pairing it up for one more turn. Additionally, if toimen riichis, its a genbutsu. it's subtle, but we can really improve our value here if we pair up, and also end up on a pinfu ryanmen with dora2 / suggest cut 8p / if we see any other concerning activities from left or right, we can move it out in a few turns"
+    },
+    {
+      "id": "R1-E3-0-chii-break-ippatsu",
+      "round": "E3",
+      "honba": 0,
+      "turn": 8,
+      "phase": "call-chance",
+      "decision": "call",
+      "actual": "no call (then drew North, tsumogiri)",
+      "preferred": [
+        "chii 4m with 23m, cut 8p (suji of the riichi tile 5p)",
+        "chii 4m with 23m, cut 5p (safer: keeps tanyao 1-shanten, genbutsu)"
+      ],
+      "verdict": "questionable",
+      "confidence": "close-call",
+      "principles": [
+        "P-007",
+        "P-006"
+      ],
+      "reviewer_text": "i dont really hate calling 4m from your left to break ippatsu and cut the suji 8p. you might need to fold it as soon as next turn, but breaking ippatsu against last place with a relatively light push and the possibility to win for one go around isn't bad / I think people might yell at me for this one haha. this is certainly a playstyle move / the dora in toimen's pond suggests it's not a huge hand",
+      "followups": [
+        {
+          "student": "is it okay to rely on the suji for riichi tile in this case?",
+          "reviewer": "It's a risk but it's a calculated one / You deal into 88 and 79 / It just can't deal into 67 / We don't see any of those tiles LOL / that's why I think other ppl who sees this will think this is a bad move / Like [another player] says, most tiles don't deal in... So... / A safer version of this idea is chii cut 5p / You confirm the tanyao shape and remain 1shanten / And cut genbutsu"
+        }
+      ],
+      "context": "Toimen declared riichi with 5p; on the ippatsu turn kamicha cut 6m, 1p, then this 4m (the 4m is kamicha's discard immediately before the student's turn 8). Confirmed by the owner 2026-12-04.",
+      "viewpoints": "Owner: 8p is suji, a calculated risk. RiichiBook §8.2.4: suji of the riichi declaration tile counts as non-suji. Super Digital: breaking ippatsu with a call isn't worth damaging the hand."
+    },
+    {
+      "id": "R1-E4-0-cut-dora-1s",
+      "round": "E4",
+      "honba": 0,
+      "turn": 7,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "1s (tsumogiri, dora)",
+      "preferred": [
+        "hold the dora"
+      ],
+      "verdict": "mistake",
+      "confidence": "high",
+      "principles": [
+        "P-007",
+        "P-004"
+      ],
+      "reviewer_text": "do we need to cut this 1s dora? / kamicha feels like they could pon it for toitoi, shimo cha looks like they are kokushi, our hand is cheap. we're in a kind of meh 2nd place. there is no reason to stick our neck out right now with a board texture like this / lol yep kami cha ponned"
+    },
+    {
+      "id": "R1-E4-2-south-pair",
+      "round": "E4",
+      "honba": 2,
+      "turn": 6,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "2m (tsumogiri)",
+      "preferred": [
+        "2z (break the South pair)"
+      ],
+      "verdict": "questionable",
+      "confidence": "close-call",
+      "principles": [
+        "P-002"
+      ],
+      "reviewer_text": "this is a bit minor, but i kind of like south south here / it moves your hand closer to tanyao even though we go back in shanten / of course, you'd like to pon west, but i could just as easily see them going out to finish a pinfu or tanyao shape / since you get no value from south this round, seeing 2455m as a kanchan+pair is a bit more flexible. obviously, it can be slimmed down to ryanmen again later, when and if you decide you don't need those blocks",
+      "teaching_note": "Counterexample for P-002: going back in shanten is right when it gains value (tanyao) and flexibility."
+    },
+    {
+      "id": "R1-S1-0-cut-7s",
+      "round": "S1",
+      "honba": 0,
+      "turn": 8,
+      "phase": "decision",
+      "decision": "discard",
+      "actual": "7s",
+      "preferred": [],
+      "verdict": "good",
+      "confidence": "medium",
+      "principles": [
+        "P-011"
+      ],
+      "reviewer_text": "this is amazing everything you cut is closing the door on something / This is a good one for the peanut gallery, idk really what to do, i don't mind your 7s cut but i note that it leaves us headless. My gut instinct is tsumogiri / lol im an idiot tsumogiri is a terrible idea / your cut was the best efficiency cut so gj / mostly everyone agree with your cut"
+    },
+    {
+      "id": "R1-S3-0-keep-value",
+      "round": "S3",
+      "honba": 0,
+      "turn": 6,
+      "phase": "after-discard",
+      "decision": "discard",
+      "actual": "6z (Green, dora)",
+      "preferred": [
+        "keep the Green dora a little longer"
+      ],
+      "verdict": "mistake",
+      "confidence": "medium",
+      "principles": [
+        "P-004",
+        "P-005"
+      ],
+      "reviewer_text": "k we're on the ropes here we need a big ... hand to get back in this game. no cutting dora to fill in our terrible current shapes / i'm not saying you're gonna get it, but you can't give up the possibility right now / I'm thinking of really dumb stuff like manzu honitsu with hatsu and 3 dora for hane / again not likely but you need to think big now / even if you finish whatever you've got going there, winning 1000/1300 pts will do absolutely nothing for you / cutting dora now also helps people play this hand more freely / havent you ever thought... man i really dont want X to pon dora... i'm gonna hold it for longer / they are thinking that about YOU right now / once you cut it, its a sigh of relief and they can go for their 1000 pt hand to move the game forward",
+      "owner_clarification": "The hand's prospects materially change if we can ever pair up the dora, and we should wait a little longer since we're a bit desperate for value. (owner, 2026-12-04)"
+    },
+    {
+      "id": "R1-S4-0-conditions",
+      "round": "S4",
+      "honba": 0,
+      "turn": 1,
+      "phase": "pre-draw",
+      "decision": "plan",
+      "actual": null,
+      "preferred": [],
+      "verdict": "note",
+      "confidence": "high",
+      "principles": [
+        "P-010"
+      ],
+      "reviewer_text": "entering s4, i think whats really important here that maybe you're not doing (and i haven't even seen you play this hand yet) is think about your condition to escape 4th / theres shortcuts and things to help you calculate it but think about the size of the hand you need on tsumo to change placement and then ron from various people. usually the poorest person / it's very dire in this case, but making it a habit is very good / 1. tsumo: baiman ties you for 3rd ... / https://natsuai.com/mahjong/digital/chapter-7-6/"
+    }
+  ],
+  "summary_text": "I really like your tile efficiency and you clearly do know how to defend. I think you should focus a little on handling 6 block scenarios and not closing the door on big value immediately. I think this is hampering your winrate / 1st rate. / Something that helped me a long time ago is a JPML pro told us that riichi mahjong is a game about how to make a mangan out of any hand / obviously not all haipais can become mangans, but we should think of the shortest way there should we need it, and understand the value each round calls for based on the situation"
+}

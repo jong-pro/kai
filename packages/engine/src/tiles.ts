@@ -1,0 +1,103 @@
+/**
+ * Tiles use tenhou.net/6 codes: 11–19 man, 21–29 pin, 31–39 sou, 41–47 honors (E S W N Wh Gr Rd),
+ * 51/52/53 red 5m/5p/5s. A tile's *kind* (0–33) ignores red.
+ */
+export type Tile = number;
+
+export const HONOR_NAMES = ["E", "S", "W", "N", "Wh", "Gr", "Rd"] as const;
+
+/** Red fives → plain fives; everything else unchanged. */
+export function norm(t: Tile): Tile {
+  return t === 51 ? 15 : t === 52 ? 25 : t === 53 ? 35 : t;
+}
+
+export function isRed(t: Tile): boolean {
+  return t === 51 || t === 52 || t === 53;
+}
+
+/** 0–33: 0–8 man, 9–17 pin, 18–26 sou, 27–33 honors. */
+export function kind(t: Tile): number {
+  const n = norm(t);
+  const suit = Math.floor(n / 10) - 1;
+  const num = n % 10;
+  return suit < 3 ? suit * 9 + num - 1 : 27 + num - 1;
+}
+
+export function fromKind(k: number): Tile {
+  return k < 27 ? (Math.floor(k / 9) + 1) * 10 + (k % 9) + 1 : 41 + k - 27;
+}
+
+export function isHonor(t: Tile): boolean {
+  return norm(t) > 40;
+}
+
+/** Suit index 0 man, 1 pin, 2 sou, 3 honor. */
+export function suit(t: Tile): number {
+  return Math.floor(norm(t) / 10) - 1;
+}
+
+/** Number 1–9 for suited tiles, 1–7 for honors. */
+export function num(t: Tile): number {
+  return norm(t) % 10;
+}
+
+export function isTerminalOrHonor(t: Tile): boolean {
+  return isHonor(t) || num(t) === 1 || num(t) === 9;
+}
+
+/** "5m", "0p" (red), "E", "Wh". */
+export function tileName(t: Tile): string {
+  if (isHonor(t)) return HONOR_NAMES[num(t) - 1]!;
+  return `${isRed(t) ? 0 : num(t)}${"mps"[suit(t)]}`;
+}
+
+/** Parse "123m 0p 45s 11z" style notation (z: 1–7 = E S W N Wh Gr Rd; 0 = red five). */
+export function parseTiles(text: string): Tile[] {
+  const out: Tile[] = [];
+  for (const [, digits, s] of text.matchAll(/([0-9]+)([mpsz])/g)) {
+    const base = { m: 10, p: 20, s: 30, z: 40 }[s as "m" | "p" | "s" | "z"];
+    for (const d of digits!) {
+      const n = Number(d);
+      out.push(n === 0 ? ({ m: 51, p: 52, s: 53 } as Record<string, number>)[s!]! : base + n);
+    }
+  }
+  return out;
+}
+
+/** Compact notation, sorted: "2334m 1356p 789s 11z". */
+export function formatTiles(tiles: Tile[]): string {
+  const groups: Record<string, string[]> = { m: [], p: [], s: [], z: [] };
+  for (const t of [...tiles].sort((a, b) => kind(a) - kind(b) || a - b)) {
+    const key = isHonor(t) ? "z" : "mps"[suit(t)]!;
+    groups[key]!.push(isRed(t) ? "0" : String(num(t)));
+  }
+  return (["m", "p", "s", "z"] as const)
+    .filter((k) => groups[k]!.length)
+    .map((k) => groups[k]!.join("") + k)
+    .join(" ");
+}
+
+/** The dora tile indicated by an indicator. */
+export function doraOf(indicator: Tile): Tile {
+  const t = norm(indicator);
+  if (t > 40) {
+    const n = t % 10;
+    return n <= 4 ? 40 + (n === 4 ? 1 : n + 1) : 40 + (n === 7 ? 5 : n + 1);
+  }
+  return Math.floor(t / 10) * 10 + (t % 10 === 9 ? 1 : (t % 10) + 1);
+}
+
+/** Count tiles by kind (34 slots). */
+export function toCounts(tiles: Iterable<Tile>): number[] {
+  const c = new Array<number>(34).fill(0);
+  for (const t of tiles) c[kind(t)]!++;
+  return c;
+}
+
+/** Remove one copy of `t` (exact red/non-red match preferred, else same kind). Throws if absent. */
+export function removeTile(hand: Tile[], t: Tile): void {
+  let i = hand.indexOf(t);
+  if (i < 0) i = hand.findIndex((x) => kind(x) === kind(t));
+  if (i < 0) throw new Error(`tile ${tileName(t)} not in hand ${formatTiles(hand)}`);
+  hand.splice(i, 1);
+}

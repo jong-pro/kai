@@ -1,0 +1,41 @@
+# Kai — agent instructions
+
+Kai is a static web app for reviewing riichi mahjong logs by hand: a Tenhou-viewer-style stepper with editable,
+ranked annotations and calculator widgets (efficiency, danger, six blocks). Reviews are JSON files or share links;
+no server (D-019). 4-player and sanma.
+
+## Where things live
+- `docs/design/` — design spec. **Start at `docs/design/reviewer.md`.**
+  - `00-original-spec.md` — the owner's original words, verbatim (the first, since-dropped design). Do not edit.
+  - `open-questions.md` (`Q-###`) and `decisions.md` (`D-###`, append-only).
+  - `danger.md` — the danger facts the danger widget shows.
+- `docs/research/` — research notes, facts tagged [V] verified / [I] inferred / [S] secondary.
+- `packages/engine/` — TypeScript engine: ingest (`src/ingest/`: Tenhou mjlog, tenhou.net/6), replay to positions,
+  shanten/efficiency, hand value, blocks, danger facts. `corepack pnpm test` / `corepack pnpm typecheck` from the root.
+- `data/logs/` — decoded logs in tenhou.net/6 JSON (player names replaced by seat names); `data/reviews/` — the
+  owner's two reviews, to become sample review files; `data/fixtures/tenhou/` — public Tenhou mjlogs (4p, sanma).
+- `assets/tiles/` — tile art (FluffyStuff, CC0).
+- `memory/` — durable agent memory for this project (see below).
+
+## Working rules (from the owner)
+- **Never build a design without confirmation.** Propose first (doc section, mockup, or PR), get explicit approval,
+  then implement. Design docs carry a `Status:` line; only `Accepted` designs get implemented.
+- Ask as many questions as needed; record unanswered ones in `open-questions.md` rather than guessing.
+- Keep memory in this repo (`memory/`), not in the Claude account's private memory.
+- **Credit others in `THANKS.md`** whenever we use their data, code or ideas. Respect licences; unlicensed code is
+  read for understanding only.
+- Raw platform captures and Discord exports never get committed (they contain other people's names and session
+  data); see `.gitignore`.
+- Pre-prototype: work in the local tree and commit to `main`; switch to PRs once there's a working prototype.
+
+## Core rule
+Numbers shown to the reader (shanten, acceptance, danger, hand value) come from the engine, never typed by hand.
+The repo is meant to become public: no real player names, no raw captures or chat exports, no book PDFs.
+
+## Related project
+anyRiichi (`../anyriichi`, joshk0/anyriichi) — log aggregation, Tenhou/Mahjong Soul ingestion research, the
+debug extension that captures Mahjong Soul websocket traffic. Kai talks to it only as a black box (D-001).
+
+## Memory
+`memory/MEMORY.md` is the index (one line per memory file). Each memory file holds one fact with frontmatter
+(`name`, `description`, `type: user|feedback|project|reference`). Read the index at session start.

@@ -1,0 +1,257 @@
+/**
+ * tenhou.net/6 JSON (as produced by majsoul-naga or Tenhou's own viewer) → GameLog.
+ *
+ * tenhou6 stores each seat's draws and discards as separate lists, so the interleaving (who calls which discard)
+ * has to be reconstructed. A call string in a seat's draw list names the tile and, by the position of its letter,
+ * the seat it was taken from; after each discard we look for the seat whose next draw entry is a matching call
+ * (pon/kan before chi), and check the caller actually holds the tiles.
+ */
+import type { Event, GameLog, Round } from "../log.ts";
+import { kind, removeTile, type Tile } from "../tiles.ts";
+import { yakuFromJa } from "../yaku.ts";
+
+type Entry = number | string;
+type Kyoku = unknown[];
+
+export interface Tenhou6 {
+  name?: string[];
+  rule?: { disp?: string; aka?: number; aka51?: number; aka52?: number; aka53?: number };
+  ref?: string;
+  sc?: number[];
+  log: Kyoku[];
+}
+
+const pairs = (s: string): number[] => (s.match(/\d\d/g) ?? []).map(Number);
+
+interface ParsedCall {
+  letter: "c" | "p" | "m" | "k" | "a" | "f";
+  called: Tile;
+  tiles: Tile[];
+  /** Index of the letter in the string; encodes the source seat. */
+  index: number;
+}
+
+export function parseCall(s: string): ParsedCall {
+  const index = s.search(/[cpmkaf]/);
+  if (index < 0) throw new Error(`not a call: ${s}`);
+  const letter = s[index] as ParsedCall["letter"];
+  return { letter, called: Number(s.slice(index + 1, index + 3)), tiles: pairs(s), index };
+}
+
+/** Source seat of a chi/pon/daiminkan by `who`, from the letter position. */
+function sourceSeat(c: ParsedCall, who: number, n: number): number | undefined {
+  const kami = (who + n - 1) % n;
+  const toimen = (who + 2) % n;
+  const shimo = (who + 1) % n;
+  if (c.letter === "c") return c.index === 0 ? kami : undefined;
+  if (c.letter === "p") return c.index === 0 ? kami : c.index === 2 ? toimen : c.index === 4 ? shimo : undefined;
+  if (c.letter === "m") return c.index === 0 ? kami : c.index === 2 ? toimen : c.index === 6 ? shimo : undefined;
+  return undefined;
+}
+
+export function parseTenhou6(json: Tenhou6, platform: GameLog["source"]["platform"] = "other"): GameLog {
+  const first = json.log[0];
+  if (!first) throw new Error("empty log");
+  const players = ((first.length - 5) / 3) as 3 | 4;
+  if (players !== 3 && players !== 4) throw new Error(`unexpected kyoku length ${first.length}`);
+  const disp = json.rule?.disp ?? "";
+  const rounds = json.log.map((k) => convertKyoku(k, players));
+  return {
+    source: { platform, id: json.ref ?? "" },
+    players,
+    names: (json.name ?? []).slice(0, players),
+    aka: Boolean(json.rule?.aka ?? json.rule?.aka51 ?? true),
+    length: disp.includes("南") ? "south" : disp.includes("東") ? "east" : undefined,
+    rounds,
+    finalScores: json.sc ? Array.from({ length: players }, (_, i) => json.sc![2 * i]!) : undefined,
+  };
+}
+
+function convertKyoku(k: Kyoku, n: 3 | 4): Round {
+  const [info, scores, dora] = k as [number[], number[], number[]];
+  const haipai = Array.from({ length: n }, (_, s) => [...(k[4 + 3 * s] as number[])]);
+  const draws = Array.from({ length: n }, (_, s) => k[5 + 3 * s] as Entry[]);
+  const discs = Array.from({ length: n }, (_, s) => k[6 + 3 * s] as Entry[]);
+  const result = k[4 + 3 * n] as unknown[];
+  const round: Round = {
+    round: info[0]!,
+    honba: info[1]!,
+    sticks: info[2]!,
+    dealer: info[0]! % n,
+    scores: [...scores],
+    doraIndicators: [dora[0]!],
+    haipai: haipai.map((h) => [...h]),
+    events: [],
+  };
+  const ev = round.events;
+  const hands = haipai;
+  const di = new Array<number>(n).fill(0);
+  const ki = new Array<number>(n).fill(0);
+  let doraIdx = 1;
+  const revealDora = () => {
+    const ind = dora[doraIdx++];
+    if (ind !== undefined) ev.push({ type: "dora", indicator: ind });
+  };
+  let pendingDora = 0;
+  let p = round.dealer;
+  let needDraw = true;
+  let drawn: Tile | undefined;
+
+  for (let guard = 0; guard < 1000; guard++) {
+    if (needDraw) {
+      const d = draws[p]![di[p]!];
+      if (d === undefined) break;
+      if (typeof d !== "number") throw new Error(`round ${round.round}-${round.honba}: seat ${p} expected a draw, got ${d}`);
+      di[p]!++;
+      drawn = d;
+      hands[p]!.push(d);
+      ev.push({ type: "draw", seat: p, tile: d });
+    }
+    const act = discs[p]![ki[p]!];
+    if (act === undefined) break;
+    ki[p]!++;
+    needDraw = true;
+
+    if (typeof act === "string" && /[akf]/.test(act)) {
+      const c = parseCall(act);
+      if (c.letter === "f") {
+        removeTile(hands[p]!, c.called);
+        ev.push({ type: "kita", seat: p, tile: c.called });
+      } else if (c.letter === "a") {
+        for (const t of c.tiles) removeTile(hands[p]!, t);
+        ev.push({ type: "kan", seat: p, kind: "ankan", tiles: c.tiles });
+        revealDora();
+      } else {
+        removeTile(hands[p]!, c.called);
+        ev.push({ type: "kan", seat: p, kind: "kakan", tiles: c.tiles, added: c.called });
+        pendingDora++;
+      }
+      continue; // rinshan draw by the same seat
+    }
+
+    const riichi = typeof act === "string" && act.startsWith("r");
+    const raw = riichi ? Number((act as string).slice(1)) : (act as number);
+    if (raw === 0) throw new Error(`round ${round.round}: unexpected kan placeholder for seat ${p}`);
+    const tsumogiri = raw === 60;
+    const tile = tsumogiri ? drawn! : raw;
+    removeTile(hands[p]!, tile);
+    ev.push({ type: "discard", seat: p, tile, tsumogiri, riichi });
+    while (pendingDora > 0) {
+      revealDora();
+      pendingDora--;
+    }
+
+    // Who calls it?
+    let caller: { q: number; c: ParsedCall; own: Tile[] } | undefined;
+    for (let off = 1; off < n; off++) {
+      const q = (p + off) % n;
+      const next = draws[q]![di[q]!];
+      if (typeof next !== "string") continue;
+      const c = parseCall(next);
+      if (sourceSeat(c, q, n) !== p || kind(c.called) !== kind(tile)) continue;
+      const own = [...c.tiles];
+      own.splice(own.indexOf(c.called), 1);
+      const probe = [...hands[q]!];
+      try {
+        for (const t of own) removeTile(probe, t);
+      } catch {
+        continue;
+      }
+      if (!caller || caller.c.letter === "c") caller = { q, c, own };
+    }
+
+    if (riichi) {
+      // Riichi stands unless this discard is the winning tile.
+      const ronOnIt = !caller && isRonOn(result, p) && nothingAfter(draws, di, discs, ki, n);
+      if (!ronOnIt) ev.push({ type: "riichiAccepted", seat: p });
+    }
+
+    if (caller) {
+      const { q, c, own } = caller;
+      di[q]!++;
+      for (const t of own) removeTile(hands[q]!, t);
+      const kindName = c.letter === "c" ? "chi" : c.letter === "p" ? "pon" : "daiminkan";
+      ev.push({ type: "call", seat: q, kind: kindName, called: c.called, own, from: p });
+      p = q;
+      if (c.letter === "m") {
+        if (discs[q]![ki[q]!] === 0) ki[q]!++;
+        pendingDora++;
+        needDraw = true;
+      } else {
+        needDraw = false;
+      }
+      continue;
+    }
+    p = (p + 1) % n;
+  }
+
+  for (let s = 0; s < n; s++) {
+    if (discs[s]![ki[s]!] !== undefined) {
+      throw new Error(`round ${round.round}-${round.honba}: seat ${s} has unreplayed discards from ${ki[s]}`);
+    }
+    const leftover = draws[s]!.slice(di[s]!);
+    if (leftover.length > 0) throw new Error(`round ${round.round}-${round.honba}: seat ${s} has unreplayed draws ${leftover}`);
+  }
+
+  pushResult(ev, result, n, (k[3] as number[]) ?? []);
+  return round;
+}
+
+function isRonOn(result: unknown[], discarder: number): boolean {
+  if (result[0] !== "和了") return false;
+  for (let i = 2; i < result.length; i += 2) {
+    const r = result[i] as number[];
+    if (r[0] !== r[1] && r[1] === discarder) return true;
+  }
+  return false;
+}
+
+function nothingAfter(draws: Entry[][], di: number[], discs: Entry[][], ki: number[], n: number): boolean {
+  for (let s = 0; s < n; s++) if (draws[s]![di[s]!] !== undefined || discs[s]![ki[s]!] !== undefined) return false;
+  return true;
+}
+
+function pushResult(ev: Event[], result: unknown[], n: number, ura: number[]): void {
+  const kindStr = result[0] as string;
+  if (kindStr === "和了") {
+    let lastDiscard: Tile | undefined;
+    let lastDraw: Tile | undefined;
+    for (let i = ev.length - 1; i >= 0; i--) {
+      const e = ev[i]!;
+      if (lastDiscard === undefined && e.type === "discard") lastDiscard = e.tile;
+      if (lastDraw === undefined && e.type === "draw") lastDraw = e.tile;
+    }
+    for (let i = 1; i + 1 < result.length; i += 2) {
+      const deltas = (result[i] as number[]).slice(0, n);
+      const [who, from, , text, ...yakuText] = result[i + 1] as [number, number, number, string, ...string[]];
+      const tsumo = who === from;
+      const fuHan = /(\d+)符(\d+)飜/.exec(text ?? "");
+      const yaku = yakuText.map(yakuFromJa).filter((y) => y.han > 0);
+      ev.push({
+        type: "agari",
+        seat: who,
+        from,
+        winTile: tsumo ? lastDraw : lastDiscard,
+        deltas,
+        han: yaku.reduce((n, y) => n + y.han, 0),
+        fu: fuHan ? Number(fuHan[1]) : undefined,
+        points: pointsFromText(text ?? "", n),
+        yaku,
+        uraIndicators: ura.length ? [...ura] : undefined,
+      });
+    }
+  } else {
+    const deltas = Array.isArray(result[1]) ? (result[1] as number[]).slice(0, n) : new Array<number>(n).fill(0);
+    ev.push({ type: "ryuukyoku", reason: kindStr, deltas });
+  }
+}
+
+/** "40符2飜700-1300点" → 2700; "満貫8000点" → 8000; "1300点∀" (dealer tsumo, all pay) → 3900 for 4p. */
+function pointsFromText(text: string, players = 4): number | undefined {
+  const m = /(\d+)(?:-(\d+))?点(∀)?$/.exec(text);
+  if (!m) return undefined;
+  const a = Number(m[1]);
+  if (m[2]) return a * (players - 2) + Number(m[2]);
+  if (m[3]) return a * (players - 1);
+  return a;
+}

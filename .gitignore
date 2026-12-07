@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Node
+node_modules/
+.next/
+dist/
+coverage/
+.vercel
+
+# Raw source material: platform captures and Discord exports stay local.
+# They contain other people's names and session data.
+*capture*.json
+data/raw/
+
+# Python
+__pycache__/
