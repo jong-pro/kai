@@ -106,7 +106,7 @@ insert widget). Notes can be edited, moved to another step or deleted. Work in p
 ## Build and hosting
 - **Stack:** Vite + TypeScript, a small UI library for the editor (Preact), and the engine package imported
   directly. No backend.
-- **Hosting:** GitHub Pages via a GitHub Actions workflow, with the kai repo made public (owner, 2026-12-07).
+- **Hosting:** GitHub Pages via a GitHub Actions workflow, with the kai repo made public (owner, 2026-12-07) once the first version can open a tenhou.net/6 log for a test review; private until then. History was flattened to one commit on 2026-12-07.
   Before it goes public:
   - `data/logs` hold real Mahjong Soul nicknames: replace them with seat names.
   - Screenshots and review threads need a check for names.
