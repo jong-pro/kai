@@ -24,6 +24,8 @@ import { KIND_LABEL, Note } from "./Note.tsx";
 import { installTileCss, parseTileName } from "./tiles.tsx";
 
 const AUTOSAVE = "kai:autosave";
+/** Trackpad travel per step after the first. */
+const TRACKPAD_PX = 60;
 
 type MinSize = 1 | 2 | 3;
 
@@ -196,14 +198,30 @@ function App() {
     return () => removeEventListener("keydown", key);
   });
 
-  // Mouse wheel over the table steps through the game.
-  const wheelAcc = useRef(0);
+  // Mouse wheel over the table steps through the game: one notch, one step (as in Tenhou's viewer). Trackpads send
+  // a stream of small deltas, so those step on the first event of a gesture and then every TRACKPAD_PX of travel.
+  const wheel = useRef({ acc: 0, last: 0 });
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    wheelAcc.current += e.deltaY;
-    if (Math.abs(wheelAcc.current) >= 40) {
-      wheelAcc.current > 0 ? nav.next() : nav.prev();
-      wheelAcc.current = 0;
+    if (e.deltaY === 0) return;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    const step = dir > 0 ? nav.next : nav.prev;
+    const w = wheel.current;
+    const now = e.timeStamp;
+    const idle = now - w.last > 250;
+    w.last = now;
+    const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
+    const notch = e.deltaMode !== 0 || (legacy !== 0 && legacy % 120 === 0);
+    if (notch || idle || Math.sign(w.acc) !== dir) {
+      w.acc = 0;
+      step();
+      if (!notch) w.acc = dir * 0.001; // remember the gesture's direction
+      return;
+    }
+    w.acc += e.deltaY;
+    if (Math.abs(w.acc) >= TRACKPAD_PX) {
+      w.acc = dir * 0.001;
+      step();
     }
   };
   const boardWrap = useRef<HTMLDivElement>(null);
