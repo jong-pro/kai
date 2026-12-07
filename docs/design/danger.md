@@ -15,6 +15,7 @@ All counts are from the reviewed player's point of view: own hand, every pond, e
 | # | Fact | Values | Notes |
 |---|---|---|---|
 | 1 | **Copies seen** | fresh (0 others seen) / 2nd / 3rd / 4th copy | For honors this is the main fact; "4th copy" = tanki-only. Also tracked for number tiles (a fresh tile late in the hand is a warning sign). |
+| 1a | **Fresh** | no copy discarded by anyone yet (called discards count) / not fresh | Cutting it would be its first appearance in any pond. Shown in place of non-suji (and on honors) when nothing safer applies (owner, 2026-12-07). |
 | 2 | **Genbutsu** | in their pond / passed after their riichi | Permanent against a riichi (furiten). Against a non-riichi player it only holds "for now". |
 | 3 | **Kabe / chance, per side** | open / one-chance / no-chance, for the low and high ryanmen side separately | For tile *n*: low side is the shape (n-2, n-1), high side (n+1, n+2). Live count = 4 − visible copies of the scarcer tile in the shape. 0 = no-chance (kabe), 1 = one-chance. Both sides one-chance = double one-chance. |
 | 4 | **Suji, per side** | covered by suji / covered by the riichi tile / open | Side covered when its other wait (n−3 or n+3) is genbutsu. Combined: full suji (1/9 via 4/6, 2/8 via 5, 3/7 via 6/4), nakasuji (4-6 with both sides), half suji (one side), non-suji. |

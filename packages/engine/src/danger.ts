@@ -34,6 +34,8 @@ export interface DangerFact {
   relative: ReturnType<typeof relative>;
   /** Other copies of this kind visible to the player (excluding the one in hand being considered). */
   copiesSeen: number;
+  /** No copy of this kind has been discarded by anyone yet (called discards count): cutting it would be its first. */
+  fresh: boolean;
   genbutsu?: "pond" | "passed-after-riichi";
   category: Category;
   sides: SideFact[];
@@ -93,10 +95,12 @@ export function dangerFact(s: TableState, me: number, opp: number, tile: Tile, v
     opponent: opp,
     relative: relative(me, opp, s.players),
     copiesSeen,
+    fresh: !s.ponds.some((p) => p.some((x) => kind(x.tile) === k)),
     sides: [] as SideFact[],
     oneChanceSides: 0,
     notes: [] as string[],
   };
+  if (base.fresh) base.notes.push("fresh: nobody has cut one yet");
   const d = doraProximity(s, tile);
   if (d) base.notes.push(d === "dora" ? "dora: ~1–2 ranks more dangerous (RMS)" : "next to dora: ~1 rank more dangerous (RMS)");
   const { pond, passed } = safeKinds(s, opp);
@@ -115,7 +119,7 @@ export function dangerFact(s: TableState, me: number, opp: number, tile: Tile, v
     const tankiOnly = copiesSeen >= 3;
     const key = tankiOnly ? "honor-tanki-only" : "honor";
     base.notes.push(
-      `${["fresh (none seen)", "1 seen", "2 seen", "3 seen: tanki only"][Math.min(copiesSeen, 3)]}${yakuhai ? ", yakuhai for them" : ""}`,
+      `${["none seen", "1 seen", "2 seen", "3 seen: tanki only"][Math.min(copiesSeen, 3)]}${yakuhai ? ", yakuhai for them" : ""}`,
     );
     return {
       ...base,

@@ -110,6 +110,10 @@ const CAT: Record<DangerFact["category"], string> = {
   "non-suji": "non-suji",
 };
 
+/** The category, or "fresh" when nothing safer than non-suji applies and nobody has cut a copy yet. */
+const label = (f: DangerFact) =>
+  f.fresh && f.category === "non-suji" ? "fresh" : f.fresh && f.category === "honor" ? "fresh honor" : CAT[f.category];
+
 const level = (f: DangerFact) =>
   f.category === "genbutsu" ? "safe" : f.rms === undefined ? "" : f.rms.percent < 3.5 ? "low" : f.rms.percent < 7 ? "mid" : "high";
 
@@ -145,14 +149,15 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
                 {r.facts.map((f, j) => (
                   <td key={j} class={`dz ${level(f)}`} title={f.notes.join(" ")}>
                     <div>
-                      <b>{CAT[f.category]}</b>
+                      <b>{label(f)}</b>
                       {f.genbutsu === "passed-after-riichi" ? " (passed)" : ""}
+                      {f.dora ? <span class="tag dora">{f.dora === "dora" ? "dora" : "next to dora"}</span> : null}
                     </div>
                     <div class="dim">
                       {f.rms ? `${f.rms.percent}%` : ""}
                       {f.riichibook ? ` · ${f.riichibook}` : ""}
-                      {f.dora ? ` · ${f.dora}` : ""}
                       {f.category === "honor" || f.category === "honor-tanki-only" ? ` · ${f.copiesSeen} seen` : ""}
+                      {f.category === "non-suji" && f.oneChanceSides ? " · one-chance" : ""}
                     </div>
                   </td>
                 ))}
@@ -161,7 +166,10 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
           })}
         </tbody>
       </table>
-      <div class="wnote dim">% = deal-in rate against riichi (Riichi Mahjong Strategy p.128); letters = Riichi Book I rank.</div>
+      <div class="wnote dim">
+        % = deal-in rate against riichi (Riichi Mahjong Strategy p.128); letters = Riichi Book I rank. Fresh = nobody has cut
+        one yet. Hover a cell for the per-side reading (suji, kabe, one-chance).
+      </div>
     </div>
   );
 }

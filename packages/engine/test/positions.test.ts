@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSteps,
   dangerTable,
   efficiency,
   formatTiles,
@@ -88,5 +89,18 @@ describe("shanten basics", () => {
     ["123m 456p 789s 12p 45s", 1],
   ] as const)("%s → %i", (hand, want) => {
     expect(shanten(toCounts(parseTiles(hand))).shanten).toBe(want);
+  });
+});
+
+describe("fresh tiles", () => {
+  it("a tile is fresh until anyone discards a copy, called discards included", () => {
+    const { log, seat } = reviewedGames()[2]!;
+    const steps = buildSteps(log);
+    for (const st of steps.filter((s) => s.kind === "draw" && s.seat === seat)) {
+      for (const row of dangerTable(st.state, seat).rows) {
+        const cut = st.state.ponds.some((p) => p.some((d) => kind(d.tile) === kind(row.tile)));
+        for (const f of row.facts) expect(f.fresh).toBe(!cut);
+      }
+    }
   });
 });
