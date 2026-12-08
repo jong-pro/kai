@@ -258,7 +258,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .board {
   --lx: 0; --ly: 1; --ivory: #efe6d2; --ivory2: #cbbf9f; --back1: #9a2520; --back2: #5c100d;
   /* A flat face, as Tenhou's: the tile art's own bevel would show sides all round. */
-  --flatface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Crect x='2' y='2' width='296' height='396' rx='30' fill='%23fbf7ec' stroke='%23d2c8ae' stroke-width='4'/%3E%3C/svg%3E");
+  --flatface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Crect x='2' y='2' width='296' height='396' rx='10' fill='%23fbf7ec' stroke='%23e2d9c2' stroke-width='2'/%3E%3C/svg%3E");
 }
 .layer.r1 { --lx: -1; --ly: 0; }
 .layer.r2 { --lx: 0; --ly: -1; }
@@ -274,8 +274,10 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   --fy: calc(max(0, calc(-1 * var(--sy))) * var(--E));
   /* Gradient angle pointing at the edge: down 180deg, right 90deg, up 0deg, left 270deg. */
   --ang: calc(180deg * max(0, var(--sy)) + 90deg * var(--sx) + 360deg * max(0, calc(-1 * var(--sx))));
-  border-radius: calc(var(--W) * 0.12);
+  border-radius: calc(var(--W) * 0.06);
   background:
+    /* The seam with the neighbouring tiles: a soft band on the two sides that touch, over face and edge. */
+    linear-gradient(calc(var(--ang) + 90deg), #00000030 0, #0000000c 1.5px, #00000000 9%, #00000000 91%, #0000000c calc(100% - 1.5px), #00000030 100%),
     linear-gradient(155deg, #ffffff1f, #ffffff00 28%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     var(--f) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     var(--flatface) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
@@ -289,6 +291,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 /* Hidden tiles: the glossy back on top, the ivory face layer at the edge. */
 .board .t.x-Back {
   background:
+    linear-gradient(calc(var(--ang) + 90deg), #00000045 0, #00000014 1.5px, #00000000 9%, #00000000 91%, #00000014 calc(100% - 1.5px), #00000045 100%),
     radial-gradient(110% 60% at 30% 10%, #ffffff2e 0%, #ffffff00 50%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     linear-gradient(165deg, #b02f29 0%, #7c1a16 50%, #5a100d 100%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     linear-gradient(var(--ang), var(--back1) 0, var(--back2) calc(100% - var(--E) * 0.5), var(--ivory) calc(100% - var(--E) * 0.5), var(--ivory2) 100%) !important;
