@@ -66,6 +66,10 @@ bottom.
 **Hands:** by default only the viewed seat's hand is open, so the reader sees what the player saw (owner,
 2026-12-07). A toggle opens all hands, as in Tenhou's viewer; a review can save either default.
 
+**Tiles** (owner, 2026-12-08): light 3D on the table and result panel, in CSS only: rounded corners, an ivory tile
+body under each tile, a soft shadow, a faint gloss, and glossy red backs. The edge points down the screen in every
+seat's area and on sideways tiles. Small tiles in widgets and menus stay flat.
+
 ## Result screen
 Accepted (owner, 2026-12-08). At a win or a draw a panel covers the table, as in Tenhou (`Result.tsx`):
 - **Headline:** "30 fu 1 han 300-500 points" from the log; a limit hand shows its name instead of fu and han

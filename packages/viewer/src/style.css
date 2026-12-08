@@ -247,3 +247,39 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .prefsbox { position: absolute; right: 0; top: calc(100% + 4px); background: #fffaf0; color: #222; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 10px 12px; z-index: 20; display: grid; gap: 8px; min-width: 240px; font: 13px system-ui, sans-serif; }
 .prefsbox label { display: grid; gap: 3px; }
 .openprefs { display: flex; justify-content: flex-end; }
+
+/*
+ * Light 3D tiles on the table (owner, 2026-12-08): rounded corners, an ivory tile body showing below each tile, a soft
+ * shadow on the felt, a faint gloss, and glossy red backs. The edge always points down the screen: each seat's layer
+ * is rotated, so --lx/--ly give the edge direction in that layer's frame (sideways tiles turn it once more).
+ */
+.board { --lx: 0; --ly: 1; --body: #e8dfc8; --body-dark: #b9ae93; }
+.layer.r1 { --lx: -1; --ly: 0; }
+.layer.r2 { --lx: 0; --ly: -1; }
+.layer.r3 { --lx: 1; --ly: 0; }
+.board .t {
+  --sx: var(--lx);
+  --sy: var(--ly);
+  --edge: max(2px, calc(var(--H) * 0.085));
+  border-radius: calc(var(--W) * 0.14);
+  background:
+    linear-gradient(150deg, #ffffff55 0%, #ffffff00 38%) center/100% 100% no-repeat,
+    var(--f) center/100% 100% no-repeat,
+    var(--front) center/100% 100% no-repeat;
+  box-shadow:
+    calc(var(--sx) * var(--edge)) calc(var(--sy) * var(--edge)) 0 0 var(--body),
+    calc(var(--sx) * (var(--edge) + 1px)) calc(var(--sy) * (var(--edge) + 1px)) 0 0 var(--body-dark),
+    calc(var(--sx) * (var(--edge) + 2px)) calc(var(--sy) * (var(--edge) + 2px)) 4px 0 #00000070;
+  filter: none;
+}
+.board .t.sideways { --sx: var(--ly); --sy: calc(-1 * var(--lx)); }
+.board .t.tg { filter: brightness(.82); }
+.board .t.fresh { filter: drop-shadow(0 0 4px #ffd27a); }
+/* Backs: deep glossy red on an ivory base, as Tenhou's. */
+.board .x-Back,
+.board .t.x-Back {
+  background:
+    radial-gradient(120% 70% at 30% 12%, #ffffff50 0%, #ffffff00 45%),
+    linear-gradient(165deg, #b8352f 0%, #7d1a16 48%, #520f0c 100%) !important;
+}
+.board .hand .back { filter: none; }
