@@ -4,9 +4,10 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { seatName } from "./describe.ts";
 import { NOTE_KINDS, PREFERRED_ACTIONS, type Annotation, type PreferredAction, type Widget } from "./review.ts";
-import { KIND_LABEL } from "./Note.tsx";
+import { kindLabel } from "./Note.tsx";
+import { m } from "./i18n.ts";
 import { T, parseTileName } from "./tiles.tsx";
-import { WIDGET_NAMES } from "./widgets.tsx";
+import { WIDGET_KINDS } from "./widgets.tsx";
 
 interface Props {
   note: Annotation;
@@ -42,34 +43,34 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
   return (
     <div class="editor">
       {offMove ? (
-        <p class="error">This note isn't on one of {seatName(log, pov)}'s decisions. Move it to one (a discard, call, kan, win, or a discard they could have called) or delete it.</p>
+        <p class="error">{m.offMove(seatName(log, pov))}</p>
       ) : null}
       <div class="erow kinds">
         {NOTE_KINDS.map((k) => (
           <label key={k} class={`kind k-${k} ${note.kind === k ? "on" : ""}`}>
             <input type="radio" name={`kind-${note.id}`} checked={note.kind === k} onChange={() => set({ kind: k })} />
-            {KIND_LABEL[k]}
+            {kindLabel(k)}
           </label>
         ))}
         <span class="spacer" />
-        <button class="danger-btn" onClick={() => confirm("Delete this note?") && onDelete()}>
-          Delete
+        <button class="danger-btn" onClick={() => confirm(m.deleteNote) && onDelete()}>
+          {m.delete}
         </button>
       </div>
       <textarea
         rows={5}
         value={note.text}
-        placeholder="What happened and what you'd do instead. Tile codes render as tiles: 4p, 0m (red five), [345s], [E], [Wh]. **bold**, [link](https://…). A blank line starts a paragraph."
+        placeholder={m.notePh}
         onInput={(e) => set({ text: e.currentTarget.value })}
       />
       <div class="erow">
-        <span class="elabel">Preferred</span>
+        <span class="elabel">{m.preferred}</span>
         <span class="prefpick">
           {choices.map((t, i) => (
             <button
               key={i}
               class={`tilebtn ${prefTile === tileName(t) ? "on" : ""}`}
-              title={`Prefer cutting ${tileName(t)}`}
+              title={m.preferCut(tileName(t))}
               onClick={() => setPref({ ...note.preferred, tile: prefTile === tileName(t) ? undefined : tileName(t) })}
             >
               <T t={t} />
@@ -80,26 +81,26 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
           value={note.preferred?.action ?? ""}
           onChange={(e) => setPref({ ...note.preferred, action: (e.currentTarget.value || undefined) as PreferredAction | undefined })}
         >
-          <option value="">(no action)</option>
+          <option value="">{m.noAction}</option>
           {PREFERRED_ACTIONS.map((a) => (
             <option key={a} value={a}>
-              {a}
+              {m.actions[a]}
             </option>
           ))}
         </select>
-        {prefTile && parseTileName(prefTile) === undefined ? <span class="error">unknown tile {prefTile}</span> : null}
+        {prefTile && parseTileName(prefTile) === undefined ? <span class="error">{m.unknownTile(prefTile)}</span> : null}
       </div>
       <div class="erow">
-        <span class="elabel">Widgets</span>
-        {(Object.keys(WIDGET_NAMES) as Widget["kind"][]).map((k) => (
+        <span class="elabel">{m.widgets}</span>
+        {WIDGET_KINDS.map((k) => (
           <label key={k}>
-            <input type="checkbox" checked={!!has(k)} onChange={() => toggleWidget(k)} /> {WIDGET_NAMES[k]}
+            <input type="checkbox" checked={!!has(k)} onChange={() => toggleWidget(k)} /> {m.widgetNames[k]}
           </label>
         ))}
       </div>
       {danger ? (
         <div class="erow">
-          <span class="elabel">Danger vs</span>
+          <span class="elabel">{m.dangerVs}</span>
           {opponents.map((o) => {
             const on = danger.against?.includes(o) ?? false;
             return (
@@ -116,19 +117,19 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
               </label>
             );
           })}
-          <span class="dim">(none ticked: players in riichi, else everyone)</span>
+          <span class="dim">{m.dangerDefault}</span>
         </div>
       ) : null}
       <div class="erow">
-        <span class="elabel">Step</span>
+        <span class="elabel">{m.step}</span>
         <input class="stepin" value={moveTo} onInput={(e) => setMoveTo(e.currentTarget.value.trim())} />
         <button disabled={!moveOk || moveTo === note.step} onClick={() => set({ step: moveTo })}>
-          Move note
+          {m.moveNote}
         </button>
-        {!target ? <span class="error">no step {moveTo}</span> : !moveOk ? <span class="error">{moveTo} isn't one of {seatName(log, pov)}'s decisions</span> : null}
+        {!target ? <span class="error">{m.noStep(moveTo)}</span> : !moveOk ? <span class="error">{m.notDecisionOf(moveTo, seatName(log, pov))}</span> : null}
       </div>
       <div class="preview">
-        <div class="dim">Preview · widgets show {seatName(log, actor)}'s view</div>
+        <div class="dim">{m.previewView(seatName(log, actor))}</div>
         {renderNote(note)}
       </div>
     </div>

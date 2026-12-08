@@ -7,14 +7,15 @@ import { actionAt, playerActions, tenpaiNote, type ActionPart, type GameLog, typ
 import { useEffect, useRef, useState } from "preact/hooks";
 import { seatName } from "./describe.ts";
 import { T } from "./tiles.tsx";
+import { m } from "./i18n.ts";
 
-export const shantenName = (n: number) => (n < 0 ? "complete" : n === 0 ? "tenpai" : `${n} shanten`);
+export const shantenName = (n: number) => m.shanten(n);
 
 export function ShantenBadge({ a }: { a: PlayerAction }) {
   if (a.shantenBefore === undefined || a.shantenAfter === undefined || a.shantenBefore === a.shantenAfter) return null;
   const better = a.shantenAfter < a.shantenBefore;
   return (
-    <span class={`sbadge ${better ? "better" : "worse"}`} title="Shanten of the hand at the start of the turn → after the discard">
+    <span class={`sbadge ${better ? "better" : "worse"}`} title={m.shantenTip}>
       {shantenName(a.shantenBefore)} → {shantenName(a.shantenAfter)}
     </span>
   );
@@ -24,9 +25,9 @@ export function TenpaiTag({ a }: { a: PlayerAction }) {
   const n = tenpaiNote(a);
   if (!n) return null;
   return n === "tenpai" ? (
-    <span class="ttag reached" title="This turn made the hand tenpai">tenpai</span>
+    <span class="ttag reached" title={m.tenpaiTip}>{m.tenpaiTag}</span>
   ) : (
-    <span class="ttag declined" title={`Another cut would have been tenpai; this one left ${shantenName(a.shantenAfter!)}`}>tenpai declined</span>
+    <span class="ttag declined" title={m.declinedTip(shantenName(a.shantenAfter!))}>{m.declined}</span>
   );
 }
 
@@ -35,13 +36,13 @@ function Parts({ parts }: { parts: ActionPart[] }) {
     <span class="parts">
       {parts.map((p, i) =>
         p.verb === "pass" ? (
-          <span key={i} class="part passed" title="Another player's discard they could have called; they passed">
-            passed {p.options!.join("/")} on
+          <span key={i} class="part passed" title={m.passedTip}>
+            {m.passed(p.options!)}
             {p.tile !== undefined ? <T t={p.tile} /> : null}
           </span>
         ) : (
           <span key={i} class="part">
-            {p.verb}
+            {m.verb[p.verb] ?? p.verb}
             {p.tile !== undefined ? <T t={p.tile} /> : null}
           </span>
         ),
@@ -83,15 +84,15 @@ export function ActionMenu({ log, steps, step, pov, go }: { log: GameLog; steps:
   const before = current >= 0 ? current : actions.filter((a) => a.steps[0]! < step.index).length - 1;
   return (
     <span class="actmenu" ref={box}>
-      <button class="stepid" onClick={() => setOpen(!open)} title={`${seatName(log, pov)}'s actions this round`}>
+      <button class="stepid" onClick={() => setOpen(!open)} title={m.actionsThisRound(seatName(log, pov))}>
         {step.id} ▾
       </button>
       {open ? (
         <div class="actlist" role="menu">
           <div class="acthead">
-            {seatName(log, pov)}'s actions this round
+            {m.actionsThisRound(seatName(log, pov))}
           </div>
-          {actions.length === 0 ? <div class="quiet">None yet.</div> : null}
+          {actions.length === 0 ? <div class="quiet">{m.noneYet}</div> : null}
           {actions.map((a, i) => (
             <button
               key={i}
@@ -102,7 +103,7 @@ export function ActionMenu({ log, steps, step, pov, go }: { log: GameLog; steps:
                 setOpen(false);
               }}
             >
-              <span class="turn">{a.parts[0]!.verb === "pass" ? "" : `T${a.turn}`}</span>
+              <span class="turn">{a.parts[0]!.verb === "pass" ? "" : m.turn(a.turn)}</span>
               <Parts parts={a.parts} />
               <span class="badges">
                 <ShantenBadge a={a} />

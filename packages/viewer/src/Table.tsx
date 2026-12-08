@@ -2,10 +2,11 @@
  * The table: four seat layers rotated around a centre square (layout after killerducky/killer_mortal_gui, MIT).
  * The viewed seat sits at the bottom.
  */
-import { YAKU, kind, roundName, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
+import { kind, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
+import { seatName } from "./describe.ts";
+import { m } from "./i18n.ts";
+import { ResultPanel } from "./Result.tsx";
 import { Back, T, longName } from "./tiles.tsx";
-
-const WINDS = ["East", "South", "West", "North"];
 
 /** Screen position (0 bottom, 1 right, 2 top, 3 left) of `seat` seen from `pov`. */
 export function screenPos(seat: number, pov: number, players: number): number {
@@ -35,13 +36,12 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor }: Props
     <div class="board" id="board">
       <div class="centre">
         <div class="rd">
-          {roundName(s.round)}
-          {s.honba ? <span class="honba">-{s.honba}</span> : null}
+          {s.honba ? m.round(s.round, s.honba) : m.roundShort(s.round)}
         </div>
-        <div class="wall">{s.wallLeft} left</div>
-        {s.sticks ? <div class="sticks">{s.sticks} riichi stick{s.sticks > 1 ? "s" : ""}</div> : null}
+        <div class="wall">{m.left(s.wallLeft)}</div>
+        {s.sticks ? <div class="sticks">{m.sticks(s.sticks)}</div> : null}
         <div class="dora">
-          {dora.map((t, i) => <T key={i} t={t} title={`dora indicator ${longName(t)}`} />)}
+          {dora.map((t, i) => <T key={i} t={t} title={m.doraIndicator(longName(t))} />)}
           {Array.from({ length: Math.max(0, 5 - dora.length) }, (_, i) => <Back key={"b" + i} />)}
         </div>
       </div>
@@ -56,7 +56,7 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor }: Props
           preferredTile={actor === seat ? preferredTile : undefined}
         />
       ))}
-      {step.kind === "result" || step.kind === "ryuukyoku" ? <Result log={log} step={step} pov={pov} /> : null}
+      {step.kind === "result" || step.kind === "ryuukyoku" ? <ResultPanel key={step.id} log={log} step={step} pov={pov} /> : null}
     </div>
   );
 }
@@ -86,9 +86,9 @@ function Seat({ seat, pos, log, step, open, preferredTile }: { seat: number; pos
   const lastDiscard = step.kind === "discard" && step.seat === seat;
   return (
     <div class={`layer r${pos}`}>
-      {s.riichi[seat]?.accepted ? <div class="stick" title="riichi stick" /> : null}
+      {s.riichi[seat]?.accepted ? <div class="stick" title={m.riichiStick} /> : null}
       <div class="seatinfo">
-        <b>{log.names[seat] || `Seat ${seat + 1}`}</b> <span class={wind === 0 ? "dl" : ""}>{WINDS[wind]}</span>{" "}
+        <b>{seatName(log, seat)}</b> <span class={wind === 0 ? "dl" : ""}>{m.wind(wind)}</span>{" "}
         {s.scores[seat]!.toLocaleString("en-US")}
       </div>
       <Pond pond={s.ponds[seat]!} lastDiscard={lastDiscard} />
@@ -110,7 +110,7 @@ function Seat({ seat, pos, log, step, open, preferredTile }: { seat: number; pos
         ) : null}
         <Melds melds={s.melds[seat]!} seat={seat} players={s.players} />
       </div>
-      {step.callout && step.seat === seat ? <div class={`callout c-${step.callout}`}>{step.callout}</div> : null}
+      {step.callout && step.seat === seat ? <div class={`callout c-${step.callout}`}>{m.callout(step.callout)}</div> : null}
     </div>
   );
 }
@@ -133,14 +133,14 @@ function Pond({ pond, lastDiscard }: { pond: PondTile[]; lastDiscard: boolean })
           key={i}
           t={p.tile}
           cls={`${sideways ? "sideways" : ""} ${p.tsumogiri ? "tg" : ""} ${lastDiscard && p === last ? "latest" : ""}`}
-          title={`${longName(p.tile)}${p.tsumogiri ? " (tsumogiri)" : ""}${p.riichi ? " (riichi)" : ""}`}
+          title={`${longName(p.tile)}${p.tsumogiri ? m.tsumogiriMark : ""}${p.riichi ? m.riichiMark : ""}`}
         />
       ))}
     </div>
   );
 }
 
-function Melds({ melds, seat, players }: { melds: Meld[]; seat: number; players: number }) {
+export function Melds({ melds, seat, players }: { melds: Meld[]; seat: number; players: number }) {
   if (!melds.length) return null;
   return (
     <span class="melds">
@@ -180,72 +180,4 @@ function meldTiles(m: Meld, seat: number, players: number) {
   return [...tiles, side];
 }
 
-function Result({ log, step, pov }: { log: GameLog; step: Step; pov: number }) {
-  const e = step.event!;
-  const names = (seat: number) => log.names[seat] || `Seat ${seat + 1}`;
-  const deltas = "deltas" in e ? e.deltas : [];
-  const order = Array.from({ length: log.players }, (_, i) => (pov + i) % log.players);
-  return (
-    <div class="result">
-      {e.type === "agari" ? (
-        <>
-          <h3>
-            {names(e.seat)} {e.from === e.seat ? "tsumo" : `ron from ${names(e.from)}`}
-          </h3>
-          <ul class="yaku">
-            {(e.yaku ?? []).map((y, i) => (
-              <li key={i}>
-                {YAKU.find((d) => d.id === y.id)?.name ?? y.id} <span class="dim">{y.han} han</span>
-              </li>
-            ))}
-          </ul>
-          <div class="hanfu">
-            {e.han ? `${e.han} han` : ""}
-            {e.fu ? ` ${e.fu} fu` : ""}
-            {e.points ? ` · ${e.points.toLocaleString("en-US")} points` : ""}
-          </div>
-          {e.uraIndicators?.length ? (
-            <div class="ura">
-              ura indicators {e.uraIndicators.map((t, i) => <T key={i} t={t} />)}
-            </div>
-          ) : null}
-        </>
-      ) : e.type === "ryuukyoku" ? (
-        <h3>{drawName(e.reason)}</h3>
-      ) : null}
-      <table class="deltas">
-        <tbody>
-          {order.map((s) => (
-            <tr key={s}>
-              <td>{names(s)}</td>
-              <td class={deltas[s]! > 0 ? "up" : deltas[s]! < 0 ? "down" : ""}>
-                {deltas[s]! > 0 ? "+" : ""}
-                {(deltas[s] ?? 0).toLocaleString("en-US")}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
-const DRAWS: Record<string, string> = {
-  流局: "Exhaustive draw",
-  exhaustive: "Exhaustive draw",
-  全員聴牌: "Draw: all tenpai",
-  全員不聴: "Draw: nobody tenpai",
-  流し満貫: "Nagashi mangan",
-  nm: "Nagashi mangan",
-  九種九牌: "Abortive draw: nine terminals",
-  yao9: "Abortive draw: nine terminals",
-  四風連打: "Abortive draw: four winds",
-  kaze4: "Abortive draw: four winds",
-  四家立直: "Abortive draw: four riichi",
-  reach4: "Abortive draw: four riichi",
-  四槓散了: "Abortive draw: four kans",
-  kan4: "Abortive draw: four kans",
-  三家和了: "Abortive draw: triple ron",
-  ron3: "Abortive draw: triple ron",
-};
-const drawName = (reason: string) => DRAWS[reason] ?? `Draw (${reason})`;

@@ -1,6 +1,7 @@
 /** Tile images (FluffyStuff, CC0) as CSS data URIs, and tile-code parsing for note text. */
 import { isHonor, isRed, num, suit, tileName, type Tile } from "@kai/engine";
 import type { ComponentChildren } from "preact";
+import { m } from "./i18n.ts";
 
 const svgs = import.meta.glob("../../../assets/tiles/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const svg = (name: string) => svgs[`../../../assets/tiles/${name}.svg`]!;
@@ -27,10 +28,9 @@ export function installTileCss(): void {
   document.head.appendChild(el);
 }
 
-/** Readable tile name: "5m", "red 5p", "East". */
+/** Readable tile name: "5m", "red 5p", "East" (Japanese: "5萬", "赤5筒", "東"). */
 export function longName(t: Tile): string {
-  if (isHonor(t)) return ["East", "South", "West", "North", "White", "Green", "Red"][num(t) - 1]!;
-  return `${isRed(t) ? "red 5" : num(t)}${"mps"[suit(t)]}`;
+  return m.tile(isHonor(t) ? 3 : suit(t), num(t), isRed(t), isHonor(t));
 }
 
 export function T({ t, cls = "", title }: { t: Tile; cls?: string; title?: string }) {
@@ -39,7 +39,7 @@ export function T({ t, cls = "", title }: { t: Tile; cls?: string; title?: strin
 }
 
 export function Back({ cls = "" }: { cls?: string }) {
-  return <span class={`t x-Back ${cls}`} role="img" aria-label="hidden tile" />;
+  return <span class={`t x-Back ${cls}`} role="img" aria-label={m.hiddenTile} />;
 }
 
 const HONOR_CODES: Record<string, Tile> = { E: 41, S: 42, W: 43, N: 44, Wh: 45, Gr: 46, Rd: 47, P: 45, F: 46, C: 47 };

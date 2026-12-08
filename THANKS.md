@@ -20,4 +20,9 @@ Projects and people whose work Kai builds on.
 - **killer_mortal_gui** (killerducky / Andy Olsen, MIT, github.com/killerducky/killer_mortal_gui) — the
   viewer's table layout (hands and ponds around a central info square, step-through controls) follows its design. Kai's
   code is its own.
+- **Tenhou English UI** (Mai / ApplySci and contributors, MIT, gitlab.com/ApplySci/tenhou-english-ui) — the yaku
+  name sets (Japanese, romaji, EMA, thorough) behind the yaku-names preference (`packages/viewer/src/yakuNames.ts`,
+  licence text included there).
+- **amae-koromo** (SAPikachu, MIT, github.com/SAPikachu/amae-koromo) — Mahjong Soul's English yaku names, the
+  "Mahjong Soul" yaku-names choice (`packages/viewer/src/yakuNames.ts`, licence text included there).
 - **Preact** (MIT) and **Vite** (MIT) — the viewer's UI library and build tool.

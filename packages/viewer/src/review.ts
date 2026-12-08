@@ -3,6 +3,7 @@
  * Opening accepts a review, a tenhou.net/6 JSON log (or a Tenhou viewer URL carrying one), or Tenhou mjlog XML.
  */
 import { parseMjlog, parseTenhou6, type GameLog, type Tenhou6 } from "@kai/engine";
+import { m } from "./i18n.ts";
 
 export type NoteKind = "small" | "medium" | "large" | "good";
 export const NOTE_KINDS: NoteKind[] = ["small", "medium", "large", "good"];
@@ -70,10 +71,10 @@ export async function fetchTenhouLog(id: string, fetchFn: typeof fetch = fetch):
   try {
     res = await fetchFn(`https://tenhou.net/0/log/?${id}`);
   } catch (e) {
-    throw new OpenError(`Couldn't reach Tenhou to fetch ${id}: ${(e as Error).message}`);
+    throw new OpenError(m.errReach(id, (e as Error).message));
   }
   const text = res.ok ? await res.text() : "";
-  if (!text.trim().startsWith("<")) throw new OpenError(`Tenhou has no game ${id} (or didn't return it).`);
+  if (!text.trim().startsWith("<")) throw new OpenError(m.errNoGame(id));
   return text;
 }
 
@@ -114,9 +115,9 @@ export async function openInput(text: string, fetchFn: typeof fetch = fetch): Pr
       full.pov = review.pov;
       const [rd, honba] = (raw.log[0]![0] as number[]) ?? [];
       const round = parseLog(full.log).rounds.findIndex((r) => r.round === rd && r.honba === honba);
-      return { review: full, round: round >= 0 ? round : undefined, note: "That export held one hand; loaded the whole game from Tenhou." };
+      return { review: full, round: round >= 0 ? round : undefined, note: m.wholeGame };
     } catch {
-      return { review, note: "That export holds only one hand, and the whole game couldn't be fetched from Tenhou." };
+      return { review, note: m.oneHandOnly };
     }
   }
   const ts = param("ts");
@@ -131,7 +132,7 @@ const ME = "私";
  */
 export function openText(text: string): Review {
   const t = text.trim();
-  if (!t) throw new OpenError("Nothing to open.");
+  if (!t) throw new OpenError(m.errEmpty);
   let review: Review;
   let isNew = true;
   if (t.startsWith("<")) {
@@ -145,7 +146,7 @@ export function openText(text: string): Review {
     try {
       json = JSON.parse(url ? decodeURIComponent(url[1]!) : t.slice(Math.max(0, jsonStart)));
     } catch {
-      throw new OpenError("This isn't JSON, a Tenhou viewer link, or Tenhou mjlog XML.");
+      throw new OpenError(m.errNotLog);
     }
     const tw = /[?&#]tw=(\d)/.exec(t);
     if (tw) pov = Number(tw[1]);
@@ -154,7 +155,7 @@ export function openText(text: string): Review {
       isNew = false;
     }
     else if (json && typeof json === "object" && Array.isArray((json as Tenhou6).log)) review = newReview(json as Tenhou6, pov);
-    else throw new OpenError("JSON found, but it is neither a Kai review nor a tenhou.net/6 log (no \"log\" array).");
+    else throw new OpenError(m.errNotT6);
   }
   try {
     const log = parseLog(review.log);
@@ -164,7 +165,7 @@ export function openText(text: string): Review {
     if (isNew && me >= 0) review.pov = me;
     if (review.pov >= log.players) review.pov = 0;
   } catch (e) {
-    throw new OpenError(`The log didn't replay: ${(e as Error).message}`);
+    throw new OpenError(m.errReplay((e as Error).message));
   }
   return review;
 }
@@ -172,7 +173,7 @@ export function openText(text: string): Review {
 function isReview(x: unknown): x is Review {
   if (!x || typeof x !== "object" || (x as Review).format !== "kai-review") return false;
   const r = x as Review;
-  if (r.version !== 1) throw new OpenError(`Review file version ${r.version} is newer than this viewer understands.`);
+  if (r.version !== 1) throw new OpenError(m.errVersion(r.version));
   r.annotations ??= [];
   for (const a of r.annotations) a.widgets ??= [];
   r.title ??= "";

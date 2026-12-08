@@ -1,0 +1,601 @@
+/**
+ * Interface language and yaku names (reviewer.md, "Preferences"). Each language is a table of messages (strings, or
+ * functions for messages with values in them); `m` is the current table. The choice lives in this browser only
+ * (localStorage "kai:prefs"), never in reviews.
+ */
+import { YAKU, type FuPart } from "@kai/engine";
+import { YAKU_NAMES, type YakuNameSet } from "./yakuNames.ts";
+
+export type Lang = "en" | "ja";
+export interface Prefs {
+  lang: Lang;
+  /** "auto": romaji in English, Japanese in Japanese. */
+  yaku: YakuNameSet | "auto";
+}
+
+const PREFS = "kai:prefs";
+const SUITS_EN = "mps";
+const SUITS_JA = ["萬", "筒", "索"];
+const HONORS_EN = ["East", "South", "West", "North", "White", "Green", "Red"];
+const HONORS_JA = ["東", "南", "西", "北", "白", "發", "中"];
+const WINDS_EN = ["East", "South", "West", "North"];
+const WINDS_JA = ["東", "南", "西", "北"];
+const n = (x: number) => x.toLocaleString("en-US");
+const plural = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`;
+
+const en = {
+  // Opening logs
+  errReach: (id: string, why: string) => `Couldn't reach Tenhou to fetch ${id}: ${why}`,
+  errNoGame: (id: string) => `Tenhou has no game ${id} (or didn't return it).`,
+  errEmpty: "Nothing to open.",
+  errNotLog: "This isn't JSON, a Tenhou viewer link, or Tenhou mjlog XML.",
+  errNotT6: 'JSON found, but it is neither a Kai review nor a tenhou.net/6 log (no "log" array).',
+  errReplay: (why: string) => `The log didn't replay: ${why}`,
+  errVersion: (v: number) => `Review file version ${v} is newer than this viewer understands.`,
+  wholeGame: "That export held one hand; loaded the whole game from Tenhou.",
+  oneHandOnly: "That export holds only one hand, and the whole game couldn't be fetched from Tenhou.",
+  // App, header and controls
+  title: "mahjong log review",
+  reviewedBy: (who: string) => `reviewed by ${who}`,
+  titlePh: "Title",
+  reviewerPh: "Reviewer",
+  reviewing: "Reviewing",
+  reviewingTip: "The player this review is about: their hand faces you and only their moves take notes",
+  allHands: "All hands",
+  editing: "Editing",
+  cancel: "Cancel",
+  cancelTip: "Leave edit mode and throw away the changes",
+  save: "Save",
+  saveTip: "Keep the changes and leave edit mode",
+  open: "Open…",
+  download: "Download",
+  downloadTip: "Save the review as a .kai.json file",
+  share: "Share link",
+  shareTip: "Copy a link that carries the whole review",
+  edit: "Edit",
+  saved: "Saved.",
+  discardChanges: "Discard your unsaved changes?",
+  shareCopied: (kb: number) => `Share link copied (${kb} KB). It holds the whole review; nothing is uploaded.`,
+  copyLink: "Copy this link:",
+  shareUnreadable: (why: string) => `This share link couldn't be read: ${why}`,
+  couldntOpen: (why: string) => `Couldn't open that: ${why}`,
+  savedUnreadable: (why: string) => `That saved review couldn't be read: ${why}`,
+  deleteSaved: (title: string) => `Delete "${title}" from this browser? Download it first if you want to keep it.`,
+  untitled: "Untitled",
+  povStranded: (k: number, who: string) =>
+    `${k === 1 ? "1 note is" : `${k} notes are`} not on ${who}'s moves and will be flagged until moved or deleted. Review ${who} anyway?`,
+  prevRound: "◀◀ Round",
+  prevDecision: "◀ Decision",
+  prevDecisionTip: "↑ the reviewed player's previous decision",
+  prevStep: "◀ Step",
+  nextStep: "Step ▶",
+  nextDecision: "Decision ▶",
+  nextDecisionTip: "↓ the reviewed player's next decision",
+  nextRound: "Round ▶▶",
+  prevNote: "◀ Note",
+  nextNote: "Note ▶",
+  filterTip: "Which mistakes N/P and the timeline show",
+  allMistakes: "All mistakes",
+  mediumLarge: "Medium and large",
+  largeOnly: "Large only",
+  goodPlays: "Good plays",
+  noNotesHere: "No notes at this step.",
+  notesGoOn: (who: string) => `Notes go on ${who}'s decisions: discards, calls, kans, wins, and discards they could have called.`,
+  jumpBetween: "jump between them.",
+  addNote: (id: string) => `+ Add note at ${id}`,
+  allNotes: (k: number) => `All notes (${k})`,
+  allNotesTip: "— jump to any; their text shows when you get there",
+  stepMissing: "step not in this log",
+  notADecision: "not one of the reviewed player's decisions",
+  keys: ["step", "decisions", "round", "notes", "wheel over the table steps"],
+  timelineTip: "Click to jump",
+  // Open screen
+  openIntro1: "Open a game to review: paste a ",
+  tenhouLink: "Tenhou game link",
+  openIntro2: " or game id and Kai fetches the whole game from Tenhou; or open a ",
+  openIntro3: " log (Mahjong Soul logs convert to it), a Tenhou ",
+  openIntro4: ", or a ",
+  openIntro5: " review someone sent you. Reviews stay in your browser.",
+  dropHere: "Drop a file here, or click to choose one",
+  orPaste: "…or paste a Tenhou game link, a game id, or the log text:",
+  openBtn: "Open",
+  fetching: "Fetching…",
+  sample: "Try a sample game",
+  yourReviews: "Your reviews",
+  yourReviewsNote: "Kept in this browser only. Download a review to keep a copy or move it to another device.",
+  notesCount: (k: number) => plural(k, "note"),
+  openNow: "open now",
+  delete: "Delete",
+  deleteTip: "Delete from this browser",
+  // Preferences
+  prefs: "Preferences",
+  language: "Language",
+  yakuNames: "Yaku names",
+  yakuAuto: "Match language",
+  yakuSets: { ja: "Japanese (混一色)", romaji: "Romaji (Honitsu)", ema: "EMA (Half flush)", thorough: "Thorough (Common Flush)", majsoul: "Mahjong Soul (Half Flush)" },
+  prefsNote: "Saved in this browser only.",
+  // Steps and the table
+  seat: (i: number) => `Seat ${i + 1}`,
+  wind: (w: number) => WINDS_EN[w]!,
+  round: (round: number, honba: number) => `${"ESWN"[Math.floor(round / 4)]}${(round % 4) + 1}-${honba}`,
+  roundShort: (round: number) => `${"ESWN"[Math.floor(round / 4)]}${(round % 4) + 1}`,
+  /** For the timeline, where space is short. */
+  roundCompact: (round: number, honba: number) => `${"ESWN"[Math.floor(round / 4)]}${(round % 4) + 1}-${honba}`,
+  tile: (suit: number, num: number, red: boolean, honor: boolean) => (honor ? HONORS_EN[num - 1]! : `${red ? "red 5" : num}${SUITS_EN[suit]}`),
+  starts: (round: string, dealer: string) => `${round} starts; ${dealer} deals`,
+  draws: (who: string, t: string, rinshan: boolean) => `${who} draws ${t}${rinshan ? " (replacement)" : ""}`,
+  declaresRiichi: (who: string) => `${who} declares riichi`,
+  discards: (who: string, t: string, tsumogiri: boolean, riichi: boolean) =>
+    `${who} discards ${t}${tsumogiri ? " (tsumogiri)" : ""}${riichi ? " for riichi" : ""}`,
+  calls: (who: string, call: string, t: string) => `${who} calls ${call.toLowerCase()} on ${t}`,
+  kan: (who: string, closed: boolean, t: string) => `${who} declares ${closed ? "a closed" : "an added"} kan of ${t}`,
+  kita: (who: string) => `${who} sets aside North (kita)`,
+  callout: (c: string) => c,
+  wins: (who: string) => `${who} wins`,
+  drawEnds: "The round ends in a draw",
+  left: (k: number) => `${k} left`,
+  sticks: (k: number) => plural(k, "riichi stick"),
+  doraIndicator: (t: string) => `dora indicator ${t}`,
+  tsumogiriMark: " (tsumogiri)",
+  riichiMark: " (riichi)",
+  riichiStick: "riichi stick",
+  hiddenTile: "hidden tile",
+  // Result screen
+  fu: "Fu",
+  han: "Han",
+  points: "Points",
+  all: (x: number | string) => `${x} all`,
+  limit: { mangan: "Mangan", haneman: "Haneman", baiman: "Baiman", sanbaiman: "Sanbaiman", yakuman: "Yakuman", kazoe: "Kazoe yakuman" } as Record<string, string>,
+  yakumanTimes: (k: number) => (k > 1 ? `Yakuman ×${k}` : "Yakuman"),
+  hanCount: (k: number) => `${k} Han`,
+  tsumoBy: (who: string) => `${who} tsumo`,
+  ronBy: (who: string, from: string) => `${who} ron from ${from}`,
+  dealtIn: "Dealt in",
+  ura: "Ura dora indicators",
+  doraInd: "Dora indicators",
+  howFu: "How the fu was counted",
+  fuPart: (p: FuPart, tile: string): string => {
+    switch (p.id) {
+      case "base":
+        return "Base (futei)";
+      case "closed-ron":
+        return "Closed hand ron";
+      case "tsumo":
+        return "Tsumo";
+      case "chiitoitsu":
+        return "Seven pairs (fixed)";
+      case "pinfu-tsumo":
+        return "Pinfu tsumo (fixed)";
+      case "open-pinfu":
+        return "Open hand with no fu: raised to 30";
+      case "round-up":
+        return "Rounded up";
+      case "set":
+        return `${p.open ? "Open" : "Concealed"} ${p.kan ? "quad" : "triplet"} of ${tile}`;
+      case "pair":
+        return `Pair of ${tile} (${p.why === "dragon" ? "dragon" : p.why === "seat" ? "seat wind" : "round wind"})`;
+      case "wait":
+        return p.wait === "kanchan" ? "Closed wait" : p.wait === "penchan" ? "Edge wait" : "Single wait";
+    }
+  },
+  tenpai: "Tenpai",
+  noten: "Noten",
+  hide: "OK",
+  hideTip: "Hide this panel to see the table (it comes back at the next result)",
+  showResult: "Show result",
+  honbaSticks: (honba: number, sticks: number) => `${honba} honba · ${sticks} riichi`,
+  draws_: {
+    exhaustive: "Exhaustive draw",
+    allTenpai: "Draw: all tenpai",
+    noneTenpai: "Draw: nobody tenpai",
+    nagashi: "Nagashi mangan",
+    nine: "Abortive draw: nine terminals",
+    winds: "Abortive draw: four winds",
+    riichi4: "Abortive draw: four riichi",
+    kan4: "Abortive draw: four kans",
+    ron3: "Abortive draw: triple ron",
+  } as Record<string, string>,
+  drawOther: (r: string) => `Draw (${r})`,
+  // Notes and the editor
+  kinds: { small: "Small", medium: "Medium", large: "Large", good: "Good" } as Record<string, string>,
+  preferred: "Preferred",
+  preferredColon: "Preferred:",
+  actions: { call: "call", "skip call": "skip call", riichi: "riichi", dama: "dama" } as Record<string, string>,
+  emptyNote: "(empty note)",
+  offMove: (who: string) =>
+    `This note isn't on one of ${who}'s decisions. Move it to one (a discard, call, kan, win, or a discard they could have called) or delete it.`,
+  deleteNote: "Delete this note?",
+  notePh:
+    "What happened and what you'd do instead. Tile codes render as tiles: 4p, 0m (red five), [345s], [E], [Wh]. **bold**, [link](https://…). A blank line starts a paragraph.",
+  preferCut: (t: string) => `Prefer cutting ${t}`,
+  noAction: "(no action)",
+  unknownTile: (t: string) => `unknown tile ${t}`,
+  widgets: "Widgets",
+  dangerVs: "Danger vs",
+  dangerDefault: "(none ticked: players in riichi, else everyone)",
+  step: "Step",
+  moveNote: "Move note",
+  noStep: (id: string) => `no step ${id}`,
+  notDecisionOf: (id: string, who: string) => `${id} isn't one of ${who}'s decisions`,
+  previewView: (who: string) => `Preview · widgets show ${who}'s view`,
+  // Actions menu
+  actionsThisRound: (who: string) => `${who}'s actions this round`,
+  noneYet: "None yet.",
+  verb: { draw: "draw", discard: "discard", riichi: "riichi", chi: "chi", pon: "pon", kan: "kan", kita: "kita", tsumo: "tsumo", ron: "ron", pass: "pass" } as Record<string, string>,
+  passed: (opts: string[]) => `passed ${opts.join("/")} on`,
+  passedTip: "Another player's discard they could have called; they passed",
+  turn: (k: number) => `T${k}`,
+  shanten: (k: number) => (k < 0 ? "complete" : k === 0 ? "tenpai" : `${k} shanten`),
+  shantenTip: "Shanten of the hand at the start of the turn → after the discard",
+  tenpaiTag: "tenpai",
+  tenpaiTip: "This turn made the hand tenpai",
+  declined: "tenpai declined",
+  declinedTip: (left: string) => `Another cut would have been tenpai; this one left ${left}`,
+  // Widgets
+  widgetNames: { efficiency: "Efficiency", danger: "Danger", blocks: "Six blocks", value: "Value" } as Record<string, string>,
+  viewOf: (who: string) => `${who}'s view`,
+  handIs: (sh: string, k: number) => `Hand is ${sh}; ${k} live tiles improve it:`,
+  cut: "Cut",
+  shantenCol: "Shanten",
+  live: "Live",
+  accepted: "Accepted tiles",
+  played: "played",
+  preferredTag: "preferred",
+  tileCol: "Tile",
+  vs: (who: string) => `vs ${who}`,
+  riichi: "riichi",
+  passedAfterRiichi: " (passed)",
+  dora: "dora",
+  nextToDora: "next to dora",
+  seen: (k: number) => `${k} seen`,
+  oneChance: "one-chance",
+  fresh: "fresh",
+  freshHonor: "fresh honor",
+  dangerCat: {
+    genbutsu: "genbutsu",
+    honor: "honor",
+    "honor-tanki-only": "honor (tanki only)",
+    suji: "suji",
+    nakasuji: "nakasuji",
+    "no-chance": "no-chance",
+    "half-suji": "half-suji",
+    "non-suji": "non-suji",
+  } as Record<string, string>,
+  dangerNote:
+    "% = deal-in rate against riichi (Riichi Mahjong Strategy p.128); letters = Riichi Book I rank. Fresh = nobody has cut one yet. Hover a cell for the per-side reading (suji, kabe, one-chance).",
+  blockLabel: { set: "set", run: "run", pair: "pair", ryanmen: "ryanmen", penchan: "penchan", kanchan: "kanchan", float: "floater" } as Record<string, string>,
+  called: (k: number) => `+${k} called`,
+  blocksSummary: (count: number, complete: number, partial: number, pairs: number, floats: number, weakest?: string) =>
+    `${count} blocks (${complete} complete, ${partial} partial, ${plural(pairs, "pair")}), ${plural(floats, "floater")}${weakest ? `; weakest: ${weakest}` : ""}.`,
+  // Value widget
+  dealer: "Dealer",
+  nonDealer: "Non-dealer",
+  alreadyRiichi: "already in riichi",
+  damaOrRiichi: "dama or riichi",
+  openNoRiichi: "open hand: no riichi",
+  valueNote:
+    'Ron points (tsumo: non-dealers/dealer pay, or "all"), before honba and sticks. Hover a value for its yaku. Riichi values leave out ura dora and ippatsu; a red five as the winning tile adds 1 han.',
+  noYaku: "no yaku",
+  someNoYaku: " (some waits no yaku)",
+  waitLive: "Wait (live)",
+  damaRon: "Dama ron",
+  damaTsumo: "Dama tsumo",
+  riichiRon: "Riichi ron",
+  riichiTsumo: "Riichi tsumo",
+  furiten: "furiten",
+  furitenTip: "A wait is in this player's pond: no ron",
+  liveCount: (k: number) => `${k} live`,
+  noHand: "No hand to project.",
+  tooFar: (sh: number) => `${sh} shanten`,
+  afterCutting: "after cutting",
+  tooFarTail: ": too far from tenpai to project values.",
+  oneShanten: "1 shanten",
+  mostEfficient: " (most efficient)",
+  playedP: " (played)",
+  preferredP: " (preferred)",
+  outsIntro: ". Tiles that bring tenpai, and what that tenpai is worth:",
+  drawLive: "Draw (live)",
+  thenCut: "Then cut",
+  waitsLive: "Waits (live)",
+  valueDetail: (han: number, fu: number, limit?: string) => `${han} han ${fu} fu${limit ? ` (${limit})` : ""}`,
+};
+
+export type Messages = typeof en;
+
+const ja: Messages = {
+  errReach: (id, why) => `天鳳に接続できず ${id} を取得できませんでした：${why}`,
+  errNoGame: (id) => `天鳳に ${id} の牌譜がありません（または取得できませんでした）。`,
+  errEmpty: "開くものがありません。",
+  errNotLog: "JSON、天鳳の牌譜リンク、天鳳の mjlog XML のいずれでもありません。",
+  errNotT6: "JSON ですが、Kai の検討ファイルでも tenhou.net/6 形式の牌譜（\"log\" 配列）でもありません。",
+  errReplay: (why) => `牌譜を再生できませんでした：${why}`,
+  errVersion: (v) => `検討ファイルのバージョン ${v} はこのビューアより新しいため読み込めません。`,
+  wholeGame: "この牌譜は1局分だったため、天鳳から半荘全体を読み込みました。",
+  oneHandOnly: "この牌譜は1局分のみで、天鳳から半荘全体を取得できませんでした。",
+  title: "麻雀牌譜検討",
+  reviewedBy: (who) => `検討：${who}`,
+  titlePh: "タイトル",
+  reviewerPh: "検討者",
+  reviewing: "検討対象",
+  reviewingTip: "この検討の対象プレイヤー：手牌が手前に表示され、メモはこのプレイヤーの選択にだけ付けられます",
+  allHands: "全員の手牌",
+  editing: "編集中",
+  cancel: "キャンセル",
+  cancelTip: "変更を破棄して編集を終了",
+  save: "保存",
+  saveTip: "変更を保存して編集を終了",
+  open: "開く…",
+  download: "ダウンロード",
+  downloadTip: "検討を .kai.json ファイルとして保存",
+  share: "共有リンク",
+  shareTip: "検討全体を含むリンクをコピー",
+  edit: "編集",
+  saved: "保存しました。",
+  discardChanges: "保存していない変更を破棄しますか？",
+  shareCopied: (kb) => `共有リンクをコピーしました（${kb} KB）。検討全体がリンクに含まれ、どこにもアップロードされません。`,
+  copyLink: "このリンクをコピーしてください：",
+  shareUnreadable: (why) => `この共有リンクを読み込めませんでした：${why}`,
+  couldntOpen: (why) => `開けませんでした：${why}`,
+  savedUnreadable: (why) => `保存された検討を読み込めませんでした：${why}`,
+  deleteSaved: (title) => `「${title}」をこのブラウザから削除しますか？残したい場合は先にダウンロードしてください。`,
+  untitled: "無題",
+  povStranded: (k, who) => `${k}件のメモが${who}の選択以外に付いており、移動か削除するまで警告が表示されます。${who}を検討対象にしますか？`,
+  prevRound: "◀◀ 局",
+  prevDecision: "◀ 選択",
+  prevDecisionTip: "↑ 検討対象の前の選択",
+  prevStep: "◀ 1手",
+  nextStep: "1手 ▶",
+  nextDecision: "選択 ▶",
+  nextDecisionTip: "↓ 検討対象の次の選択",
+  nextRound: "局 ▶▶",
+  prevNote: "◀ メモ",
+  nextNote: "メモ ▶",
+  filterTip: "N/P とタイムラインに表示するミス",
+  allMistakes: "すべてのミス",
+  mediumLarge: "中・大",
+  largeOnly: "大のみ",
+  goodPlays: "好手",
+  noNotesHere: "この手にメモはありません。",
+  notesGoOn: (who) => `メモは${who}の選択（打牌、鳴き、カン、和了、鳴けた他家の打牌）に付けます。`,
+  jumpBetween: "で移動。",
+  addNote: (id) => `+ ${id} にメモを追加`,
+  allNotes: (k) => `メモ一覧（${k}）`,
+  allNotesTip: "— クリックで移動。本文はその手に着くと表示されます",
+  stepMissing: "この牌譜にない手",
+  notADecision: "検討対象の選択ではありません",
+  keys: ["1手", "選択", "局", "メモ", "盤上のホイールで1手ずつ"],
+  timelineTip: "クリックで移動",
+  openIntro1: "検討する牌譜を開きます：",
+  tenhouLink: "天鳳の牌譜リンク",
+  openIntro2: "かゲームIDを貼り付けると天鳳から半荘全体を取得します。または",
+  openIntro3: "形式の牌譜（雀魂の牌譜は変換可能）、天鳳の",
+  openIntro4: "、受け取った",
+  openIntro5: "検討ファイルを開けます。検討はこのブラウザに保存されます。",
+  dropHere: "ここにファイルをドロップ、またはクリックして選択",
+  orPaste: "…または天鳳の牌譜リンク、ゲームID、牌譜テキストを貼り付け：",
+  openBtn: "開く",
+  fetching: "取得中…",
+  sample: "サンプルを開く",
+  yourReviews: "保存した検討",
+  yourReviewsNote: "このブラウザにのみ保存されます。控えを残す・別の端末に移すにはダウンロードしてください。",
+  notesCount: (k) => `メモ${k}件`,
+  openNow: "表示中",
+  delete: "削除",
+  deleteTip: "このブラウザから削除",
+  prefs: "設定",
+  language: "言語",
+  yakuNames: "役名",
+  yakuAuto: "言語に合わせる",
+  yakuSets: { ja: "日本語（混一色）", romaji: "ローマ字（Honitsu）", ema: "EMA（Half flush）", thorough: "詳細英訳（Common Flush）", majsoul: "雀魂英語版（Half Flush）" },
+  prefsNote: "このブラウザにのみ保存されます。",
+  seat: (i) => `${i + 1}番`,
+  wind: (w) => WINDS_JA[w]!,
+  round: (round, honba) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}局${honba ? ` ${honba}本場` : ""}`,
+  roundShort: (round) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}局`,
+  roundCompact: (round, honba) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}-${honba}`,
+  tile: (suit, num, red, honor) => (honor ? HONORS_JA[num - 1]! : `${red ? "赤5" : num}${SUITS_JA[suit]}`),
+  starts: (round, dealer) => `${round} 開始（親：${dealer}）`,
+  draws: (who, t, rinshan) => `${who} ${rinshan ? "嶺上" : ""}ツモ ${t}`,
+  declaresRiichi: (who) => `${who} リーチ`,
+  discards: (who, t, tsumogiri, riichi) => `${who} 打 ${t}${tsumogiri ? "（ツモ切り）" : ""}${riichi ? "（リーチ宣言牌）" : ""}`,
+  calls: (who, call, t) => `${who} ${ja.callout(call)} ${t}`,
+  kan: (who, closed, t) => `${who} ${closed ? "暗槓" : "加槓"} ${t}`,
+  kita: (who) => `${who} 北抜き`,
+  callout: (c) => ({ Riichi: "リーチ", Chi: "チー", Pon: "ポン", Kan: "カン", Kita: "キタ", Tsumo: "ツモ", Ron: "ロン", Draw: "流局" })[c] ?? c,
+  wins: (who) => `${who} 和了`,
+  drawEnds: "流局",
+  left: (k) => `残り${k}枚`,
+  sticks: (k) => `供託${k}本`,
+  doraIndicator: (t) => `ドラ表示牌 ${t}`,
+  tsumogiriMark: "（ツモ切り）",
+  riichiMark: "（リーチ）",
+  riichiStick: "リーチ棒",
+  hiddenTile: "伏せ牌",
+  fu: "符",
+  han: "飜",
+  points: "点",
+  all: (x) => `${x}オール`,
+  limit: { mangan: "満貫", haneman: "跳満", baiman: "倍満", sanbaiman: "三倍満", yakuman: "役満", kazoe: "数え役満" },
+  yakumanTimes: (k) => (k > 1 ? `${k}倍役満` : "役満"),
+  hanCount: (k) => `${k}飜`,
+  tsumoBy: (who) => `${who} ツモ和了`,
+  ronBy: (who, from) => `${who} ロン和了（放銃：${from}）`,
+  dealtIn: "放銃",
+  ura: "裏ドラ表示牌",
+  doraInd: "ドラ表示牌",
+  howFu: "符の内訳",
+  fuPart: (p, tile) => {
+    switch (p.id) {
+      case "base":
+        return "副底";
+      case "closed-ron":
+        return "門前加符";
+      case "tsumo":
+        return "ツモ符";
+      case "chiitoitsu":
+        return "七対子（固定）";
+      case "pinfu-tsumo":
+        return "平和ツモ（固定）";
+      case "open-pinfu":
+        return "喰い平和形（30符に繰り上げ）";
+      case "round-up":
+        return "切り上げ";
+      case "set":
+        return `${p.kan ? (p.open ? "明槓" : "暗槓") : p.open ? "明刻" : "暗刻"} ${tile}`;
+      case "pair":
+        return `雀頭 ${tile}（${p.why === "dragon" ? "三元牌" : p.why === "seat" ? "自風" : "場風"}）`;
+      case "wait":
+        return p.wait === "kanchan" ? "嵌張待ち" : p.wait === "penchan" ? "辺張待ち" : "単騎待ち";
+    }
+  },
+  tenpai: "聴牌",
+  noten: "ノーテン",
+  hide: "OK",
+  hideTip: "この画面を閉じて盤面を表示（次の和了・流局で再表示）",
+  showResult: "結果を表示",
+  honbaSticks: (honba, sticks) => `${honba}本場・供託${sticks}本`,
+  draws_: {
+    exhaustive: "流局",
+    allTenpai: "流局（全員聴牌）",
+    noneTenpai: "流局（全員ノーテン）",
+    nagashi: "流し満貫",
+    nine: "九種九牌",
+    winds: "四風連打",
+    riichi4: "四家立直",
+    kan4: "四槓散了",
+    ron3: "三家和了",
+  },
+  drawOther: (r) => `流局（${r}）`,
+  kinds: { small: "小", medium: "中", large: "大", good: "好手" },
+  preferred: "推奨",
+  preferredColon: "推奨：",
+  actions: { call: "鳴く", "skip call": "鳴かない", riichi: "リーチ", dama: "ダマ" },
+  emptyNote: "（空のメモ）",
+  offMove: (who) => `このメモは${who}の選択に付いていません。選択（打牌、鳴き、カン、和了、鳴けた他家の打牌）に移動するか削除してください。`,
+  deleteNote: "このメモを削除しますか？",
+  notePh: "何が起きたか、どう打つべきか。牌コードは牌で表示されます：4p、0m（赤5）、[345s]、[E]、[Wh]。**太字**、[リンク](https://…)。空行で段落を分けます。",
+  preferCut: (t) => `${t}切りを推奨`,
+  noAction: "（行動なし）",
+  unknownTile: (t) => `不明な牌 ${t}`,
+  widgets: "ウィジェット",
+  dangerVs: "危険度の対象",
+  dangerDefault: "（未選択：リーチ者、いなければ全員）",
+  step: "手",
+  moveNote: "メモを移動",
+  noStep: (id) => `${id} という手はありません`,
+  notDecisionOf: (id, who) => `${id} は${who}の選択ではありません`,
+  previewView: (who) => `プレビュー・ウィジェットは${who}の視点`,
+  actionsThisRound: (who) => `${who}のこの局の行動`,
+  noneYet: "まだありません。",
+  verb: { draw: "ツモ", discard: "打", riichi: "リーチ", chi: "チー", pon: "ポン", kan: "カン", kita: "北抜き", tsumo: "ツモ", ron: "ロン", pass: "見送り" },
+  passed: (opts) => `${opts.map((o) => ja.callout(o[0]!.toUpperCase() + o.slice(1))).join("/")}見送り`,
+  passedTip: "鳴けた他家の打牌を見送った",
+  turn: (k) => `${k}巡`,
+  shanten: (k) => (k < 0 ? "和了形" : k === 0 ? "聴牌" : `${k}向聴`),
+  shantenTip: "巡の開始時 → 打牌後の向聴数",
+  tenpaiTag: "聴牌",
+  tenpaiTip: "この巡で聴牌",
+  declined: "聴牌取らず",
+  declinedTip: (left) => `別の打牌なら聴牌でした。この打牌では${left}`,
+  widgetNames: { efficiency: "牌効率", danger: "危険度", blocks: "6ブロック", value: "打点" },
+  viewOf: (who) => `${who}の視点`,
+  handIs: (sh, k) => `${sh}。有効牌 ${k}枚：`,
+  cut: "打牌",
+  shantenCol: "向聴",
+  live: "残り",
+  accepted: "有効牌",
+  played: "実戦",
+  preferredTag: "推奨",
+  tileCol: "牌",
+  vs: (who) => `対 ${who}`,
+  riichi: "リーチ",
+  passedAfterRiichi: "（リーチ後見逃し）",
+  dora: "ドラ",
+  nextToDora: "ドラそば",
+  seen: (k) => `${k}枚見え`,
+  oneChance: "ワンチャンス",
+  fresh: "生牌",
+  freshHonor: "生牌（字牌）",
+  dangerCat: {
+    genbutsu: "現物",
+    honor: "字牌",
+    "honor-tanki-only": "字牌（単騎のみ）",
+    suji: "スジ",
+    nakasuji: "中スジ",
+    "no-chance": "ノーチャンス",
+    "half-suji": "片スジ",
+    "non-suji": "無スジ",
+  },
+  dangerNote:
+    "% = リーチに対する放銃率（『現代麻雀技術論』）、英字 = Riichi Book I の安全度ランク。生牌 = まだ誰も切っていない牌。セルにカーソルを合わせると片側ごとの読み（スジ、壁、ワンチャンス）を表示。",
+  blockLabel: { set: "面子", run: "面子", pair: "対子", ryanmen: "両面", penchan: "辺張", kanchan: "嵌張", float: "浮き牌" },
+  called: (k) => `+副露${k}`,
+  blocksSummary: (count, complete, partial, pairs, floats, weakest) =>
+    `${count}ブロック（面子${complete}、搭子${partial}、対子${pairs}）、浮き牌${floats}${weakest ? `。最弱：${weakest}` : ""}。`,
+  dealer: "親",
+  nonDealer: "子",
+  alreadyRiichi: "リーチ済み",
+  damaOrRiichi: "ダマかリーチ",
+  openNoRiichi: "副露手：リーチ不可",
+  valueNote:
+    "ロンの点数（ツモは子/親の支払い、または「オール」）。本場・供託は含みません。カーソルを合わせると役を表示。リーチの点数は裏ドラ・一発を含まず、赤5での和了は1飜加算されます。",
+  noYaku: "役なし",
+  someNoYaku: "（役なしの待ちあり）",
+  waitLive: "待ち（残り）",
+  damaRon: "ダマ ロン",
+  damaTsumo: "ダマ ツモ",
+  riichiRon: "リーチ ロン",
+  riichiTsumo: "リーチ ツモ",
+  furiten: "フリテン",
+  furitenTip: "待ちが自分の河にある：ロン不可",
+  liveCount: (k) => `残り${k}枚`,
+  noHand: "予測する手牌がありません。",
+  tooFar: (sh) => `${sh}向聴`,
+  afterCutting: "打牌後",
+  tooFarTail: "：聴牌まで遠く、打点を予測できません。",
+  oneShanten: "1向聴",
+  mostEfficient: "（最効率）",
+  playedP: "（実戦）",
+  preferredP: "（推奨）",
+  outsIntro: "。聴牌になる牌と、その聴牌の打点：",
+  drawLive: "ツモ（残り）",
+  thenCut: "打牌",
+  waitsLive: "待ち（残り）",
+  valueDetail: (han, fu, limit) => `${han}飜${fu}符${limit ? `（${limit}）` : ""}`,
+};
+
+const TABLES: Record<Lang, Messages> = { en, ja };
+
+function load(): Prefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
+    const lang: Lang = p.lang === "ja" || p.lang === "en" ? p.lang : navigator.language?.startsWith("ja") ? "ja" : "en";
+    const yaku = ["ja", "romaji", "ema", "thorough", "majsoul"].includes(p.yaku) ? p.yaku : "auto";
+    return { lang, yaku };
+  } catch {
+    return { lang: "en", yaku: "auto" };
+  }
+}
+
+export let prefs: Prefs = typeof localStorage === "undefined" ? { lang: "en", yaku: "auto" } : load();
+/** The current message table. */
+export let m: Messages = TABLES[prefs.lang];
+
+export function setPrefs(p: Prefs): void {
+  prefs = p;
+  m = TABLES[p.lang];
+  localStorage.setItem(PREFS, JSON.stringify(p));
+  document.documentElement.lang = p.lang;
+}
+
+const SET_INDEX: Record<YakuNameSet, number> = { ja: 0, romaji: 1, ema: 2, thorough: 3, majsoul: 4 };
+
+/** A yaku's name in the chosen set. Seat and round wind yaku need the wind (0 E … 3 N). */
+export function yakuName(id: string, wind?: number): string {
+  const set = prefs.yaku === "auto" ? (prefs.lang === "ja" ? "ja" : "romaji") : prefs.yaku;
+  const key = (id === "seat-wind" || id === "round-wind") && wind !== undefined ? `${id}:${wind}` : id;
+  const row = YAKU_NAMES[key] ?? (id === "seat-wind" || id === "round-wind" ? YAKU_NAMES[`${id}:0`] : undefined);
+  if (!row) return YAKU.find((y) => y.id === id)?.name ?? id;
+  if (wind === undefined && (id === "seat-wind" || id === "round-wind")) return set === "ja" ? (id === "seat-wind" ? "自風" : "場風") : id === "seat-wind" ? "Seat wind" : "Round wind";
+  return row[SET_INDEX[set]]!;
+}

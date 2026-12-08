@@ -36,6 +36,18 @@ export interface WinContext {
   kita?: number;
 }
 
+/**
+ * One line of the fu count. `base` 20; `closed-ron` +10 (menzen kafu); `tsumo` +2; `set` a triplet or quad (its kind,
+ * open or concealed, kan or not); `pair` a yakuhai pair (its kind; a double-wind pair appears twice); `wait` an edge,
+ * closed or single wait; `chiitoitsu` the flat 25; `pinfu-tsumo` the flat 20; `open-pinfu` an open hand's 20 raised
+ * to 30. The total is rounded up to the next 10 (`round-up`) except for chiitoitsu.
+ */
+export type FuPart =
+  | { id: "base" | "closed-ron" | "tsumo" | "chiitoitsu" | "pinfu-tsumo" | "open-pinfu" | "round-up"; fu: number }
+  | { id: "set"; fu: number; k: number; open: boolean; kan: boolean }
+  | { id: "pair"; fu: number; k: number; why: "dragon" | "seat" | "round" }
+  | { id: "wait"; fu: number; wait: "kanchan" | "penchan" | "tanki" };
+
 export interface HandValue {
   yaku: { id: string; han: number }[];
   han: number;
@@ -48,6 +60,8 @@ export interface HandValue {
   yakuman: number;
   /** Han from dora, red fives, ura and kita (counted only when there's a yaku). */
   doraHan: number;
+  /** How the fu was counted (absent for yakuman). Parts sum to `fu`. */
+  fuParts?: FuPart[];
 }
 
 type Group =
@@ -161,7 +175,7 @@ export function handValue(ctx: WinContext): HandValue | null {
   if (ctx.chankan && !ctx.tsumo) situational.push({ id: "chankan", han: 1 });
 
   const candidates: HandValue[] = [];
-  const finish = (yaku: { id: string; han: number }[], fu: number, yakuman: number) => {
+  const finish = (yaku: { id: string; han: number }[], fu: number, yakuman: number, fuParts?: FuPart[]) => {
     if (yakuman === 0 && yaku.length === 0) return;
     let han = yaku.reduce((n, y) => n + y.han, 0);
     const list = [...yaku];
@@ -173,7 +187,7 @@ export function handValue(ctx: WinContext): HandValue | null {
       if (ctx.kita) list.push({ id: "kita", han: ctx.kita });
     }
     const p = scorePoints(han, fu, ctx.dealer, ctx.tsumo, yakuman, ctx.players ?? 4);
-    candidates.push({ yaku: list, han, fu, yakuman, doraHan: yakuman ? 0 : doraHan, ...p });
+    candidates.push({ yaku: list, han, fu, yakuman, doraHan: yakuman ? 0 : doraHan, ...p, ...(yakuman ? {} : { fuParts }) });
   };
 
   // Kokushi
@@ -192,7 +206,7 @@ export function handValue(ctx: WinContext): HandValue | null {
       if (ks.every((k) => !isTermHonor(k))) yaku.push({ id: "tanyao", han: 1 });
       if (ks.every(isTermHonor)) yaku.push({ id: "honroutou", han: 2 });
       yaku.push(...flushYaku(ks, true));
-      finish(yaku, 25, 0);
+      finish(yaku, 25, 0, [{ id: "chiitoitsu", fu: 25 }]);
     }
   }
   // Standard
@@ -238,7 +252,7 @@ function scoreStandard(
   ctx: WinContext,
   closed: boolean,
   situational: { id: string; han: number }[],
-  finish: (y: { id: string; han: number }[], fu: number, yakuman: number) => void,
+  finish: (y: { id: string; han: number }[], fu: number, yakuman: number, fuParts?: FuPart[]) => void,
 ) {
   const pair = groups.find((g) => g.t === "pair")!;
   const melds = groups.filter((g) => g.t !== "pair") as Exclude<Group, { t: "pair" }>[];
@@ -328,24 +342,33 @@ function scoreStandard(
   yaku.push(...flushYaku(kinds, closed));
 
   // Fu
-  if (pinfuShape && ctx.tsumo) fu = 20;
-  else {
-    if (closed && !ctx.tsumo) fu += 10;
-    if (ctx.tsumo && !pinfuShape) fu += 2;
+  const parts: FuPart[] = [];
+  if (pinfuShape && ctx.tsumo) {
+    fu = 20;
+    parts.push({ id: "pinfu-tsumo", fu: 20 });
+  } else {
+    parts.push({ id: "base", fu: 20 });
+    if (closed && !ctx.tsumo) (fu += 10), parts.push({ id: "closed-ron", fu: 10 });
+    if (ctx.tsumo && !pinfuShape) (fu += 2), parts.push({ id: "tsumo", fu: 2 });
     for (const g of sets) {
       let f = isTermHonor(g.k) ? 4 : 2;
       if (!g.open) f *= 2;
       if (g.kan) f *= 4;
       fu += f;
+      parts.push({ id: "set", fu: f, k: g.k, open: g.open, kan: g.kan });
     }
-    if (pair.k >= 31) fu += 2;
-    if (pair.k === seatK) fu += 2;
-    if (pair.k === roundK) fu += 2;
-    if (wait === "kanchan" || wait === "penchan" || wait === "tanki") fu += 2;
+    if (pair.k >= 31) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: "dragon" });
+    if (pair.k === seatK) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: "seat" });
+    if (pair.k === roundK) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: "round" });
+    if (wait === "kanchan" || wait === "penchan" || wait === "tanki") (fu += 2), parts.push({ id: "wait", fu: 2, wait });
+    const raw = fu;
     fu = Math.ceil(fu / 10) * 10;
-    if (fu === 20) fu = 30; // open pinfu shape
+    if (fu === 20) {
+      fu = 30; // open pinfu shape
+      parts.push({ id: "open-pinfu", fu: 10 });
+    } else if (fu > raw) parts.push({ id: "round-up", fu: fu - raw });
   }
-  finish(yaku, fu, 0);
+  finish(yaku, fu, 0, parts);
 }
 
 /** Value of each winning tile of a 13-tile (3n+1) tenpai hand, ron and tsumo. */

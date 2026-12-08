@@ -4,8 +4,8 @@
  * after it, and the value range of that tenpai.
  */
 import {
-  YAKU,
   efficiency,
+  seatWind,
   kind,
   projectOuts,
   shanten,
@@ -18,34 +18,39 @@ import {
   type Tile,
   type WaitValue,
 } from "@kai/engine";
+import { m, yakuName } from "./i18n.ts";
 import { T } from "./tiles.tsx";
 
-const yakuName = (id: string) => YAKU.find((y) => y.id === id)?.name ?? id;
 const n = (x: number) => x.toLocaleString("en-US");
+/** The winds that name a seat-wind or round-wind yaku. */
+type Winds = { seat: number; round: number };
 
-function detail(v: HandValue): string {
-  const head = v.yakuman ? `yakuman ×${v.yakuman}` : `${v.han} han ${v.fu} fu${v.limit ? ` (${v.limit})` : ""}`;
-  return `${head}: ${v.yaku.map((y) => `${yakuName(y.id)} ${y.han}`).join(", ")}`;
+const limitName = (v: HandValue) => (v.limit ? m.limit[v.limit === "yakuman" && !v.yakuman ? "kazoe" : v.limit] : undefined);
+
+function detail(v: HandValue, w: Winds): string {
+  const head = v.yakuman ? m.yakumanTimes(v.yakuman) : m.valueDetail(v.han, v.fu, limitName(v));
+  const name = (id: string) => yakuName(id, id === "seat-wind" ? w.seat : id === "round-wind" ? w.round : undefined);
+  return `${head}: ${v.yaku.map((y) => `${name(y.id)} ${y.han}`).join(", ")}`;
 }
 
-function Val({ v, tsumo, dealer }: { v: HandValue | null | undefined; tsumo?: boolean; dealer: boolean }) {
-  if (!v) return <span class="dim">no yaku</span>;
+function Val({ v, tsumo, dealer, w }: { v: HandValue | null | undefined; tsumo?: boolean; dealer: boolean; w: Winds }) {
+  if (!v) return <span class="dim">{m.noYaku}</span>;
   let text = n(v.points);
-  if (tsumo && v.tsumoPayments) text = dealer ? `${n(v.tsumoPayments[0]!)} all` : `${n(v.tsumoPayments[1]!)}/${n(v.tsumoPayments[0]!)}`;
+  if (tsumo && v.tsumoPayments) text = dealer ? m.all(n(v.tsumoPayments[0]!)) : `${n(v.tsumoPayments[1]!)}/${n(v.tsumoPayments[0]!)}`;
   return (
-    <span title={detail(v)}>
+    <span title={detail(v, w)}>
       {text}
-      {v.limit ? <span class="dim"> {v.limit}</span> : null}
+      {v.limit ? <span class="dim"> {limitName(v)}</span> : null}
     </span>
   );
 }
 
 function range(vals: (HandValue | null)[]): string {
   const pts = vals.filter((v): v is HandValue => v !== null).map((v) => v.points);
-  if (!pts.length) return "no yaku";
+  if (!pts.length) return m.noYaku;
   const lo = Math.min(...pts);
   const hi = Math.max(...pts);
-  const some = pts.length < vals.length ? " (some waits no yaku)" : "";
+  const some = pts.length < vals.length ? m.someNoYaku : "";
   return (lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`) + some;
 }
 
@@ -61,16 +66,16 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
   const hand = s.hands[seat]!;
   const melds = s.melds[seat]!.filter((m) => m.kind !== "kita").length;
   const riichiCols = vc.canRiichi;
+  const w: Winds = { seat: seatWind(s, seat), round: Math.floor(s.round / 4) };
   const head = (
     <p class="dim">
-      {vc.dealer ? "Dealer" : "Non-dealer"} ·{" "}
-      {vc.inRiichi ? "already in riichi" : vc.canRiichi ? "dama or riichi" : "open hand: no riichi"}
+      {vc.dealer ? m.dealer : m.nonDealer} ·{" "}
+      {vc.inRiichi ? m.alreadyRiichi : vc.canRiichi ? m.damaOrRiichi : m.openNoRiichi}
     </p>
   );
   const note = (
     <div class="wnote dim">
-      Ron points (tsumo: non-dealers/dealer pay, or "all"), before honba and sticks. Hover a value for its yaku. Riichi
-      values leave out ura dora and ippatsu; a red five as the winning tile adds 1 han.
+      {m.valueNote}
     </div>
   );
 
@@ -79,8 +84,8 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
     const mark = (t?: Tile) =>
       t === undefined ? null : (
         <>
-          {actual !== undefined && kind(actual) === kind(t) ? <span class="tag">played</span> : null}
-          {preferred !== undefined && kind(preferred) === kind(t) ? <span class="tag pref">preferred</span> : null}
+          {actual !== undefined && kind(actual) === kind(t) ? <span class="tag">{m.played}</span> : null}
+          {preferred !== undefined && kind(preferred) === kind(t) ? <span class="tag pref">{m.preferredTag}</span> : null}
         </>
       );
     return (
@@ -89,50 +94,50 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
         <table class="wtable value">
           <thead>
             <tr>
-              {options[0]!.discard !== undefined ? <th>Cut</th> : null}
-              <th>Wait (live)</th>
+              {options[0]!.discard !== undefined ? <th>{m.cut}</th> : null}
+              <th>{m.waitLive}</th>
               {vc.inRiichi ? null : (
                 <>
-                  <th>Dama ron</th>
-                  <th>Dama tsumo</th>
+                  <th>{m.damaRon}</th>
+                  <th>{m.damaTsumo}</th>
                 </>
               )}
               {riichiCols || vc.inRiichi ? (
                 <>
-                  <th>Riichi ron</th>
-                  <th>Riichi tsumo</th>
+                  <th>{m.riichiRon}</th>
+                  <th>{m.riichiTsumo}</th>
                 </>
               ) : null}
             </tr>
           </thead>
           <tbody>
             {options.map((o, oi) =>
-              o.waits.map((w: WaitValue, wi) => (
+              o.waits.map((x: WaitValue, wi) => (
                 <tr key={`${oi}-${wi}`} class={wi === 0 ? "first" : ""}>
                   {o.discard !== undefined && wi === 0 ? (
                     <td rowSpan={o.waits.length}>
                       <T t={o.discard} />
                       {mark(o.discard)}
-                      {o.furiten ? <span class="tag furiten" title="A wait is in this player's pond: no ron">furiten</span> : null}
-                      <div class="dim">{o.live} live</div>
+                      {o.furiten ? <span class="tag furiten" title={m.furitenTip}>{m.furiten}</span> : null}
+                      <div class="dim">{m.liveCount(o.live)}</div>
                     </td>
                   ) : null}
                   <td>
-                    <T t={w.tile} /> <span class="dim">×{w.live}</span>
+                    <T t={x.tile} /> <span class="dim">×{x.live}</span>
                   </td>
                   {vc.inRiichi ? null : (
                     <>
-                      <td>{o.furiten ? <span class="dim">furiten</span> : <Val v={w.dama.ron} dealer={vc.dealer} />}</td>
+                      <td>{o.furiten ? <span class="dim">{m.furiten}</span> : <Val v={x.dama.ron} dealer={vc.dealer} w={w} />}</td>
                       <td>
-                        <Val v={w.dama.tsumo} tsumo dealer={vc.dealer} />
+                        <Val v={x.dama.tsumo} tsumo dealer={vc.dealer} w={w} />
                       </td>
                     </>
                   )}
-                  {w.riichi ? (
+                  {x.riichi ? (
                     <>
-                      <td>{o.furiten ? <span class="dim">furiten</span> : <Val v={w.riichi.ron} dealer={vc.dealer} />}</td>
+                      <td>{o.furiten ? <span class="dim">{m.furiten}</span> : <Val v={x.riichi.ron} dealer={vc.dealer} w={w} />}</td>
                       <td>
-                        <Val v={w.riichi.tsumo} tsumo dealer={vc.dealer} />
+                        <Val v={x.riichi.tsumo} tsumo dealer={vc.dealer} w={w} />
                       </td>
                     </>
                   ) : null}
@@ -151,7 +156,7 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
   let cut: Tile | undefined;
   if (hand.length % 3 === 2) {
     cut = preferred ?? actual ?? efficiency(hand, melds, visibleCounts(s, seat))[0]?.discard;
-    if (cut === undefined) return <p class="quiet">No hand to project.</p>;
+    if (cut === undefined) return <p class="quiet">{m.noHand}</p>;
     base = [...hand];
     const i = base.findIndex((t) => kind(t) === kind(cut!));
     if (i >= 0) base.splice(i, 1);
@@ -162,7 +167,7 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
       <div>
         {head}
         <p class="quiet">
-          {sh} shanten{cut !== undefined ? <> after cutting <T t={cut} /></> : null}: too far from tenpai to project values.
+          {m.tooFar(sh)}{cut !== undefined ? <> {m.afterCutting} <T t={cut} /></> : null}{m.tooFarTail}
         </p>
       </div>
     );
@@ -172,23 +177,23 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
     <div>
       {head}
       <p>
-        1 shanten{cut !== undefined ? (
+        {m.oneShanten}{cut !== undefined ? (
           <>
             {" "}
-            after cutting <T t={cut} />
-            {preferred !== undefined && kind(preferred) === kind(cut) ? " (preferred)" : actual !== undefined && kind(actual) === kind(cut) ? " (played)" : " (most efficient)"}
+            {m.afterCutting} <T t={cut} />
+            {preferred !== undefined && kind(preferred) === kind(cut) ? m.preferredP : actual !== undefined && kind(actual) === kind(cut) ? m.playedP : m.mostEfficient}
           </>
         ) : null}
-        . Tiles that bring tenpai, and what that tenpai is worth:
+        {m.outsIntro}
       </p>
       <table class="wtable value">
         <thead>
           <tr>
-            <th>Draw (live)</th>
-            <th>Then cut</th>
-            <th>Waits (live)</th>
-            {vc.inRiichi ? null : <th>Dama ron</th>}
-            {riichiCols || vc.inRiichi ? <th>Riichi ron</th> : null}
+            <th>{m.drawLive}</th>
+            <th>{m.thenCut}</th>
+            <th>{m.waitsLive}</th>
+            {vc.inRiichi ? null : <th>{m.damaRon}</th>}
+            {riichiCols || vc.inRiichi ? <th>{m.riichiRon}</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -199,18 +204,18 @@ export function ValueWidget({ state: s, seat, actual, preferred }: Props) {
               </td>
               <td>
                 <T t={o.best.discard!} />
-                {o.best.furiten ? <span class="tag furiten">furiten</span> : null}
+                {o.best.furiten ? <span class="tag furiten">{m.furiten}</span> : null}
               </td>
               <td class="acc">
-                {o.best.waits.map((w, j) => (
+                {o.best.waits.map((x, j) => (
                   <span key={j}>
-                    <T t={w.tile} />
-                    <span class="dim">×{w.live} </span>
+                    <T t={x.tile} />
+                    <span class="dim">×{x.live} </span>
                   </span>
                 ))}
               </td>
-              {vc.inRiichi ? null : <td>{range(o.best.waits.map((w) => w.dama.ron))}</td>}
-              {riichiCols || vc.inRiichi ? <td>{range(o.best.waits.map((w) => (w.riichi ?? w.dama).ron))}</td> : null}
+              {vc.inRiichi ? null : <td>{range(o.best.waits.map((x) => x.dama.ron))}</td>}
+              {riichiCols || vc.inRiichi ? <td>{range(o.best.waits.map((x) => (x.riichi ?? x.dama).ron))}</td> : null}
             </tr>
           ))}
         </tbody>

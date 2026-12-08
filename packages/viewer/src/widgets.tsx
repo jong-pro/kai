@@ -22,10 +22,12 @@ import {
 import type { Widget } from "./review.ts";
 import { T, longName } from "./tiles.tsx";
 import { ValueWidget } from "./ValueWidget.tsx";
+import { m } from "./i18n.ts";
+import { seatName } from "./describe.ts";
 
 const closedMelds = (s: TableState, seat: number) => s.melds[seat]!.filter((m) => m.kind !== "kita").length;
 
-export const WIDGET_NAMES: Record<Widget["kind"], string> = { efficiency: "Efficiency", danger: "Danger", blocks: "Six blocks", value: "Value" };
+export const WIDGET_KINDS: Widget["kind"][] = ["efficiency", "danger", "blocks", "value"];
 
 interface Ctx {
   log: GameLog;
@@ -41,7 +43,7 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
   return (
     <div class="widget">
       <div class="wtitle">
-        {WIDGET_NAMES[w.kind]} <span class="dim">· {ctx.log.names[ctx.seat] || `Seat ${ctx.seat + 1}`}'s view</span>
+        {m.widgetNames[w.kind]} <span class="dim">· {m.viewOf(seatName(ctx.log, ctx.seat))}</span>
       </div>
       {w.kind === "efficiency" ? (
         <Efficiency ctx={ctx} />
@@ -56,7 +58,7 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
   );
 }
 
-const shantenText = (n: number) => (n < 0 ? "complete" : n === 0 ? "tenpai" : `${n}-shanten`);
+const shantenText = (n: number) => m.shanten(n);
 
 function Efficiency({ ctx }: { ctx: Ctx }) {
   const s = ctx.state;
@@ -68,7 +70,7 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
     return (
       <div>
         <p>
-          Hand is {shantenText(shanten(toCounts(hand), melds).shanten)}; {u.count} live tiles improve it:
+          {m.handIs(shantenText(shanten(toCounts(hand), melds).shanten), u.count)}
         </p>
         <div class="tilesline">{u.tiles.map((t, i) => <T key={i} t={t} />)}</div>
       </div>
@@ -79,10 +81,10 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
     <table class="wtable">
       <thead>
         <tr>
-          <th>Cut</th>
-          <th>Shanten</th>
-          <th>Live</th>
-          <th>Accepted tiles</th>
+          <th>{m.cut}</th>
+          <th>{m.shantenCol}</th>
+          <th>{m.live}</th>
+          <th>{m.accepted}</th>
         </tr>
       </thead>
       <tbody>
@@ -93,8 +95,8 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
             <tr key={i} class={`${isActual ? "actual" : ""} ${isPref ? "prefrow" : ""}`}>
               <td>
                 <T t={o.discard} />
-                {isActual ? <span class="tag">played</span> : null}
-                {isPref ? <span class="tag pref">preferred</span> : null}
+                {isActual ? <span class="tag">{m.played}</span> : null}
+                {isPref ? <span class="tag pref">{m.preferredTag}</span> : null}
               </td>
               <td>{shantenText(o.shanten)}</td>
               <td>{o.acceptance.count}</td>
@@ -108,20 +110,10 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
 }
 
 
-const CAT: Record<DangerFact["category"], string> = {
-  genbutsu: "genbutsu",
-  honor: "honor",
-  "honor-tanki-only": "honor (tanki only)",
-  suji: "suji",
-  nakasuji: "nakasuji",
-  "no-chance": "no-chance",
-  "half-suji": "half-suji",
-  "non-suji": "non-suji",
-};
 
 /** The category, or "fresh" when nothing safer than non-suji applies and nobody has cut a copy yet. */
 const label = (f: DangerFact) =>
-  f.fresh && f.category === "non-suji" ? "fresh" : f.fresh && f.category === "honor" ? "fresh honor" : CAT[f.category];
+  f.fresh && f.category === "non-suji" ? m.fresh : f.fresh && f.category === "honor" ? m.freshHonor : m.dangerCat[f.category]!;
 
 const level = (f: DangerFact) =>
   f.category === "genbutsu" ? "safe" : f.rms === undefined ? "" : f.rms.percent < 3.5 ? "low" : f.rms.percent < 7 ? "mid" : "high";
@@ -129,17 +121,17 @@ const level = (f: DangerFact) =>
 function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
   const s = ctx.state;
   const table = dangerTable(s, ctx.seat, against?.filter((o) => o !== ctx.seat && o < s.players));
-  const name = (o: number) => ctx.log.names[o] || `Seat ${o + 1}`;
+  const name = (o: number) => seatName(ctx.log, o);
   return (
     <div>
       <table class="wtable danger">
         <thead>
           <tr>
-            <th>Tile</th>
+            <th>{m.tileCol}</th>
             {table.opponents.map((o) => (
               <th key={o}>
-                vs {name(o)}
-                {s.riichi[o] ? <span class="tag">riichi</span> : null}
+                {m.vs(name(o))}
+                {s.riichi[o] ? <span class="tag">{m.riichi}</span> : null}
               </th>
             ))}
           </tr>
@@ -152,21 +144,21 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
               <tr key={i} class={`${isActual ? "actual" : ""} ${isPref ? "prefrow" : ""}`}>
                 <td>
                   <T t={r.tile} />
-                  {isActual ? <span class="tag">played</span> : null}
-                  {isPref ? <span class="tag pref">preferred</span> : null}
+                  {isActual ? <span class="tag">{m.played}</span> : null}
+                  {isPref ? <span class="tag pref">{m.preferredTag}</span> : null}
                 </td>
                 {r.facts.map((f, j) => (
                   <td key={j} class={`dz ${level(f)}`} title={f.notes.join(" ")}>
                     <div>
                       <b>{label(f)}</b>
-                      {f.genbutsu === "passed-after-riichi" ? " (passed)" : ""}
-                      {f.dora ? <span class="tag dora">{f.dora === "dora" ? "dora" : "next to dora"}</span> : null}
+                      {f.genbutsu === "passed-after-riichi" ? m.passedAfterRiichi : ""}
+                      {f.dora ? <span class="tag dora">{f.dora === "dora" ? m.dora : m.nextToDora}</span> : null}
                     </div>
                     <div class="dim">
                       {f.rms ? `${f.rms.percent}%` : ""}
                       {f.riichibook ? ` · ${f.riichibook}` : ""}
-                      {f.category === "honor" || f.category === "honor-tanki-only" ? ` · ${f.copiesSeen} seen` : ""}
-                      {f.category === "non-suji" && f.oneChanceSides ? " · one-chance" : ""}
+                      {f.category === "honor" || f.category === "honor-tanki-only" ? ` · ${m.seen(f.copiesSeen)}` : ""}
+                      {f.category === "non-suji" && f.oneChanceSides ? ` · ${m.oneChance}` : ""}
                     </div>
                   </td>
                 ))}
@@ -176,8 +168,7 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
         </tbody>
       </table>
       <div class="wnote dim">
-        % = deal-in rate against riichi (Riichi Mahjong Strategy p.128); letters = Riichi Book I rank. Fresh = nobody has cut
-        one yet. Hover a cell for the per-side reading (suji, kabe, one-chance).
+        {m.dangerNote}
       </div>
     </div>
   );
@@ -196,22 +187,19 @@ function Blocks({ ctx }: { ctx: Ctx }) {
     });
     return best;
   })();
-  const label: Record<string, string> = { set: "set", run: "run", pair: "pair", ryanmen: "ryanmen", penchan: "penchan", kanchan: "kanchan", float: "floater" };
   return (
     <div>
       <div class="blocks">
         {split.blocks.map((b, i) => (
           <span key={i} class={`block ${i === weakIdx ? "weak" : ""}`} title={blockName(b)}>
             <span class="btiles">{b.kinds.map((k, j) => <T key={j} t={fromKind(k)} />)}</span>
-            <span class="blabel">{label[b.type]}</span>
+            <span class="blabel">{m.blockLabel[b.type]}</span>
           </span>
         ))}
-        {melds ? <span class="block"><span class="blabel">+{melds} called</span></span> : null}
+        {melds ? <span class="block"><span class="blabel">{m.called(melds)}</span></span> : null}
       </div>
       <p class="dim">
-        {split.count} blocks ({split.complete} complete, {split.partial} partial, {split.pairs} pair{split.pairs === 1 ? "" : "s"}), {split.floats} floater
-        {split.floats === 1 ? "" : "s"}
-        {weakIdx >= 0 ? `; weakest: ${blockName(split.blocks[weakIdx]!)}` : ""}.
+        {m.blocksSummary(split.count, split.complete, split.partial, split.pairs, split.floats, weakIdx >= 0 ? blockName(split.blocks[weakIdx]!) : undefined)}
       </p>
     </div>
   );

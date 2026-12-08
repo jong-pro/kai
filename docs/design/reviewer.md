@@ -66,6 +66,31 @@ bottom.
 **Hands:** by default only the viewed seat's hand is open, so the reader sees what the player saw (owner,
 2026-12-07). A toggle opens all hands, as in Tenhou's viewer; a review can save either default.
 
+## Result screen
+Accepted (owner, 2026-12-08). At a win or a draw a panel covers the table, as in Tenhou (`Result.tsx`):
+- **Headline:** "30 fu 1 han 300-500 points" from the log; a limit hand shows its name instead of fu and han
+  ("Haneman 18000", fu and han on the line below), a dealer tsumo "2000 all". No commas, as Tenhou.
+- **Yaku** with their han, in the chosen name set; dora, red fives and ura as their own lines.
+- **Winning hand** (winning tile set apart, called sets), dora and ura indicators.
+- **How the fu was counted:** Kai's engine recounts the hand (`HandValue.fuParts`); shown only when its fu equals the
+  log's.
+- **Score boxes placed like the seats** (reviewed player at the bottom): wind, name, score with Tenhou's small "00",
+  the change in blue or red; "dealt in" (放銃) under the player who dealt in; tenpai/noten at an exhaustive draw.
+  Honba and riichi sticks in the middle.
+- The wheel over the panel keeps stepping, to the next hand or back. **OK** hides it until the next result.
+- Double ron: each win has its own result step and panel.
+
+## Preferences
+Accepted (owner, 2026-12-08). A ⚙ menu in the header and on the open screen; saved in this browser
+(`kai:prefs`), never in reviews or links (`i18n.ts`).
+- **Language:** English or 日本語, every label, button and message (a typed message table per language; a new
+  language is one more table). Japanese follows Tenhou's terms (放銃, 和了, 聴牌, ノーテン, 本場, 供託). Notes stay as
+  written. Not yet translated: the danger widget's per-side hover notes and six-block names, which come from the
+  engine in English.
+- **Yaku names:** Japanese, romaji, EMA-style, thorough (WRC-style) English (Tenhou English UI's sets), or Mahjong
+  Soul's English client names (from amae-koromo). Default: romaji in English, Japanese in 日本語. Seat and round
+  wind yaku are named per wind. Data in `yakuNames.ts`; licences in `public/third-party-licenses.txt`.
+
 ## Annotations
 A review is about one player, the **reviewed seat**, chosen in edit mode; in view mode it is locked (owner,
 2026-12-07). Annotations attach only to that player's **decisions** (owner, 2026-12-07): their discards (a riichi is
@@ -159,6 +184,7 @@ a review safe or move it, Download it.
 - killer_mortal_gui (killerducky, MIT): the table layout and navigation.
 - FluffyStuff tiles (CC0).
 - Tenhou's viewer: the stepping model (studied, not copied).
+- Tenhou English UI (MIT) and amae-koromo (MIT): yaku name sets.
 
 ## Build order (after acceptance)
 1. Remove the rule-based code and docs (marked Superseded); add the step builder and its tests.

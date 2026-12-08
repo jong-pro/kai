@@ -26,6 +26,7 @@ describe.each(all)("%s", (_n, log) => {
         const where = `${roundName(log.rounds[ri]!.round)} seat ${e.seat}`;
         expect(fold(v!.yaku), where).toEqual(fold(e.yaku!));
         if (e.fu !== undefined) expect(v!.fu, where).toBe(e.fu);
+        if (!v!.yakuman) expect(v!.fuParts!.reduce((n, p) => n + p.fu, 0), where).toBe(v!.fu);
         if (e.points !== undefined) expect(v!.points, where).toBe(e.points);
       }
     }
@@ -44,6 +45,18 @@ describe("handValue", () => {
   it("prefers the higher-scoring reading (sanankou over iipeikou on 111222333)", () => {
     const v = handValue({ ...base, concealed: parseTiles("111222333m 789p 55s"), winTile: 35, tsumo: true })!;
     expect(v.yaku.map((y) => y.id)).toContain("sanankou");
+  });
+  it("lists how the fu was counted", () => {
+    const v = handValue({ ...base, concealed: parseTiles("999m 123p 456s 789s 55z"), winTile: 22, tsumo: false, riichi: true })!;
+    expect(v.fuParts).toEqual([
+      { id: "base", fu: 20 },
+      { id: "closed-ron", fu: 10 },
+      { id: "set", fu: 8, k: 8, open: false, kan: false },
+      { id: "pair", fu: 2, k: 31, why: "dragon" },
+      { id: "wait", fu: 2, wait: "kanchan" },
+      { id: "round-up", fu: 8 },
+    ]);
+    expect(v.fu).toBe(50);
   });
   it("returns null without a yaku", () => {
     expect(handValue({ ...base, concealed: parseTiles("123m 456p 789s 11z"), winTile: 13, tsumo: false, melds: [{ kind: "chi", tiles: parseTiles("789m") }] })).toBeNull();

@@ -1,11 +1,13 @@
-import { roundName, type GameLog, type Step } from "@kai/engine";
+import type { GameLog, Step } from "@kai/engine";
+import { m } from "./i18n.ts";
 import { longName } from "./tiles.tsx";
 
-export const seatName = (log: GameLog, seat: number) => log.names[seat] || `Seat ${seat + 1}`;
+export const seatName = (log: GameLog, seat: number) => log.names[seat] || m.seat(seat);
 
+/** A round's label: "E2-1" in English, "東2局 1本場" in Japanese. */
 export function roundLabel(log: GameLog, ri: number): string {
   const r = log.rounds[ri]!;
-  return `${roundName(r.round)}-${r.honba}`;
+  return m.round(r.round, r.honba);
 }
 
 /** One line saying what happens at a step. */
@@ -15,24 +17,24 @@ export function describeStep(log: GameLog, step: Step): string {
   const e = step.event;
   switch (step.kind) {
     case "start":
-      return `${roundLabel(log, step.roundIndex)} starts; ${seatName(log, step.state.dealer)} deals`;
+      return m.starts(roundLabel(log, step.roundIndex), seatName(log, step.state.dealer));
     case "draw":
-      return `${who} draws ${t}${step.state.drawn?.rinshan ? " (replacement)" : ""}`;
+      return m.draws(who, t, Boolean(step.state.drawn?.rinshan));
     case "riichi":
-      return `${who} declares riichi`;
+      return m.declaresRiichi(who);
     case "discard":
-      return `${who} discards ${t}${e?.type === "discard" && e.tsumogiri ? " (tsumogiri)" : ""}${e?.type === "discard" && e.riichi ? " for riichi" : ""}`;
+      return m.discards(who, t, e?.type === "discard" && Boolean(e.tsumogiri), e?.type === "discard" && Boolean(e.riichi));
     case "call":
-      return `${who} calls ${step.callout?.toLowerCase()} on ${t}`;
+      return m.calls(who, step.callout ?? "", t);
     case "kan":
-      return `${who} declares ${e?.type === "kan" && e.kind === "ankan" ? "a closed" : "an added"} kan of ${t}`;
+      return m.kan(who, e?.type === "kan" && e.kind === "ankan", t);
     case "kita":
-      return `${who} sets aside North (kita)`;
+      return m.kita(who);
     case "win":
-      return `${who}: ${step.callout}!`;
+      return `${who}: ${m.callout(step.callout ?? "")}!`;
     case "result":
-      return `${who} wins`;
+      return m.wins(who);
     case "ryuukyoku":
-      return "The round ends in a draw";
+      return m.drawEnds;
   }
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { ActionMenu, StepBadge } from "./Actions.tsx";
 import { describeStep, roundLabel, seatName } from "./describe.ts";
 import { Editor } from "./Editor.tsx";
+import { PrefsMenu } from "./Prefs.tsx";
 import { Library, StorageFull, type LibraryEntry } from "./library.ts";
 import {
   OpenError,
@@ -23,7 +24,8 @@ import {
 } from "./review.ts";
 import "./style.css";
 import { Table } from "./Table.tsx";
-import { KIND_LABEL, Note } from "./Note.tsx";
+import { kindLabel, Note } from "./Note.tsx";
+import { m, prefs as initialPrefs, setPrefs, type Prefs } from "./i18n.ts";
 import { installTileCss, parseTileName } from "./tiles.tsx";
 
 /** Every review kept in this browser ("Your reviews"). */
@@ -46,6 +48,15 @@ function App() {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  // Language and yaku names: changing them re-renders everything from the new message table.
+  const [prefs, setPrefsState] = useState<Prefs>(initialPrefs);
+  const changePrefs = (p: Prefs) => {
+    setPrefs(p);
+    setPrefsState(p);
+  };
+  useEffect(() => {
+    document.documentElement.lang = prefs.lang;
+  }, []);
   /** The share payload this page was opened from, kept in the URL until the review is edited. */
   const sharedPayload = useRef<string | undefined>(undefined);
   /** The library entry of the open review. */
@@ -99,13 +110,13 @@ function App() {
       const d = library.draft(id);
       if (d) setDraft(openText(d));
     } catch (e) {
-      setError(`That saved review couldn't be read: ${(e as Error).message}`);
+      setError(m.savedUnreadable((e as Error).message));
     }
   };
 
   const deleteSaved = (id: string) => {
     const e = entries.find((x) => x.id === id);
-    if (!confirm(`Delete "${e?.title || "Untitled"}" from this browser? Download it first if you want to keep it.`)) return;
+    if (!confirm(m.deleteSaved(e?.title || m.untitled))) return;
     library.remove(id);
     refreshList();
     if (currentId.current === id) {
@@ -129,7 +140,7 @@ function App() {
           sharedPayload.current = payload;
           loadNew(r, s);
         })
-        .catch((e) => setError(`This share link couldn't be read: ${(e as Error).message}`));
+        .catch((e) => setError(m.shareUnreadable((e as Error).message)));
       return;
     }
     const id = library.current();
@@ -161,10 +172,10 @@ function App() {
     if (id) keep(() => library.save(id, r));
     else keep(() => (currentId.current = library.add(r)));
     sharedPayload.current = undefined;
-    flash("Saved.");
+    flash(m.saved);
   };
   const cancel = () => {
-    if (draft && saved && serialize(draft) !== serialize(saved) && !confirm("Discard your unsaved changes?")) return;
+    if (draft && saved && serialize(draft) !== serialize(saved) && !confirm(m.discardChanges)) return;
     setDraft(null);
     if (currentId.current) library.dropDraft(currentId.current);
   };
@@ -184,7 +195,7 @@ function App() {
       loadNew(r, undefined, round);
       if (note) flash(note);
     } catch (e) {
-      setError(e instanceof OpenError ? e.message : `Couldn't open that: ${(e as Error).message}`);
+      setError(e instanceof OpenError ? e.message : m.couldntOpen((e as Error).message));
     } finally {
       setBusy(false);
     }
@@ -319,6 +330,8 @@ function App() {
         currentId={review ? currentId.current : null}
         onOpenSaved={openSaved}
         onDelete={deleteSaved}
+        prefs={prefs}
+        onPrefs={changePrefs}
       />
     );
   }
@@ -337,7 +350,7 @@ function App() {
       const s = steps[findStep(steps, a.step)];
       return !s || !isDecisionOf(s, seat);
     }).length;
-    if (stranded && !confirm(`${stranded} note${stranded > 1 ? "s are" : " is"} not on ${seatName(log, seat)}'s moves and will be flagged until moved or deleted. Review ${seatName(log, seat)} anyway?`)) return;
+    if (stranded && !confirm(m.povStranded(stranded, seatName(log, seat)))) return;
     update((r) => ({ ...r, pov: seat }));
   };
   const actualCut = nextCut(steps, idx, actor);
@@ -356,9 +369,9 @@ function App() {
     const link = `${location.origin}${location.pathname}${makeHash(step.id, payload)}`;
     try {
       await navigator.clipboard.writeText(link);
-      flash(`Share link copied (${Math.round(link.length / 1024)} KB). It holds the whole review; nothing is uploaded.`);
+      flash(m.shareCopied(Math.round(link.length / 1024)));
     } catch {
-      prompt("Copy this link:", link);
+      prompt(m.copyLink, link);
     }
   };
 
@@ -369,19 +382,19 @@ function App() {
           <Logo />
         </h1>
         {edit ? (
-          <input class="title-in" value={review.title} placeholder="Title" onInput={(e) => update((r) => ({ ...r, title: e.currentTarget.value }))} />
+          <input class="title-in" value={review.title} placeholder={m.titlePh} onInput={(e) => update((r) => ({ ...r, title: e.currentTarget.value }))} />
         ) : (
           <span class="title">{review.title}</span>
         )}
         {edit ? (
-          <input class="rev-in" value={review.reviewer} placeholder="Reviewer" onInput={(e) => update((r) => ({ ...r, reviewer: e.currentTarget.value }))} />
+          <input class="rev-in" value={review.reviewer} placeholder={m.reviewerPh} onInput={(e) => update((r) => ({ ...r, reviewer: e.currentTarget.value }))} />
         ) : review.reviewer ? (
-          <span class="sub">reviewed by {review.reviewer}</span>
+          <span class="sub">{m.reviewedBy(review.reviewer)}</span>
         ) : null}
         <span class="spacer" />
         {edit ? (
-          <label class="hdr" title="The player this review is about: their hand faces you and only their moves take notes">
-            Reviewing
+          <label class="hdr" title={m.reviewingTip}>
+            {m.reviewing}
             <select value={pov} onChange={(e) => setPov(Number(e.currentTarget.value))}>
               {log.names.map((_, s) => (
                 <option key={s} value={s}>
@@ -391,25 +404,26 @@ function App() {
             </select>
           </label>
         ) : (
-          <span class="hdr">Reviewing {seatName(log, pov)}</span>
+          <span class="hdr">{m.reviewing} {seatName(log, pov)}</span>
         )}
         <label class="hdr">
-          <input type="checkbox" checked={handsOpen} onChange={(e) => setHandsOpen(e.currentTarget.checked)} /> All hands
+          <input type="checkbox" checked={handsOpen} onChange={(e) => setHandsOpen(e.currentTarget.checked)} /> {m.allHands}
         </label>
         {edit ? (
           <>
-            <span class="hdr editing">Editing</span>
-            <button onClick={cancel} title="Leave edit mode and throw away the changes">Cancel</button>
-            <button class="save" onClick={save} title="Keep the changes and leave edit mode">Save</button>
+            <span class="hdr editing">{m.editing}</span>
+            <button onClick={cancel} title={m.cancelTip}>{m.cancel}</button>
+            <button class="save" onClick={save} title={m.saveTip}>{m.save}</button>
           </>
         ) : (
           <>
-            <button onClick={() => setOpening(true)}>Open…</button>
-            <button onClick={download} title="Save the review as a .kai.json file">Download</button>
-            <button onClick={share} title="Copy a link that carries the whole review">Share link</button>
-            <button onClick={startEdit}>Edit</button>
+            <button onClick={() => setOpening(true)}>{m.open}</button>
+            <button onClick={download} title={m.downloadTip}>{m.download}</button>
+            <button onClick={share} title={m.shareTip}>{m.share}</button>
+            <button onClick={startEdit}>{m.edit}</button>
           </>
         )}
+        <PrefsMenu prefs={prefs} onChange={changePrefs} />
       </header>
       {toast ? <div class="toast">{toast}</div> : null}
       <main>
@@ -421,24 +435,24 @@ function App() {
         </div>
         <div class="col">
           <div class="controls">
-            <button onClick={nav.prevRound} title="PgUp">◀◀ Round</button>
-            <button onClick={nav.prevTurn} title="↑ the reviewed player's previous decision">◀ Decision</button>
-            <button onClick={nav.prev} title="←">◀ Step</button>
-            <button onClick={nav.next} title="→">Step ▶</button>
-            <button onClick={nav.nextTurn} title="↓ the reviewed player's next decision">Decision ▶</button>
-            <button onClick={nav.nextRound} title="PgDn">Round ▶▶</button>
+            <button onClick={nav.prevRound} title="PgUp">{m.prevRound}</button>
+            <button onClick={nav.prevTurn} title={m.prevDecisionTip}>{m.prevDecision}</button>
+            <button onClick={nav.prev} title="←">{m.prevStep}</button>
+            <button onClick={nav.next} title="→">{m.nextStep}</button>
+            <button onClick={nav.nextTurn} title={m.nextDecisionTip}>{m.nextDecision}</button>
+            <button onClick={nav.nextRound} title="PgDn">{m.nextRound}</button>
           </div>
           <div class="controls2">
-            <button onClick={nav.prevNote} title="P">◀ Note</button>
-            <select value={minSize} onChange={(e) => setMinSize(Number(e.currentTarget.value) as MinSize)} title="Which mistakes N/P and the timeline show">
-              <option value={1}>All mistakes</option>
-              <option value={2}>Medium and large</option>
-              <option value={3}>Large only</option>
+            <button onClick={nav.prevNote} title="P">{m.prevNote}</button>
+            <select value={minSize} onChange={(e) => setMinSize(Number(e.currentTarget.value) as MinSize)} title={m.filterTip}>
+              <option value={1}>{m.allMistakes}</option>
+              <option value={2}>{m.mediumLarge}</option>
+              <option value={3}>{m.largeOnly}</option>
             </select>
             <label>
-              <input type="checkbox" checked={showGood} onChange={(e) => setShowGood(e.currentTarget.checked)} /> Good plays
+              <input type="checkbox" checked={showGood} onChange={(e) => setShowGood(e.currentTarget.checked)} /> {m.goodPlays}
             </label>
-            <button onClick={nav.nextNote} title="N">Note ▶</button>
+            <button onClick={nav.nextNote} title="N">{m.nextNote}</button>
           </div>
           <div class="where">
             <select value={step.roundIndex} onChange={(e) => go(steps.findIndex((s) => s.roundIndex === Number(e.currentTarget.value)))}>
@@ -452,7 +466,7 @@ function App() {
             <StepBadge steps={steps} step={step} pov={pov} />
           </div>
           <div class="panel">
-            {here.length === 0 && !edit ? <p class="quiet">No notes at this step.</p> : null}
+            {here.length === 0 && !edit ? <p class="quiet">{m.noNotesHere}</p> : null}
             {here.map((a) =>
               edit ? (
                 <Editor
@@ -474,8 +488,8 @@ function App() {
             )}
             {edit && !canNote ? (
               <p class="quiet">
-                Notes go on {seatName(log, pov)}'s decisions: discards, calls, kans, wins, and discards they could have called. <kbd>↑</kbd>
-                <kbd>↓</kbd> jump between them.
+                {m.notesGoOn(seatName(log, pov))} <kbd>↑</kbd>
+                <kbd>↓</kbd> {m.jumpBetween}
               </p>
             ) : null}
             {edit && canNote ? (
@@ -488,17 +502,17 @@ function App() {
                   }))
                 }
               >
-                + Add note at {step.id}
+                {m.addNote(step.id)}
               </button>
             ) : null}
           </div>
           <NoteIndex notes={notes} steps={steps} log={log} go={go} visibleKind={visibleKind} current={idx} flag={edit ? offMove : undefined} />
           <div class="keys">
             <kbd>←</kbd>
-            <kbd>→</kbd> step · <kbd>↑</kbd>
-            <kbd>↓</kbd> decisions · <kbd>PgUp</kbd>
-            <kbd>PgDn</kbd> round · <kbd>N</kbd>
-            <kbd>P</kbd> notes · wheel over the table steps
+            <kbd>→</kbd> {m.keys[0]} · <kbd>↑</kbd>
+            <kbd>↓</kbd> {m.keys[1]} · <kbd>PgUp</kbd>
+            <kbd>PgDn</kbd> {m.keys[2]} · <kbd>N</kbd>
+            <kbd>P</kbd> {m.keys[3]} · {m.keys[4]}
           </div>
         </div>
       </main>
@@ -548,10 +562,10 @@ function Timeline({
     go(Math.round(((e.clientX - r.left) / r.width) * (n - 1)));
   };
   return (
-    <div class="timeline" onClick={onClick} title="Click to jump">
+    <div class="timeline" onClick={onClick} title={m.timelineTip}>
       {starts.map((s) => (
         <span key={s.id} class="tl-round" style={{ left: pct(s.index) }}>
-          <span class="tl-label">{roundLabel(log, s.roundIndex)}</span>
+          <span class="tl-label">{m.roundCompact(log.rounds[s.roundIndex]!.round, log.rounds[s.roundIndex]!.honba)}</span>
         </span>
       ))}
       {marks.map((m) => (
@@ -587,15 +601,15 @@ function NoteIndex({
   return (
     <details class="index">
       <summary>
-        All notes ({list.length}) <span class="dim">— jump to any; their text shows when you get there</span>
+        {m.allNotes(list.length)} <span class="dim">{m.allNotesTip}</span>
       </summary>
       <ul>
         {list.map(({ a, i }) => (
           <li key={a.id} class={i === current ? "cur" : ""}>
             <button onClick={() => i >= 0 && go(i)} disabled={i < 0}>
-              <span class={`badge k-${a.kind}`}>{KIND_LABEL[a.kind]}</span> {a.step}
-              {i >= 0 ? <span class="dim"> · {describeStep(log, steps[i]!)}</span> : <span class="dim"> · step not in this log</span>}
-              {flag?.(a) ? <span class="error"> · not one of the reviewed player's decisions</span> : null}
+              <span class={`badge k-${a.kind}`}>{kindLabel(a.kind)}</span> {a.step}
+              {i >= 0 ? <span class="dim"> · {describeStep(log, steps[i]!)}</span> : <span class="dim"> · {m.stepMissing}</span>}
+              {flag?.(a) ? <span class="error"> · {m.notADecision}</span> : null}
             </button>
           </li>
         ))}
@@ -627,7 +641,11 @@ function OpenScreen({
   currentId,
   onOpenSaved,
   onDelete,
+  prefs,
+  onPrefs,
 }: {
+  prefs: Prefs;
+  onPrefs: (p: Prefs) => void;
   onText: (t: string) => void;
   error: string;
   onCancel?: () => void;
@@ -641,16 +659,24 @@ function OpenScreen({
   const file = useRef<HTMLInputElement>(null);
   return (
     <div class="open">
+      <div class="openprefs">
+        <PrefsMenu prefs={prefs} onChange={onPrefs} />
+      </div>
       <h1>
-        <Logo /> mahjong log review
+        <Logo /> {m.title}
       </h1>
       <p>
-        Open a game to review: paste a <b>Tenhou game link</b> (<code>tenhou.net/0/?log=…</code>) or game id and Kai
-        fetches the whole game from Tenhou; or open a <b>tenhou.net/6 JSON</b> log (Mahjong Soul logs convert to it), a
-        Tenhou <b>mjlog</b>, or a <b>.kai.json</b> review someone sent you. Reviews stay in your browser.
+        {m.openIntro1}
+        <b>{m.tenhouLink}</b> (<code>tenhou.net/0/?log=…</code>){m.openIntro2}
+        <b>tenhou.net/6 JSON</b>
+        {m.openIntro3}
+        <b>mjlog</b>
+        {m.openIntro4}
+        <b>.kai.json</b>
+        {m.openIntro5}
       </p>
       <div class="drop" onClick={() => file.current?.click()}>
-        Drop a file here, or click to choose one
+        {m.dropHere}
         <input
           ref={file}
           type="file"
@@ -662,7 +688,7 @@ function OpenScreen({
           }}
         />
       </div>
-      <p>…or paste a Tenhou game link, a game id, or the log text:</p>
+      <p>{m.orPaste}</p>
       <textarea
         value={text}
         onInput={(e) => setText(e.currentTarget.value)}
@@ -671,7 +697,7 @@ function OpenScreen({
       />
       <div class="openbtns">
         <button class="primary" disabled={!text.trim() || busy} onClick={() => onText(text)}>
-          {busy ? "Fetching…" : "Open"}
+          {busy ? m.fetching : m.openBtn}
         </button>
         {Object.keys(SAMPLES).length ? (
           <button
@@ -680,10 +706,10 @@ function OpenScreen({
               onText(await first());
             }}
           >
-            Try a sample game
+            {m.sample}
           </button>
         ) : null}
-        {onCancel ? <button onClick={onCancel}>Cancel</button> : null}
+        {onCancel ? <button onClick={onCancel}>{m.cancel}</button> : null}
       </div>
       {error ? <p class="error">{error}</p> : null}
       <YourReviews entries={entries} currentId={currentId} onOpen={onOpenSaved} onDelete={onDelete} />
@@ -705,21 +731,21 @@ function YourReviews({
   if (!entries.length) return null;
   return (
     <section class="library">
-      <h2>Your reviews</h2>
-      <p class="dim">Kept in this browser only. Download a review to keep a copy or move it to another device.</p>
+      <h2>{m.yourReviews}</h2>
+      <p class="dim">{m.yourReviewsNote}</p>
       <ul>
         {entries.map((e) => (
           <li key={e.id} class={e.id === currentId ? "cur" : ""}>
             <button class="lib-open" onClick={() => onOpen(e.id)}>
-              <span class="lib-title">{e.title || "Untitled"}</span>
+              <span class="lib-title">{e.title || m.untitled}</span>
               <span class="dim">
                 {" "}
-                · {e.notes} note{e.notes === 1 ? "" : "s"} · {new Date(e.updated).toLocaleDateString()}
-                {e.id === currentId ? " · open now" : ""}
+                · {m.notesCount(e.notes)} · {new Date(e.updated).toLocaleDateString(document.documentElement.lang)}
+                {e.id === currentId ? ` · ${m.openNow}` : ""}
               </span>
             </button>
-            <button class="lib-del" title="Delete from this browser" onClick={() => onDelete(e.id)}>
-              Delete
+            <button class="lib-del" title={m.deleteTip} onClick={() => onDelete(e.id)}>
+              {m.delete}
             </button>
           </li>
         ))}
