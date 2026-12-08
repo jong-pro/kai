@@ -255,7 +255,11 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
  * shows the same thickness along its long side. Each seat's layer is rotated, so --lx/--ly give "towards the viewer"
  * in that layer's frame; a sideways tile turns it once more.
  */
-.board { --lx: 0; --ly: 1; --ivory: #efe6d2; --ivory2: #cbbf9f; --back1: #9a2520; --back2: #5c100d; }
+.board {
+  --lx: 0; --ly: 1; --ivory: #efe6d2; --ivory2: #cbbf9f; --back1: #9a2520; --back2: #5c100d;
+  /* A flat face, as Tenhou's: the tile art's own bevel would show sides all round. */
+  --flatface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Crect x='2' y='2' width='296' height='396' rx='30' fill='%23fbf7ec' stroke='%23d2c8ae' stroke-width='4'/%3E%3C/svg%3E");
+}
 .layer.r1 { --lx: -1; --ly: 0; }
 .layer.r2 { --lx: 0; --ly: -1; }
 .layer.r3 { --lx: 1; --ly: 0; }
@@ -274,7 +278,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   background:
     linear-gradient(155deg, #ffffff1f, #ffffff00 28%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     var(--f) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
-    var(--front) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
+    var(--flatface) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     linear-gradient(var(--ang), var(--ivory) 0, var(--ivory2) calc(100% - var(--E) * 0.4), var(--back1) calc(100% - var(--E) * 0.4), var(--back2) 100%);
   box-shadow: calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 2.5px #00000066;
   filter: none;
