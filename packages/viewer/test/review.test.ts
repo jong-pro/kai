@@ -117,6 +117,18 @@ describe("Tenhou fetching", () => {
     expect(fallback.note).toMatch(/only one hand/);
   });
 
+  it("opens a log inlined in Kai's own URL hash, as Tenhou's viewer takes it, or a game id there", async () => {
+    const json = `#json=${encodeURIComponent(t6.trim())}&tw=3&ts=1`;
+    expect(parseHash(json).open).toBe(json);
+    const inl = await openInput(parseHash(json).open!, offline);
+    expect(inl.review.pov).toBe(3);
+    expect(inl.round).toBe(1);
+    const game = await openInput(parseHash(`#log=${fixtureId}&tw=1&ts=2`).open!, fakeFetch);
+    expect(calls.at(-1)).toBe(`https://tenhou.net/0/log/?${fixtureId}`);
+    expect([game.review.pov, game.round]).toEqual([1, 2]);
+    expect(parseHash("#s=E1-0.3&r=abc")).toEqual({ step: "E1-0.3", review: "abc" });
+  });
+
   it("explains a game Tenhou doesn't have, or can't be reached", async () => {
     await expect(openInput("2026010100gm-0000-0000-00000000", fakeFetch)).rejects.toThrow(/no game/);
     await expect(openInput(fixtureId, offline)).rejects.toThrow(/Couldn't reach Tenhou/);

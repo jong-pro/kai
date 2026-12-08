@@ -130,6 +130,10 @@ a review safe or move it, Download it.
 - **Download** saves that file. **Share link** puts the same JSON, compressed with the browser's built-in
   `CompressionStream` (deflate) and base64url-encoded, in the URL hash (`…/#review=…`). A hanchan with notes comes to
   a few KB, well within URL limits. The hash never reaches the server, so nothing is stored anywhere.
+- **Links that open a log** (owner, 2026-12-08): Kai's URL hash takes a log the way Tenhou's viewer does,
+  `…/kai/#json=<tenhou.net/6 JSON, percent-encoded>&tw=<seat>&ts=<hand>`, or a Tenhou game,
+  `…/kai/#log=<game id>&tw=…&ts=…` (fetched as above). The log opens as a new review in "Your reviews"; the URL then
+  changes to the usual `#s=<step>`.
 - A tenhou.net/6 export that holds one hand but names its Tenhou game (`ref`) is swapped for the whole game, on the
   same seat and hand, when Tenhou can be reached; otherwise the one hand opens and the user is told why.
 - Logo: the kanji 解 ("explain, solve") in a red square, left of "Kai"; also the favicon.

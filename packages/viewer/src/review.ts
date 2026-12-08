@@ -119,7 +119,8 @@ export async function openInput(text: string, fetchFn: typeof fetch = fetch): Pr
       return { review, note: "That export holds only one hand, and the whole game couldn't be fetched from Tenhou." };
     }
   }
-  return { review };
+  const ts = param("ts");
+  return { review, round: ts !== undefined && ts < parseLog(review.log).rounds.length ? ts : undefined };
 }
 
 /** The name exports give the player who saved the log. */
@@ -213,9 +214,15 @@ export async function decodeShare(s: string): Promise<Review> {
   return openText(text);
 }
 
-/** Hash parameters: "#s=E2-0.37b&r=<review>". */
-export function parseHash(hash: string): { step?: string; review?: string } {
-  const p = new URLSearchParams(hash.replace(/^#/, ""));
+/**
+ * Hash parameters: "#s=E2-0.37b&r=<review>" (a share link), or a log inlined as in Tenhou's viewer,
+ * "#json=<tenhou.net/6 JSON, percent-encoded>&tw=<seat>&ts=<hand>", or a Tenhou game, "#log=<game id>&tw=…&ts=…".
+ * An inlined log comes back as `open`: text for openInput.
+ */
+export function parseHash(hash: string): { step?: string; review?: string; open?: string } {
+  const raw = hash.replace(/^#/, "");
+  if (/(^|&)(json|log)=/.test(raw)) return { open: "#" + raw };
+  const p = new URLSearchParams(raw);
   return { step: p.get("s") ?? undefined, review: p.get("r") ?? undefined };
 }
 

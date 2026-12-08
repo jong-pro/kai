@@ -118,7 +118,11 @@ function App() {
   // Start: a share link, else the review open last, else the open screen.
   useEffect(() => {
     installTileCss();
-    const { step: s, review: payload } = parseHash(location.hash);
+    const { step: s, review: payload, open } = parseHash(location.hash);
+    if (open) {
+      openFromText(open);
+      return;
+    }
     if (payload) {
       decodeShare(payload)
         .then((r) => {
