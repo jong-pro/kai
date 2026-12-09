@@ -113,7 +113,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .down { color: var(--large); }
 
 /* ---- timeline ---- */
-.timeline { position: relative; width: var(--B); height: 46px; margin-top: 8px; background: #e9dfcb; border-radius: 6px; cursor: pointer; }
+.timeline { position: relative; width: var(--B); height: 46px; margin-top: 8px; background: #e9dfcb; border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
 .tl-round { position: absolute; top: 0; bottom: 0; border-left: 1px solid #b8aa8e; }
 .tl-label { white-space: nowrap; position: absolute; top: 1px; left: 2px; font: 9px system-ui, sans-serif; color: var(--dim); }
 .tl-mark { position: absolute; bottom: 3px; width: 6px; height: 12px; margin-left: -3px; border-radius: 2px; }
@@ -135,6 +135,8 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 /* ---- side column ---- */
 .col { flex: 1; min-width: 380px; max-width: 680px; }
 .controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 6px; }
+/* Held to repeat (main.tsx HoldButton): no text selection, callout menu or double-tap zoom on a long press. */
+.controls button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .controls .navlabel { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
 .controls .navlabel .arr { font-size: 10px; }
 .controls2 { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font: 13px system-ui, sans-serif; }

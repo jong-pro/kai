@@ -1,5 +1,5 @@
 import { buildSteps, decisionState, findStep, isDecisionOf, type GameLog, type Step, type Tile } from "@kai/engine";
-import { render } from "preact";
+import { render, type ComponentChildren } from "preact";
 import { playStep } from "./sound.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { ActionMenu, StepBadge } from "./Actions.tsx";
@@ -488,12 +488,12 @@ function App() {
         </div>
         <div class="col">
           <div class="controls">
-            <button onClick={nav.prevRound} title="PgUp"><NavLabel text={m.prevRound} /></button>
-            <button onClick={nav.prevTurn} title={m.prevDecisionTip}><NavLabel text={m.prevDecision} /></button>
-            <button onClick={nav.prev} title="←"><NavLabel text={m.prevStep} /></button>
-            <button onClick={nav.next} title="→"><NavLabel text={m.nextStep} /></button>
-            <button onClick={nav.nextTurn} title={m.nextDecisionTip}><NavLabel text={m.nextDecision} /></button>
-            <button onClick={nav.nextRound} title="PgDn"><NavLabel text={m.nextRound} /></button>
+            <HoldButton act={nav.prevRound} title="PgUp"><NavLabel text={m.prevRound} /></HoldButton>
+            <HoldButton act={nav.prevTurn} title={m.prevDecisionTip}><NavLabel text={m.prevDecision} /></HoldButton>
+            <HoldButton act={nav.prev} title="←"><NavLabel text={m.prevStep} /></HoldButton>
+            <HoldButton act={nav.next} title="→"><NavLabel text={m.nextStep} /></HoldButton>
+            <HoldButton act={nav.nextTurn} title={m.nextDecisionTip}><NavLabel text={m.nextDecision} /></HoldButton>
+            <HoldButton act={nav.nextRound} title="PgDn"><NavLabel text={m.nextRound} /></HoldButton>
           </div>
           <div class="controls2">
             <button onClick={nav.prevNote} title="P">{m.prevNote}</button>
@@ -635,25 +635,42 @@ function Timeline({
     return l;
   });
   const LANE = coarse ? 18 : 15, TOP = 13;
-  // Press and drag along it to scrub; the event dots are buttons of their own.
-  const seekTo = (e: PointerEvent) => {
+  // Press anywhere on it, dots included, and drag to scrub. A dot pressed and let go without moving jumps to its
+  // event; elsewhere the press itself jumps. The drag follows the pointer on the window, so it doesn't depend on
+  // pointer capture or on staying over the bar.
+  const seekTo = (x: number) => {
     const r = el.current!.getBoundingClientRect();
-    go(Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (n - 1)));
+    go(Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * (n - 1)));
   };
   const onPointerDown = (e: PointerEvent) => {
-    if ((e.target as HTMLElement).closest(".tl-ev") || e.button !== 0) return;
-    el.current!.setPointerCapture(e.pointerId);
-    seekTo(e);
-  };
-  const onPointerMove = (e: PointerEvent) => {
-    if (el.current!.hasPointerCapture(e.pointerId)) seekTo(e);
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const dot = (e.target as HTMLElement).closest<HTMLElement>(".tl-ev");
+    const target = dot ? Number(dot.dataset.i) : undefined;
+    const x0 = e.clientX;
+    let dragging = target === undefined;
+    if (dragging) seekTo(x0);
+    const move = (m: PointerEvent) => {
+      if (m.pointerId !== e.pointerId) return;
+      if (!dragging && Math.abs(m.clientX - x0) > 6) dragging = true;
+      if (dragging) seekTo(m.clientX);
+    };
+    const end = (u: PointerEvent) => {
+      if (u.pointerId !== e.pointerId) return;
+      if (!dragging && target !== undefined && u.type === "pointerup") go(target);
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", end);
+      removeEventListener("pointercancel", end);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
   };
   return (
     <div
       class="timeline"
       ref={el}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
       title={m.timelineTip}
       style={{ height: `${TOP + Math.max(1, laneEnd.length) * LANE + 18}px` }}
     >
@@ -668,11 +685,10 @@ function Timeline({
           type="button"
           class={`tl-ev e-${e.type} ${e.i === idx ? "on" : ""}`}
           style={{ left: pct(e.i), top: `${TOP + lanes[k]! * LANE}px` }}
+          data-i={e.i}
           title={`${roundLabel(log, e.step.roundIndex)}: ${describeStep(log, e.step)}`}
-          onClick={(ev) => {
-            ev.stopPropagation();
-            go(e.i);
-          }}
+          // Pointer presses are handled by the timeline (above); this is for the keyboard.
+          onClick={(ev) => ev.detail === 0 && go(e.i)}
         />
       ))}
       {marks.map((m) => (
@@ -864,6 +880,44 @@ function YourReviews({
 render(<App />, document.getElementById("app")!);
 
 /** A stepping button's label: the word on top and its arrows on the line below, so every button's arrows line up. */
+/**
+ * A step button that repeats while held, as a key does: once on press, then after a pause every REPEAT_MS until let
+ * go. Keyboard presses (Enter, Space) still go through click.
+ */
+const HOLD_MS = 400, REPEAT_MS = 110;
+function HoldButton({ act, title, children }: { act: () => void; title: string; children: ComponentChildren }) {
+  const timer = useRef<number | undefined>(undefined);
+  const stop = () => {
+    clearTimeout(timer.current);
+    clearInterval(timer.current);
+    timer.current = undefined;
+  };
+  useEffect(() => stop, []);
+  // The latest action, so a long hold keeps working as the page re-renders.
+  const latest = useRef(act);
+  latest.current = act;
+  return (
+    <button
+      title={title}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        stop();
+        latest.current();
+        timer.current = window.setTimeout(() => {
+          timer.current = window.setInterval(() => latest.current(), REPEAT_MS);
+        }, HOLD_MS);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => e.detail === 0 && act()}
+    >
+      {children}
+    </button>
+  );
+}
+
 function NavLabel({ text }: { text: string }) {
   const arrows = text.match(/[◀▶]+/)?.[0] ?? "";
   const word = text.replace(arrows, "").trim();

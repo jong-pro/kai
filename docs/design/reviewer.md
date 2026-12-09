@@ -99,9 +99,11 @@ CSS breakpoint (narrower than ~800px), so the desktop and phone views can't drif
   viewer; it still fits beside the calls.
 - **Tapping the board steps:** right two-thirds forward, left third back; the steps play their sounds as they do
   with the arrow keys. Tapping the centre box toggles the score differences (phones have no hover; a mouse still hovers).
-- **Timeline:** full width; press and drag along it to scrub (desktop too). On touch screens the event dots get
+- **Timeline:** full width; press anywhere on it, event dots included, and drag to scrub (desktop too); a dot
+  tapped without dragging jumps to its event. On touch screens the event dots get
   a bigger target and stack at most three rows deep, so the bar stays slim; crowded ones are reached by dragging.
-- **Step buttons:** the same six, full width, sized for thumbs.
+- **Step buttons:** the same six, full width, sized for thumbs. Holding one repeats it, as a held key does
+  (desktop too): once on press, then about nine a second after a short pause.
 - **Result card** sits over the board as now, sized to the screen.
 - **Editing** works (it's the same editor) but isn't tuned for phones in this pass; viewing and sharing are the aim.
 - Landscape phones and tablets get the desktop layout, scaled to fit if the board is wider than the screen.
