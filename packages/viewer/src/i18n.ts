@@ -11,6 +11,10 @@ export interface Prefs {
   lang: Lang;
   /** "auto": romaji in English, Japanese in Japanese. */
   yaku: YakuNameSet | "auto";
+  /** Table sounds and call voices (sound.ts). */
+  sound: boolean;
+  /** 0..1. */
+  volume: number;
 }
 
 const PREFS = "kai:prefs";
@@ -88,7 +92,8 @@ const en = {
   stepMissing: "step not in this log",
   notADecision: "not one of the reviewed player's decisions",
   keys: ["step", "decisions", "round", "notes", "wheel over the table steps"],
-  timelineTip: "Click to jump",
+  timelineTip: "Click or drag to jump",
+  menu: "Menu",
   // Open screen
   openIntro1: "Open a game to review: paste a ",
   tenhouLink: "Tenhou game link",
@@ -114,11 +119,22 @@ const en = {
   yakuAuto: "Match language",
   yakuSets: { ja: "Japanese (混一色)", romaji: "Romaji (Honitsu)", ema: "EMA (Half flush)", thorough: "Thorough (Common Flush)", majsoul: "Mahjong Soul (Half Flush)" },
   prefsNote: "Saved in this browser only.",
+  players: "Players",
+  playersTip: "Names and badge pictures for the players, saved in this review",
+  playerNamePh: "Name (blank: as in the log)",
+  pictureUrlPh: "Picture URL (https://…)",
+  pictureBad: "Use an https:// image link",
+  playersNote: "Pictures load from the sites they're on whenever someone opens this review or its share link.",
+  sound: "Sound",
+  volume: "Volume",
+  voiceCredit: "Voice: VOICEVOX:冥鳴ひまり",
   // Steps and the table
   seat: (i: number) => `Seat ${i + 1}`,
   wind: (w: number) => WINDS_EN[w]!,
   round: (round: number, honba: number) => `${"ESWN"[Math.floor(round / 4)]}${(round % 4) + 1}-${honba}`,
   roundShort: (round: number) => `${"ESWN"[Math.floor(round / 4)]}${(round % 4) + 1}`,
+  /** The centre box: "East 1" (the honba stick shows the honba). */
+  roundLong: (round: number) => `${WINDS_EN[Math.floor(round / 4)]} ${(round % 4) + 1}`,
   /** For the timeline, where space is short. */
   roundCompact: (round: number, honba: number) => `${"ESWN"[Math.floor(round / 4)]}${(round % 4) + 1}-${honba}`,
   tile: (suit: number, num: number, red: boolean, honor: boolean) => (honor ? HONORS_EN[num - 1]! : `${red ? "red 5" : num}${SUITS_EN[suit]}`),
@@ -130,11 +146,12 @@ const en = {
   calls: (who: string, call: string, t: string) => `${who} calls ${call.toLowerCase()} on ${t}`,
   kan: (who: string, closed: boolean, t: string) => `${who} declares ${closed ? "a closed" : "an added"} kan of ${t}`,
   kita: (who: string) => `${who} sets aside North (kita)`,
-  callout: (c: string) => c,
+  callout: (c: string) => (c === "Chi" ? "Chii" : c),
   wins: (who: string) => `${who} wins`,
   drawEnds: "The round ends in a draw",
   left: (k: number) => `${k} left`,
   sticks: (k: number) => plural(k, "riichi stick"),
+  honbaCount: (k: number) => `${k} honba`,
   doraIndicator: (t: string) => `dora indicator ${t}`,
   tsumogiriMark: " (tsumogiri)",
   riichiMark: " (riichi)",
@@ -364,7 +381,8 @@ const ja: Messages = {
   stepMissing: "この牌譜にない手",
   notADecision: "検討対象の選択ではありません",
   keys: ["1手", "選択", "局", "メモ", "盤上のホイールで1手ずつ"],
-  timelineTip: "クリックで移動",
+  timelineTip: "クリック・ドラッグで移動",
+  menu: "メニュー",
   openIntro1: "検討する牌譜を開きます：",
   tenhouLink: "天鳳の牌譜リンク",
   openIntro2: "かゲームIDを貼り付けると天鳳から半荘全体を取得します。または",
@@ -388,10 +406,20 @@ const ja: Messages = {
   yakuAuto: "言語に合わせる",
   yakuSets: { ja: "日本語（混一色）", romaji: "ローマ字（Honitsu）", ema: "EMA（Half flush）", thorough: "詳細英訳（Common Flush）", majsoul: "雀魂英語版（Half Flush）" },
   prefsNote: "このブラウザにのみ保存されます。",
+  players: "プレイヤー",
+  playersTip: "プレイヤーの表示名とバッジ画像（このレビューに保存）",
+  playerNamePh: "表示名（空欄：牌譜のまま）",
+  pictureUrlPh: "画像URL（https://…）",
+  pictureBad: "https:// の画像リンクを指定してください",
+  playersNote: "画像は、このレビューや共有リンクを開くたびに掲載元のサイトから読み込まれます。",
+  sound: "効果音・音声",
+  volume: "音量",
+  voiceCredit: "音声：VOICEVOX:冥鳴ひまり",
   seat: (i) => `${i + 1}番`,
   wind: (w) => WINDS_JA[w]!,
   round: (round, honba) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}局${honba ? ` ${honba}本場` : ""}`,
   roundShort: (round) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}局`,
+  roundLong: (round) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}局`,
   roundCompact: (round, honba) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}-${honba}`,
   tile: (suit, num, red, honor) => (honor ? HONORS_JA[num - 1]! : `${red ? "赤5" : num}${SUITS_JA[suit]}`),
   starts: (round, dealer) => `${round} 開始（親：${dealer}）`,
@@ -406,6 +434,7 @@ const ja: Messages = {
   drawEnds: "流局",
   left: (k) => `残り${k}枚`,
   sticks: (k) => `供託${k}本`,
+  honbaCount: (k) => `${k}本場`,
   doraIndicator: (t) => `ドラ表示牌 ${t}`,
   tsumogiriMark: "（ツモ切り）",
   riichiMark: "（リーチ）",
@@ -571,13 +600,15 @@ function load(): Prefs {
     const p = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
     const lang: Lang = p.lang === "ja" || p.lang === "en" ? p.lang : navigator.language?.startsWith("ja") ? "ja" : "en";
     const yaku = ["ja", "romaji", "ema", "thorough", "majsoul"].includes(p.yaku) ? p.yaku : "auto";
-    return { lang, yaku };
+    const sound = p.sound !== false;
+    const volume = typeof p.volume === "number" && p.volume >= 0 && p.volume <= 1 ? p.volume : 0.7;
+    return { lang, yaku, sound, volume };
   } catch {
-    return { lang: "en", yaku: "auto" };
+    return { lang: "en", yaku: "auto", sound: true, volume: 0.7 };
   }
 }
 
-export let prefs: Prefs = typeof localStorage === "undefined" ? { lang: "en", yaku: "auto" } : load();
+export let prefs: Prefs = typeof localStorage === "undefined" ? { lang: "en", yaku: "auto", sound: true, volume: 0.7 } : load();
 /** The current message table. */
 export let m: Messages = TABLES[prefs.lang];
 

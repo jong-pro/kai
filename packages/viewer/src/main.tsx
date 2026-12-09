@@ -1,5 +1,6 @@
 import { buildSteps, decisionState, findStep, isDecisionOf, type GameLog, type Step, type Tile } from "@kai/engine";
 import { render } from "preact";
+import { playStep } from "./sound.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { ActionMenu, StepBadge } from "./Actions.tsx";
 import { describeStep, roundLabel, seatName } from "./describe.ts";
@@ -21,7 +22,9 @@ import {
   type Annotation,
   type NoteKind,
   type Review,
+  withNames,
 } from "./review.ts";
+import { PlayersPanel } from "./Players.tsx";
 import "./style.css";
 import { Table } from "./Table.tsx";
 import { kindLabel, Note } from "./Note.tsx";
@@ -32,6 +35,16 @@ import { installTileCss, parseTileName } from "./tiles.tsx";
 const library = new Library();
 /** Trackpad travel per step after the first. */
 const TRACKPAD_PX = 60;
+/** The phone layout (reviewer.md, "Phones"): style.css has the same breakpoint. */
+const PHONE = "(max-width: 800px)";
+const isPhone = () => matchMedia(PHONE).matches;
+/** Phones: the whole 760px board scaled to the screen width, as --s (style.css zooms the board by it). */
+function fitBoard() {
+  const s = isPhone() ? Math.min(1, (document.documentElement.clientWidth - 12) / 760) : 1;
+  document.documentElement.style.setProperty("--s", String(s));
+}
+fitBoard();
+addEventListener("resize", fitBoard);
 
 type MinSize = 1 | 2 | 3;
 
@@ -42,6 +55,8 @@ function App() {
   const review = draft ?? saved;
   const edit = draft !== null;
   const [idx, setIdx] = useState(0);
+  const [showPlayers, setShowPlayers] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [minSize, setMinSize] = useState<MinSize>(1);
   const [showGood, setShowGood] = useState(true);
   const [handsOpen, setHandsOpen] = useState(false);
@@ -74,8 +89,10 @@ function App() {
     refreshList();
   };
 
-  const log: GameLog | null = useMemo(() => (review ? parseLog(review.log) : null), [review?.log]);
-  const steps: Step[] = useMemo(() => (log ? buildSteps(log) : []), [log]);
+  const baseLog: GameLog | null = useMemo(() => (review ? parseLog(review.log) : null), [review?.log]);
+  const steps: Step[] = useMemo(() => (baseLog ? buildSteps(baseLog) : []), [baseLog]);
+  // The reviewer's names for the players, where given (the steps don't depend on names).
+  const log: GameLog | null = useMemo(() => (baseLog ? withNames(baseLog, review?.players) : null), [baseLog, review?.players]);
   const step = steps[idx];
 
   const load = useCallback((r: Review, stepId?: string, round?: number) => {
@@ -233,7 +250,10 @@ function App() {
   const at = useRef(idx);
   at.current = idx;
   const go = (i: number) => {
+    const from = at.current;
     at.current = Math.max(0, Math.min(steps.length - 1, i));
+    // Sounds only when stepping forward one step, as at the table; never when jumping or going back.
+    if (at.current === from + 1) playStep(steps[at.current]!);
     setIdx(at.current);
   };
   const seek = (dir: 1 | -1, pred: (s: Step) => boolean) => {
@@ -312,6 +332,21 @@ function App() {
     }
   };
   const boardWrap = useRef<HTMLDivElement>(null);
+  // Phones: tapping the board steps, the left third back and the rest forward (the centre box has its own tap).
+  const onBoardTap = (e: MouseEvent) => {
+    if (!isPhone() || (e.target as HTMLElement).closest("button, a, input, select, .result, .centre, .seatinfo")) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    (e.clientX - r.left < r.width / 3 ? nav.prev : nav.next)();
+  };
+  // The ☰ menu (phones) closes on any tap outside it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (!(e.target as HTMLElement).closest(".hdrmenu, .burger")) setMenuOpen(false);
+    };
+    addEventListener("pointerdown", close);
+    return () => removeEventListener("pointerdown", close);
+  }, [menuOpen]);
   useEffect(() => {
     const el = boardWrap.current;
     if (!el) return;
@@ -392,6 +427,17 @@ function App() {
           <span class="sub">{m.reviewedBy(review.reviewer)}</span>
         ) : null}
         <span class="spacer" />
+        <button class={`burger ${menuOpen ? "on" : ""}`} aria-label={m.menu} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          ☰
+        </button>
+        {/* On desktops these sit in the header as they are; on phones they fold into the ☰ menu. */}
+        <div
+          class={`hdrmenu ${menuOpen ? "open" : ""}`}
+          onClick={(e) => {
+            const b = (e.target as HTMLElement).closest("button");
+            if (b && !b.classList.contains("gear")) setMenuOpen(false);
+          }}
+        >
         {edit ? (
           <label class="hdr" title={m.reviewingTip}>
             {m.reviewing}
@@ -411,6 +457,9 @@ function App() {
         </label>
         {edit ? (
           <>
+            <button class={showPlayers ? "on" : ""} onClick={() => setShowPlayers(!showPlayers)} title={m.playersTip}>
+              {m.players}
+            </button>
             <span class="hdr editing">{m.editing}</span>
             <button onClick={cancel} title={m.cancelTip}>{m.cancel}</button>
             <button class="save" onClick={save} title={m.saveTip}>{m.save}</button>
@@ -424,23 +473,27 @@ function App() {
           </>
         )}
         <PrefsMenu prefs={prefs} onChange={changePrefs} />
+        </div>
       </header>
+      {edit && showPlayers ? (
+        <PlayersPanel log={baseLog!} players={review.players} onChange={(players) => update((r) => ({ ...r, players }))} />
+      ) : null}
       {toast ? <div class="toast">{toast}</div> : null}
       <main>
         <div class="boardcol">
-          <div ref={boardWrap}>
-            <Table log={log} step={step} pov={pov} handsOpen={handsOpen} preferredTile={prefTile} actor={actor} />
+          <div ref={boardWrap} class="boardwrap" onClick={onBoardTap}>
+            <Table log={log} step={step} pov={pov} handsOpen={handsOpen} preferredTile={prefTile} actor={actor} players={review.players} />
           </div>
           <Timeline steps={steps} idx={idx} notedSteps={notedSteps} visibleKind={visibleKind} go={go} log={log} />
         </div>
         <div class="col">
           <div class="controls">
-            <button onClick={nav.prevRound} title="PgUp">{m.prevRound}</button>
-            <button onClick={nav.prevTurn} title={m.prevDecisionTip}>{m.prevDecision}</button>
-            <button onClick={nav.prev} title="←">{m.prevStep}</button>
-            <button onClick={nav.next} title="→">{m.nextStep}</button>
-            <button onClick={nav.nextTurn} title={m.nextDecisionTip}>{m.nextDecision}</button>
-            <button onClick={nav.nextRound} title="PgDn">{m.nextRound}</button>
+            <button onClick={nav.prevRound} title="PgUp"><NavLabel text={m.prevRound} /></button>
+            <button onClick={nav.prevTurn} title={m.prevDecisionTip}><NavLabel text={m.prevDecision} /></button>
+            <button onClick={nav.prev} title="←"><NavLabel text={m.prevStep} /></button>
+            <button onClick={nav.next} title="→"><NavLabel text={m.nextStep} /></button>
+            <button onClick={nav.nextTurn} title={m.nextDecisionTip}><NavLabel text={m.nextDecision} /></button>
+            <button onClick={nav.nextRound} title="PgDn"><NavLabel text={m.nextRound} /></button>
           </div>
           <div class="controls2">
             <button onClick={nav.prevNote} title="P">{m.prevNote}</button>
@@ -557,16 +610,70 @@ function Timeline({
     const top = shown.reduce((x, y) => (SIZE_RANK[y.kind] > SIZE_RANK[x.kind] ? y : x));
     return [{ i, kind: top.kind }];
   });
-  const onClick = (e: MouseEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    go(Math.round(((e.clientX - r.left) / r.width) * (n - 1)));
+  // The hand's big moments, each its own click target: riichi, calls (kan and kita included), wins and draws.
+  const events = steps.flatMap((s) =>
+    s.callout ? [{ i: s.index, type: s.kind === "riichi" ? "riichi" : s.kind === "win" ? "win" : s.kind === "ryuukyoku" ? "draw" : "call", step: s }] : [],
+  );
+  // Markers closer than one hit area apart stack into rows, so each stays its own target, at the timeline's real
+  // width; touch screens get bigger targets (style.css).
+  const el = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(760);
+  useEffect(() => {
+    const ro = new ResizeObserver(() => el.current && setW(el.current.clientWidth));
+    if (el.current) ro.observe(el.current);
+    return () => ro.disconnect();
+  }, []);
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  // Touch: at most three rows, so a phone's narrow timeline stays slim; dots that still crowd are reached by dragging.
+  const HIT = coarse ? 20 : 14, MAX_LANES = coarse ? 3 : Infinity;
+  const laneEnd: number[] = [];
+  const lanes = events.map((e) => {
+    const x = (e.i / Math.max(1, n - 1)) * W;
+    let l = laneEnd.findIndex((end) => x - end >= HIT);
+    if (l < 0) l = laneEnd.length < MAX_LANES ? laneEnd.length : laneEnd.indexOf(Math.min(...laneEnd));
+    laneEnd[l] = x;
+    return l;
+  });
+  const LANE = coarse ? 18 : 15, TOP = 13;
+  // Press and drag along it to scrub; the event dots are buttons of their own.
+  const seekTo = (e: PointerEvent) => {
+    const r = el.current!.getBoundingClientRect();
+    go(Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (n - 1)));
+  };
+  const onPointerDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest(".tl-ev") || e.button !== 0) return;
+    el.current!.setPointerCapture(e.pointerId);
+    seekTo(e);
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (el.current!.hasPointerCapture(e.pointerId)) seekTo(e);
   };
   return (
-    <div class="timeline" onClick={onClick} title={m.timelineTip}>
+    <div
+      class="timeline"
+      ref={el}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      title={m.timelineTip}
+      style={{ height: `${TOP + Math.max(1, laneEnd.length) * LANE + 18}px` }}
+    >
       {starts.map((s) => (
         <span key={s.id} class="tl-round" style={{ left: pct(s.index) }}>
           <span class="tl-label">{m.roundCompact(log.rounds[s.roundIndex]!.round, log.rounds[s.roundIndex]!.honba)}</span>
         </span>
+      ))}
+      {events.map((e, k) => (
+        <button
+          key={e.step.id}
+          type="button"
+          class={`tl-ev e-${e.type} ${e.i === idx ? "on" : ""}`}
+          style={{ left: pct(e.i), top: `${TOP + lanes[k]! * LANE}px` }}
+          title={`${roundLabel(log, e.step.roundIndex)}: ${describeStep(log, e.step)}`}
+          onClick={(ev) => {
+            ev.stopPropagation();
+            go(e.i);
+          }}
+        />
       ))}
       {marks.map((m) => (
         <span key={m.i} class={`tl-mark k-${m.kind}`} style={{ left: pct(m.i) }} />
@@ -755,3 +862,15 @@ function YourReviews({
 }
 
 render(<App />, document.getElementById("app")!);
+
+/** A stepping button's label: the word on top and its arrows on the line below, so every button's arrows line up. */
+function NavLabel({ text }: { text: string }) {
+  const arrows = text.match(/[◀▶]+/)?.[0] ?? "";
+  const word = text.replace(arrows, "").trim();
+  return (
+    <span class="navlabel">
+      <span>{word}</span>
+      <span class="arr">{arrows}</span>
+    </span>
+  );
+}

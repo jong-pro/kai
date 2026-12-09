@@ -72,19 +72,57 @@ thin strip of the red back (hidden tiles: glossy red back, then ivory). The edge
 never overlap, and a sideways tile shows the same thickness along its long side. Faint gloss, small shadow. Small
 tiles in widgets and menus stay flat.
 
+## Players
+Accepted (owner, 2026-12-08). Each player has a badge hugging the left end of their hand, turned to face them like
+their tiles, as in M-League's viewer: no box, the wind and name on one line, with the picture (76px, as large as
+Ron2's) above them when one is set. Pictures stay upright for the viewer at every seat, as M-League's do. The opposite player's wind and name
+are turned right side up as well; the side players' read sideways. The centre box keeps each player's wind and score only, larger; hovering it shows score differences.
+- **Editor → Players:** per seat, a display name (blank keeps the log's) and a picture URL. Saved in the review
+  (`players`) and so in share links; the log is untouched. Names up to 40 characters; pictures `https://` only, up
+  to 500 characters, loaded with no referrer, falling back to the initial if they don't load.
+- **Privacy:** pictures load from their own sites whenever anyone opens the review or its link, so those sites see
+  the visit. Kai sends them nothing else.
+- **Share links** carry the whole review (deflated, base64url, in the URL's `#`, never sent to a server): a whole
+  game is about 3,500–4,500 characters, four names and pictures add about 260, notes add more. Browsers take far
+  longer URLs (Chrome 2 MB); the practical limit is where links get pasted: chat apps often cap a message at
+  about 2,000 characters, which a whole-game link already exceeds; send the review file there instead.
+
+## Phones (portrait)
+Status: Accepted and built (2026-12-09); mockups on the owner's private claude.ai canvas "Kai phone layout mockups". One page, not a separate app: the same components in the same order, rearranged by a
+CSS breakpoint (narrower than ~800px), so the desktop and phone views can't drift apart.
+- **Order, top to bottom:** a slim header (logo, title, and one ☰ menu holding Open, Download, Share, Edit, All hands
+  and Preferences); the board; the timeline as a scrubber; the six step buttons; the notes for this step; the rest
+  (note filter, note index) below. The keyboard-shortcut line is hidden.
+- **Board:** the whole 760px table scaled down to the screen width (about 0.5× on a phone), nothing re-laid out.
+  Tiles come out about 15px wide, small but readable, like Tenhou's phone viewer.
+  The viewer's own hand is drawn bigger (44px tiles on the board, about 1.5× the others), as in Tenhou's phone
+  viewer; it still fits beside the calls.
+- **Tapping the board steps:** right two-thirds forward, left third back; the steps play their sounds as they do
+  with the arrow keys. Tapping the centre box toggles the score differences (phones have no hover; a mouse still hovers).
+- **Timeline:** full width; press and drag along it to scrub (desktop too). On touch screens the event dots get
+  a bigger target and stack at most three rows deep, so the bar stays slim; crowded ones are reached by dragging.
+- **Step buttons:** the same six, full width, sized for thumbs.
+- **Result card** sits over the board as now, sized to the screen.
+- **Editing** works (it's the same editor) but isn't tuned for phones in this pass; viewing and sharing are the aim.
+- Landscape phones and tablets get the desktop layout, scaled to fit if the board is wider than the screen.
+
 ## Result screen
-Accepted (owner, 2026-12-08). At a win or a draw a panel covers the table, as in Tenhou (`Result.tsx`):
-- **Headline:** "30 fu 1 han 300-500 points" from the log; a limit hand shows its name instead of fu and han
-  ("Haneman 18000", fu and han on the line below), a dealer tsumo "2000 all". No commas, as Tenhou.
-- **Yaku** with their han, in the chosen name set; dora, red fives and ura as their own lines.
-- **Winning hand** (winning tile set apart, called sets), dora and ura indicators.
-- **How the fu was counted:** Kai's engine recounts the hand (`HandValue.fuParts`); shown only when its fu equals the
-  log's.
-- **Score boxes placed like the seats** (reviewed player at the bottom): wind, name, score with Tenhou's small "00",
-  the change in blue or red; "dealt in" (放銃) under the player who dealt in; tenpai/noten at an exhaustive draw.
-  Honba and riichi sticks in the middle.
-- The wheel over the panel keeps stepping, to the next hand or back. **OK** hides it until the next result.
-- Double ron: each win has its own result step and panel.
+Accepted (owner, 2026-12-08; revised the same day from a Tenhou-style full panel back to a small card, so the board
+stays in view). At a win or a draw a small card sits over the table's centre (`Result.tsx`):
+- **Who won** (tsumo, or ron and from whom), the **yaku** with their han in the chosen name set, then one line:
+  limit name, fu, han and points ("40 Fu · 2 Han · 2600 Points"; a tsumo "2000-4000 (8000)", a dealer tsumo
+  "4000 all (12000)").
+- **How the fu was counted** (collapsed): Kai's engine recounts the hand (`HandValue.fuParts`); shown only when its
+  count agrees with the log.
+- **Dora and ura indicators**, every one revealed, for Tenhou and Mahjong Soul logs only (told apart by the log's
+  ref, `platformOf`); hand-made logs leave them out.
+- **Score changes:** each player (reviewed player first) with wind, change, new score; "dealt in" (放銃) and
+  tenpai/noten tags; honba and riichi sticks when any.
+- **Logs with less detail:** Tenhou and Mahjong Soul logs carry yaku, han and fu; a hand-made log may carry only who
+  won and the score changes. Points always come from the score changes (honba and sticks taken off). Yaku, han and fu
+  come from the log, else from Kai's own count of the hand when its points match; otherwise they are left out, and a
+  limit name is still given from the points (mangan and up). Nothing is shown as 0.
+- × hides the card until the next result; the wheel over it keeps stepping. Double ron: one result step and card each.
 
 ## Preferences
 Accepted (owner, 2026-12-08). A ⚙ menu in the header and on the open screen; saved in this browser
@@ -96,6 +134,17 @@ Accepted (owner, 2026-12-08). A ⚙ menu in the header and on the open screen; s
 - **Yaku names:** Japanese, romaji, EMA-style, thorough (WRC-style) English (Tenhou English UI's sets), or Mahjong
   Soul's English client names (from amae-koromo). Default: romaji in English, Japanese in 日本語. Seat and round
   wind yaku are named per wind. Data in `yakuNames.ts`; licences in `public/third-party-licenses.txt`.
+
+## Sound
+Accepted (owner, 2026-12-08). As in Tenhou, stepping forward one step at a time plays the table's sounds; stepping
+back, jumping (turn, round, note, timeline) and opening a log stay silent (`sound.ts`).
+- **Tiles:** a draw is a light, high tap; a discard a firmer, lower clack. Both are made in the browser with Web Audio
+  (filtered noise for the contact, short resonances for the tile, a low thud for the table), with a little random
+  variation so repeats don't sound mechanical. No sound files.
+- **Voice:** riichi, chii, pon, kan, kita, ron and tsumo are called in a female Japanese voice, in place of the clack
+  for that step. Clips are rendered once with VOICEVOX (冥鳴ひまり, credited as "VOICEVOX:冥鳴ひまり" per her terms) by
+  `scripts/render-voice.sh` into `assets/voice/`. Tenhou's own sounds are not used.
+- **Preference:** Sound on/off and volume in the ⚙ menu (`kai:prefs`); on by default.
 
 ## Annotations
 A review is about one player, the **reviewed seat**, chosen in edit mode; in view mode it is locked (owner,
@@ -129,7 +178,9 @@ An annotation is attached to one step. It holds:
 
   A widget stores only its kind and options (for example which opponents), so it always matches the log.
 
-**Viewing:** a step with an annotation is marked on the timeline in its size's colour. The side panel shows the
+**Viewing:** a step with an annotation is marked on the timeline in its size's colour. The timeline also marks the hand's
+big moments with a dot each, coloured by kind (calls blue, riichi gold, wins red, draws grey): hovering one names
+it, clicking jumps there, and dots too close together stack into extra rows so each stays easy to hit. The side panel shows the
 notes at the current step only; later steps stay hidden until you reach them. An index lists every annotation for
 jumping.
 
@@ -191,6 +242,7 @@ a review safe or move it, Download it.
 - FluffyStuff tiles (CC0).
 - Tenhou's viewer: the stepping model (studied, not copied).
 - Tenhou English UI (MIT) and amae-koromo (MIT): yaku name sets.
+- VOICEVOX:冥鳴ひまり: the call voices.
 
 ## Build order (after acceptance)
 1. Remove the rule-based code and docs (marked Superseded); add the step builder and its tests.

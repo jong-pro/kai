@@ -1,14 +1,15 @@
 ---
 name: repo-stays-private
-description: kai stays a private GitHub repo until the first version can open a tenhou6 log for a test review
+description: kai went public on 2026-12-08 with the GitHub Pages site at triplehelix.org/kai; outward changes need the owner
 metadata:
   type: project
 ---
 
-The kai repo (joshk0/kai) stays private until the first working version exists: one that accepts a tenhou.net/6 log
-and lets the owner do a test review (owner, 2026-12-07). History was flattened to one commit the same day, so the
-tree is clean to publish; before going public, ask GitHub Support to purge cached old commits.
+The kai repo (joshk0/kai) was private until the first working version, then the owner made it public
+(2026-12-08). The site deploys from main to GitHub Pages at https://triplehelix.org/kai/ (custom domain), so every
+push to main publishes. History was flattened to one commit on 2026-12-07; the owner was reminded to ask GitHub
+Support to purge cached old commits.
 
-**Why:** the owner wants to publish a usable tool, not a work in progress.
-**How to apply:** don't make the repo public or set up the Pages deploy for public use before that point; ask the
-owner at that milestone. See [[owner-working-style]].
+**Why:** the owner wanted to publish a usable tool, not a work in progress.
+**How to apply:** treat pushes as publishing (see [[commit-on-request]]); anything committed is public, so check
+licences of third-party art and data before committing (see [[owner-working-style]]).

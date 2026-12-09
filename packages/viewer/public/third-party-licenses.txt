@@ -35,3 +35,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+== VOICEVOX:冥鳴ひまり (https://voicevox.hiroshiba.jp/) ==
+The call voices (riichi, chii, pon, kan, kita, ron, tsumo), rendered with VOICEVOX using the 冥鳴ひまり voice library.
+Credit: VOICEVOX:冥鳴ひまり. Use of these clips is governed by the VOICEVOX terms (https://voicevox.hiroshiba.jp/term/)
+and 冥鳴ひまり's terms (https://www.meimeihimari.com/terms-of-use), not by Kai's licence.

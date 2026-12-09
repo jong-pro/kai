@@ -26,3 +26,7 @@ Projects and people whose work Kai builds on.
 - **amae-koromo** (SAPikachu, MIT, github.com/SAPikachu/amae-koromo) — Mahjong Soul's English yaku names, the
   "Mahjong Soul" yaku-names choice (`packages/viewer/src/yakuNames.ts`, licence text included there).
 - **Preact** (MIT) and **Vite** (MIT) — the viewer's UI library and build tool.
+- **VOICEVOX:冥鳴ひまり** (voicevox.hiroshiba.jp; voice library by 冥鳴ひまり, www.meimeihimari.com/terms-of-use) — the
+  call voices in `assets/voice/`, rendered with VOICEVOX. Free for commercial and non-commercial use with the credit
+  "VOICEVOX:冥鳴ひまり". These clips are not under Kai's licence: anyone reusing them must follow the VOICEVOX and
+  冥鳴ひまり terms.

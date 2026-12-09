@@ -1,6 +1,7 @@
-/** The ⚙ preferences menu: interface language and yaku names, kept in this browser. */
+/** The ⚙ preferences menu: interface language, yaku names and sound, kept in this browser. */
 import { useEffect, useRef, useState } from "preact/hooks";
 import { m, type Lang, type Prefs } from "./i18n.ts";
+import { discardSound } from "./sound.ts";
 import type { YakuNameSet } from "./yakuNames.ts";
 
 const SETS: YakuNameSet[] = ["ja", "romaji", "ema", "thorough", "majsoul"];
@@ -23,7 +24,7 @@ export function PrefsMenu({ prefs, onChange }: { prefs: Prefs; onChange: (p: Pre
   return (
     <span class="prefs" ref={box}>
       <button class="gear" title={m.prefs} aria-label={m.prefs} onClick={() => setOpen(!open)}>
-        ⚙
+        ⚙<span class="gearlabel"> {m.prefs}</span>
       </button>
       {open ? (
         <div class="prefsbox" role="dialog" aria-label={m.prefs}>
@@ -45,7 +46,27 @@ export function PrefsMenu({ prefs, onChange }: { prefs: Prefs; onChange: (p: Pre
               ))}
             </select>
           </label>
+          <label class="check">
+            <input type="checkbox" checked={prefs.sound} onChange={(e) => onChange({ ...prefs, sound: e.currentTarget.checked })} />
+            {m.sound}
+          </label>
+          <label>
+            {m.volume}
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={prefs.volume}
+              disabled={!prefs.sound}
+              onChange={(e) => {
+                onChange({ ...prefs, volume: Number(e.currentTarget.value) });
+                discardSound();
+              }}
+            />
+          </label>
           <div class="dim">{m.prefsNote}</div>
+          <div class="dim">{m.voiceCredit}</div>
         </div>
       ) : null}
     </span>

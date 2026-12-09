@@ -3,7 +3,9 @@
  * The viewed seat sits at the bottom.
  */
 import { kind, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { seatName } from "./describe.ts";
+import { safePicture, type PlayerInfo } from "./review.ts";
 import { m } from "./i18n.ts";
 import { ResultPanel } from "./Result.tsx";
 import { Back, T, longName } from "./tiles.tsx";
@@ -25,24 +27,52 @@ interface Props {
   preferredTile?: Tile;
   /** Seat whose hand the preferred tile is in. */
   actor?: number;
+  /** The review's player names and pictures. */
+  players?: PlayerInfo[];
 }
 
-export function Table({ log, step, pov, handsOpen, preferredTile, actor }: Props) {
+export function Table({ log, step, pov, handsOpen, preferredTile, actor, players }: Props) {
   const s = step.state;
   const n = log.players;
   const seats = Array.from({ length: n }, (_, i) => i);
   const dora = [...s.doraIndicators];
+  const board = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => markLips(board.current));
+  // Hovering the centre shows each other player's score relative to the viewed player's, as in Tenhou.
+  const [diff, setDiff] = useState(false);
+  // Touch screens have no hover, so there a tap toggles it.
+  const touch = useRef(false);
+  const hover = {
+    onPointerEnter: (e: PointerEvent) => e.pointerType === "mouse" && setDiff(true),
+    onPointerLeave: (e: PointerEvent) => e.pointerType === "mouse" && setDiff(false),
+    onPointerDown: (e: PointerEvent) => {
+      touch.current = e.pointerType !== "mouse";
+    },
+    onClick: () => touch.current && setDiff((d) => !d),
+  };
   return (
-    <div class="board" id="board">
-      <div class="centre">
-        <div class="rd">
-          {s.honba ? m.round(s.round, s.honba) : m.roundShort(s.round)}
-        </div>
+    <div class="board" id="board" ref={board}>
+      <div class="centre" {...hover}>
+        <div class="rd">{m.roundLong(s.round)}</div>
         <div class="wall">{m.left(s.wallLeft)}</div>
-        {s.sticks ? <div class="sticks">{m.sticks(s.sticks)}</div> : null}
+        {/* The honba count always shows, ×0 included; riichi sticks only when some are on the table. */}
+        <div class="sticks">
+          {s.sticks ? (
+            <span title={m.sticks(s.sticks)}>
+              <Stick kind="riichi" /> ×{s.sticks}
+            </span>
+          ) : null}
+          <span title={m.honbaCount(s.honba)}>
+            <Stick kind="honba" /> ×{s.honba}
+          </span>
+        </div>
         <div class="dora">
-          {dora.map((t, i) => <T key={i} t={t} title={m.doraIndicator(longName(t))} />)}
-          {Array.from({ length: Math.max(0, 5 - dora.length) }, (_, i) => <Back key={"b" + i} />)}
+          {dora.map((t, i) => (
+            <T key={i} t={t} title={m.doraIndicator(longName(t))} />
+          ))}
+          {Array.from({ length: Math.max(0, 5 - dora.length) }, (_, i) => (
+            <Back key={"b" + i} />
+          ))}
         </div>
       </div>
       {seats.map((seat) => (
@@ -54,6 +84,9 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor }: Props
           step={step}
           open={seat === pov || handsOpen || step.reveal.includes(seat)}
           preferredTile={actor === seat ? preferredTile : undefined}
+          diffFrom={diff ? pov : undefined}
+          picture={safePicture(players?.[seat]?.picture)}
+          hover={hover}
         />
       ))}
       {step.kind === "result" || step.kind === "ryuukyoku" ? <ResultPanel key={step.id} log={log} step={step} pov={pov} /> : null}
@@ -61,14 +94,41 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor }: Props
   );
 }
 
-function Seat({ seat, pos, log, step, open, preferredTile }: { seat: number; pos: number; log: GameLog; step: Step; open: boolean; preferredTile?: Tile }) {
+function Seat({
+  seat,
+  pos,
+  log,
+  step,
+  open,
+  preferredTile,
+  diffFrom,
+  picture,
+  hover,
+}: {
+  seat: number;
+  pos: number;
+  log: GameLog;
+  step: Step;
+  open: boolean;
+  preferredTile?: Tile;
+  /** Show this seat's score relative to that seat's. */
+  diffFrom?: number;
+  picture?: string;
+  hover: Record<string, (e: PointerEvent) => unknown>;
+}) {
   const s = step.state;
   const drawn = s.drawn?.seat === seat && step.kind !== "riichi" ? s.drawn.tile : undefined;
   const drawnForRiichi = step.kind === "riichi" && step.seat === seat ? s.drawn?.tile : undefined;
   const all = [...s.hands[seat]!];
-  const apart = drawn ?? drawnForRiichi;
+  // A discard from the hand (tedashi) leaves a gap where the tile was, with this turn's drawn tile still apart on the
+  // right; the hand closes up at the next step. A tsumogiri just loses the tile on the right.
+  const tedashi = step.kind === "discard" && step.seat === seat && step.tile !== undefined && step.tile !== step.held ? step.tile : undefined;
+  const apart = drawn ?? drawnForRiichi ?? (tedashi !== undefined ? step.held : undefined);
   if (apart !== undefined) all.splice(all.lastIndexOf(apart), 1);
+  if (tedashi !== undefined) all.push(tedashi);
   const hand = all.sort(byKind);
+  // Exactly one place is left empty, even when the hand still holds another of the discarded tile.
+  const slotAt = tedashi !== undefined ? hand.indexOf(tedashi) : -1;
   // The tile this step acts on: the riichi declaration still in hand.
   const lift = step.kind === "riichi" && step.seat === seat ? step.tile : undefined;
   let lifted = false;
@@ -84,30 +144,49 @@ function Seat({ seat, pos, log, step, open, preferredTile }: { seat: number; pos
   const wind = (seat - s.dealer + s.players) % s.players;
   const winner = step.kind === "win" && step.seat === seat;
   const lastDiscard = step.kind === "discard" && step.seat === seat;
+  const ronTile = winner && step.event?.type === "agari" && step.event.from !== seat ? step.event.winTile : undefined;
   return (
     <div class={`layer r${pos}`}>
+      <div class="pbadge">
+        <Picture url={picture} />
+        <div>
+          <span class={`bwind ${wind === 0 ? "dl" : ""}`}>{m.wind(wind)}</span>
+          <b>{seatName(log, seat)}</b>
+        </div>
+      </div>
       {s.riichi[seat]?.accepted ? <div class="stick" title={m.riichiStick} /> : null}
-      <div class="seatinfo">
-        <b>{seatName(log, seat)}</b> <span class={wind === 0 ? "dl" : ""}>{m.wind(wind)}</span>{" "}
-        {s.scores[seat]!.toLocaleString("en-US")}
+      <div class="seatinfo" {...hover}>
+        <span class={`wind ${wind === 0 ? "dl" : ""}`}>{m.wind(wind)}</span>{" "}
+        {diffFrom !== undefined && diffFrom !== seat
+          ? (() => {
+              const d = s.scores[seat]! - s.scores[diffFrom]!;
+              return <span class={d > 0 ? "ahead" : d < 0 ? "behind" : ""}>{(d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d).toLocaleString("en-US")}</span>;
+            })()
+          : s.scores[seat]!.toLocaleString("en-US")}
       </div>
       <Pond pond={s.ponds[seat]!} lastDiscard={lastDiscard} />
       <div class="hand">
-        {open
-          ? hand.map((t, i) => <T key={i} t={t} cls={cls(t)} />)
-          : hand.map((_, i) => <Back key={i} cls="back" />)}
-        {apart !== undefined ? (
-          <>
-            <span class="gap" />
-            {open ? <T t={apart} cls={cls(apart) + (step.kind === "draw" && step.seat === seat ? " fresh" : "")} /> : <Back cls="back" />}
-          </>
-        ) : null}
-        {winner && step.event?.type === "agari" && step.event.from !== seat && step.event.winTile !== undefined ? (
-          <>
-            <span class="gap" />
-            <T t={step.event.winTile} cls={`${pos === 0 ? "mine" : ""} fresh`} />
-          </>
-        ) : null}
+        <div class="concealed">
+          {open
+            ? hand.map((t, i) => <T key={i} t={t} cls={cls(t) + (i === slotAt ? " slot" : "")} />)
+            : hand.map((t, i) => <Back key={i} cls={"back" + (i === slotAt ? " slot" : "")} />)}
+          {/* The drawn tile's place is always kept (empty when there's none), so the hand doesn't shift as tiles
+            are drawn and discarded; a ron's winning tile goes there too. */}
+          <span class="gap" />
+          {ronTile !== undefined ? (
+            <T t={ronTile} cls={`${pos === 0 ? "mine" : ""} fresh`} />
+          ) : apart !== undefined ? (
+            open ? (
+              <T t={apart} cls={cls(apart) + (step.kind === "draw" && step.seat === seat ? " fresh" : "")} />
+            ) : (
+              <Back cls="back" />
+            )
+          ) : open ? (
+            <T t={0} cls={`${pos === 0 ? "mine" : ""} slot`} />
+          ) : (
+            <Back cls="back slot" />
+          )}
+        </div>
         <Melds melds={s.melds[seat]!} seat={seat} players={s.players} />
       </div>
       {step.callout && step.seat === seat ? <div class={`callout c-${step.callout}`}>{m.callout(step.callout)}</div> : null}
@@ -166,18 +245,59 @@ function meldTiles(m: Meld, seat: number, players: number) {
   const called = m.called !== undefined ? <T key="c" t={m.called} cls="sideways" /> : null;
   // A kakan's added tile stacks on the called one: shown as a second sideways tile beside it.
   const added = m.kind === "kakan" ? own.pop() : undefined;
-  const side = added !== undefined ? (
-    <span class="stack" key="s">
-      {called}
-      <T t={added} cls="sideways" />
-    </span>
-  ) : (
-    called
-  );
+  const side =
+    added !== undefined ? (
+      <span class="stack" key="s">
+        {called}
+        <T t={added} cls="sideways" />
+      </span>
+    ) : (
+      called
+    );
   const tiles = own.map((t, i) => <T key={i} t={t} />);
   if (rel === 3) return [side, ...tiles];
   if (rel === 2) return [tiles[0], side, ...tiles.slice(1)];
   return [...tiles, side];
 }
 
+/**
+ * As Tenhou: a tile's side shows (below it on screen, toward the viewer) only where no tile sits right in front of
+ * it, so rows in a pond meet at a seam and the nearest row, the hand and the wall keep their edge.
+ */
+function markLips(board: HTMLElement | null) {
+  if (!board) return;
+  const tiles = [...board.querySelectorAll<HTMLElement>(".t")].filter((t) => !t.closest(".result") && !t.classList.contains("slot"));
+  const rects = tiles.map((t) => t.getBoundingClientRect());
+  tiles.forEach((t, i) => {
+    const r = rects[i]!;
+    const covered = rects.some(
+      (o, j) => j !== i && o.top >= r.bottom - 3 && o.top <= r.bottom + 3 && Math.min(r.right, o.right) - Math.max(r.left, o.left) > r.width * 0.3,
+    );
+    t.classList.toggle("lip", !covered);
+  });
+}
 
+/**
+ * A point stick as a small upright icon beside its count, as in Tenhou's centre: shorter and thicker than a real stick
+ * so the dots read at text size. The 1000 riichi stick has one red dot; the 100 honba stick shows its centre dots as
+ * two columns of three (Tenhou also drops two of the eight; people still read it as the 100 stick).
+ */
+function Stick({ kind }: { kind: "riichi" | "honba" }) {
+  const dots =
+    kind === "riichi"
+      ? [<circle key="r" cx="5" cy="12" r="2.3" fill="#d32f2f" />]
+      : [3.3, 6.7].flatMap((x) => [8.6, 12, 15.4].map((y) => <circle key={`${x},${y}`} cx={x} cy={y} r="1.15" fill="#222" />));
+  return (
+    <svg class="pstick" viewBox="0 0 10 24" width="8" height="19" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="9" height="23" rx="2.5" fill="#fbfbf7" stroke="#0003" />
+      {dots}
+    </svg>
+  );
+}
+
+/** A player's badge picture; nothing when there's none or it won't load. */
+function Picture({ url }: { url?: string }) {
+  const [failed, setFailed] = useState<string | undefined>();
+  if (!url || failed === url) return null;
+  return <img class="pic" src={url} alt="" referrerpolicy="no-referrer" loading="lazy" onError={() => setFailed(url)} />;
+}

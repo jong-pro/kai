@@ -29,7 +29,7 @@ no server (D-019). 4-player and sanma.
   read for understanding only.
 - Raw platform captures and Discord exports never get committed (they contain other people's names and session
   data); see `.gitignore`.
-- Pre-prototype: work in the local tree and commit to `main`; switch to PRs once there's a working prototype.
+- Work in the local tree; commit and push to `main` only when the owner asks (pushing main deploys the public site).
 
 ## Core rule
 Numbers shown to the reader (shanten, acceptance, danger, hand value) come from the engine, never typed by hand.

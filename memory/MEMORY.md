@@ -1,3 +1,4 @@
-- [Owner working style](owner-working-style.md) — propose before building; questions in open-questions.md
+- [Owner working style](owner-working-style.md) — propose before building, with mockup artifacts for UI; questions in open-questions.md
 - [Owner is the reviewer](owner-is-the-reviewer.md) — the owner's reviews are ground truth; students stay anonymous
-- [Repo stays private](repo-stays-private.md) — private until the first version opens a tenhou6 log for a test review
+- [Repo is public](repo-stays-private.md) — public since 2026-12-08; pushing main deploys triplehelix.org/kai
+- [Commit on request](commit-on-request.md) — work locally; commit and push only when the owner asks

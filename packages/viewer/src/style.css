@@ -2,7 +2,7 @@
   --paper: #f6f1e7; --card: #fffaf0; --ink: #1f2a2e; --dim: #6f7576; --line: #d9cfbd;
   --felt: #23463d; --felt2: #1b3832;
   --small: #c9a227; --medium: #d9792b; --large: #b23a2b; --good: #2f7a4f;
-  --B: 720px; --W: 30px; --H: 40px; --hw: 36px; --hh: 48px;
+  --B: 760px; --W: 30px; --H: 40px; --hw: 30px; --hh: 40px;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
@@ -50,43 +50,81 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 
 /* ---- board (layout after killerducky/killer_mortal_gui, MIT) ---- */
 .boardcol { flex: none; }
-.board { position: relative; width: var(--B); height: var(--B); flex: none; background: radial-gradient(circle at 50% 50%, #2d5a4e, var(--felt) 70%); border-radius: 14px; overflow: hidden; user-select: none; }
-.centre { position: absolute; left: calc(50% - 90px); top: calc(50% - 90px); width: 180px; height: 180px; background: #0f2a24; border-radius: 10px; color: #eee; font: 12px system-ui, sans-serif; text-align: center; padding-top: 30px; }
+.board { position: relative; width: var(--B); height: var(--B); flex: none; background: radial-gradient(circle at 50% 50%, #3f9098, #2e7480 70%); /* the REXX3 mat's pastel green */ border-radius: 14px; overflow: hidden; user-select: none; }
+.centre { position: absolute; left: calc(50% - 110px); top: calc(50% - 110px); width: 220px; height: 220px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #0f2a24; border-radius: 10px; color: #eee; font: 12px system-ui, sans-serif; text-align: center; padding-bottom: 6px; }
 .centre .rd { font: 600 24px system-ui, sans-serif; }
 .centre .honba { font-size: 15px; opacity: .8; }
+.centre .sticks { display: flex; justify-content: center; gap: 14px; margin: 3px 0 1px; font-size: 15px; }
+.centre .sticks span { display: inline-flex; align-items: center; gap: 3px; }
+.centre .pstick { filter: drop-shadow(0 1px 1px #0008); }
 .centre .dora { margin-top: 8px; }
 .centre .dora .t { --W: 20px; --H: 27px; }
 .layer { position: absolute; inset: 0; pointer-events: none; }
 .layer.r1 { transform: rotate(-90deg); }
 .layer.r2 { transform: rotate(180deg); }
 .layer.r3 { transform: rotate(90deg); }
-.pond { position: absolute; left: calc(50% - 90px); top: calc(50% + 94px); width: calc(6 * var(--W) + var(--H) - var(--W) + 2px); display: flex; flex-wrap: wrap; align-content: flex-start; row-gap: 1px; }
-.seatinfo { position: absolute; left: calc(50% - 90px); width: 180px; top: calc(50% + 66px); text-align: center; color: #f3ead8; font: 12px system-ui, sans-serif; }
+.pond { position: absolute; left: calc(50% - 90px); top: calc(50% + 114px); width: calc(6 * var(--W) + var(--H) - var(--W) + 2px); display: flex; flex-wrap: wrap; align-content: flex-start; row-gap: 1px; }
+.seatinfo { position: absolute; left: calc(50% - 110px); width: 220px; top: calc(50% + 82px); text-align: center; color: #f3ead8; font: 600 17px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.seatinfo .wind { font-weight: 400; font-size: 13px; margin-right: 4px; opacity: .85; }
+/* Player badge: picture, wind and name, just above the left end of the hand (as M-League's viewer). */
+.layer { --tw: 30px; --th: 40px; } /* every table tile is one size: hands, calls and ponds */
+.layer.r0 { --tw: var(--hw); --th: var(--hh); }
+/*
+ * Player badge (Table.tsx): as M-League's viewer, the wind and name on one line hugging the left end of the hand,
+ * and the picture, when one is set, above them; no box. On the viewer's side it stops short of the pond.
+ */
+.pbadge { position: absolute; left: calc(50% - 7 * var(--tw) - 5px); bottom: calc(12px + var(--th) + 6px); max-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: #f3ead8; font: 16px system-ui, sans-serif; text-shadow: 0 1px 2px #0006; }
+.layer.r0 .pbadge { max-width: calc(7 * var(--tw) - 3 * var(--W) - 15px); }
+.pbadge .pic { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; }
+/* Pictures stay upright for the viewer, as M-League's: each turns back by its seat's rotation (they're square). */
+.layer.r1 .pbadge .pic { transform: rotate(90deg); }
+.layer.r2 .pbadge .pic { transform: rotate(180deg); }
+.layer.r3 .pbadge .pic { transform: rotate(-90deg); }
+/* The opposite player's wind and name read right side up too; the side players' stay sideways. */
+.layer.r2 .pbadge > div { transform: rotate(180deg); }
+.pbadge > div { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbadge b { font-weight: 700; }
+.pbadge .bwind { opacity: .8; margin-right: 6px; }
+.pbadge .bwind.dl { color: #ffd27a; opacity: 1; }
 .seatinfo b { font-weight: 600; }
 .seatinfo .dl { color: #ffd27a; }
-.stick { position: absolute; left: calc(50% - 40px); top: calc(50% + 58px); width: 80px; height: 6px; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1px #999; }
+.seatinfo .ahead { color: #ff9a8f; }
+.seatinfo .behind { color: #8fe3a8; }
+.stick { position: absolute; left: calc(50% - 40px); top: calc(50% + 67px); width: 80px; height: 6px; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1px #999; }
 .stick:after { content: ""; position: absolute; left: 37px; top: 1px; width: 4px; height: 4px; border-radius: 2px; background: #c33; }
-.hand { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; align-items: flex-end; }
+/*
+ * The hand is centred on its player's side in a space as wide as a full hand plus the drawn tile, starting from its
+ * left, so draws and discards never move it (only a call shortens it). Calls sit apart in the player's right corner.
+ */
+.hand { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; align-items: flex-end; }
+.hand .concealed { width: calc(14 * var(--tw) + 10px); display: flex; align-items: flex-end; }
+.hand > .melds { position: absolute; right: 14px; bottom: 0; margin: 0; }
 .hand .gap { width: 10px; flex: none; }
 .hand .melds { display: flex; align-items: flex-end; gap: 6px; margin-left: 14px; }
 .hand .melds > span { display: flex; align-items: flex-end; }
-.hand .melds .t { --W: 26px; --H: 35px; }
+.hand .melds .t { --W: 30px; --H: 40px; }
 .hand .melds .stack { display: inline-flex; flex-direction: column-reverse; }
 .hand .melds .stack .t.sideways { margin: -4px 4px; }
 .layer.r0 .hand .t.mine { --W: var(--hw); --H: var(--hh); }
-.hand .back { --W: 24px; --H: 32px; margin-right: 1px; filter: saturate(.55) brightness(.8) drop-shadow(0 1px 0 #00000055); }
-.layer:not(.r0) .hand .t:not(.back) { --W: 24px; --H: 32px; }
-.callout { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 800 40px system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #000, 0 0 14px #000; letter-spacing: 2px; }
-.callout.c-Riichi { color: #ffd27a; }
-.callout.c-Ron, .callout.c-Tsumo { color: #ff8a7a; }
+.hand .back { --W: 30px; --H: 40px; margin-right: 1px; filter: saturate(.55) brightness(.8) drop-shadow(0 1px 0 #00000055); }
+.layer:not(.r0) .hand .t:not(.back) { --W: 30px; --H: 40px; }
+.callout { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 800 40px system-ui, sans-serif; color: #f3ead8; /* the name tags' colour */ text-shadow: 0 2px 0 #000, 0 0 14px #000; letter-spacing: 2px; }
 .up { color: var(--good); }
 .down { color: var(--large); }
 
 /* ---- timeline ---- */
-.timeline { position: relative; width: var(--B); height: 34px; margin-top: 8px; background: #e9dfcb; border-radius: 6px; cursor: pointer; }
+.timeline { position: relative; width: var(--B); height: 46px; margin-top: 8px; background: #e9dfcb; border-radius: 6px; cursor: pointer; }
 .tl-round { position: absolute; top: 0; bottom: 0; border-left: 1px solid #b8aa8e; }
 .tl-label { white-space: nowrap; position: absolute; top: 1px; left: 2px; font: 9px system-ui, sans-serif; color: var(--dim); }
-.tl-mark { position: absolute; bottom: 4px; width: 6px; height: 14px; margin-left: -3px; border-radius: 2px; }
+.tl-mark { position: absolute; bottom: 3px; width: 6px; height: 12px; margin-left: -3px; border-radius: 2px; }
+/* Event markers (calls, riichi, wins, draws): a dot each, with a wider invisible hit area so they're easy to click. */
+.tl-ev { position: absolute; top: 14px; width: 14px; height: 14px; margin-left: -7px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
+.tl-ev::after { content: ""; position: absolute; left: 3px; top: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ev); box-shadow: 0 0 0 1px #fff9; transition: transform .1s; }
+.tl-ev:hover::after, .tl-ev.on::after { transform: scale(1.5); }
+.tl-ev.e-call { --ev: #3d7fb8; }
+.tl-ev.e-riichi { --ev: #e0a21a; }
+.tl-ev.e-win { --ev: #d2453a; }
+.tl-ev.e-draw { --ev: #8a8170; }
 .tl-cursor { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink); }
 .k-small { --k: var(--small); }
 .k-medium { --k: var(--medium); }
@@ -97,6 +135,8 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 /* ---- side column ---- */
 .col { flex: 1; min-width: 380px; max-width: 680px; }
 .controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 6px; }
+.controls .navlabel { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.controls .navlabel .arr { font-size: 10px; }
 .controls2 { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font: 13px system-ui, sans-serif; }
 .controls2 label { display: flex; gap: 4px; align-items: center; }
 .where { font: 13px system-ui, sans-serif; color: var(--dim); margin: 8px 0 10px; }
@@ -201,44 +241,30 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 }
 
 /* Result panel (Tenhou-style): over the table at a win or draw; the wheel keeps stepping through it. */
-.rpanel { position: absolute; left: 5%; right: 5%; top: 12%; bottom: 12%; background: #0b0f0ef0; border: 1px solid #ffffff30; color: #eee; display: flex; flex-direction: column; align-items: center; padding: 14px 18px 10px; z-index: 5; overflow: hidden; font: 14px system-ui, sans-serif; }
-.rhead { font: 600 40px/1.05 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif; margin: 2px 0 4px; color: #fff; text-align: center; white-space: nowrap; }
-.rhead .unit { color: #9a9a9a; font-size: .8em; margin: 0 .12em 0 .04em; }
-.rhead .rlimit { color: #f2c94c; }
-.rwho { color: #bbb; font-size: 13px; margin-bottom: 4px; }
-.ryaku { list-style: none; padding: 0; margin: 0 0 6px; display: grid; grid-template-columns: auto auto; column-gap: 28px; row-gap: 1px; font: 18px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif; }
-.ryaku li { display: contents; }
-.ryaku .rhan { color: #ccc; text-align: right; }
-.rhand { display: flex; align-items: flex-end; gap: 1px; margin: 2px 0; }
-.rhand .t { --W: 26px; --H: 35px; }
-.rhand .gap { width: 8px; }
-.rhand .melds { margin-left: 10px; display: inline-flex; gap: 6px; }
-.rind { display: flex; gap: 18px; font-size: 12px; color: #bbb; align-items: center; }
-.rind .t { --W: 18px; --H: 24px; vertical-align: middle; }
-.rfu { font-size: 12px; color: #ccc; margin: 4px 0; max-width: 100%; }
-.rfu summary { cursor: pointer; }
-.rfu table { margin: 4px auto 0; border-collapse: collapse; }
-.rfu td { padding: 1px 8px; }
-.rfu .rfun { text-align: right; color: #fff; }
-.rfut { margin-left: 6px; }
-.rfut .t { --W: 14px; --H: 19px; vertical-align: middle; }
-.rseats { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 2px 8px; width: 100%; margin-top: auto; align-items: center; }
-.rseat { background: #ffffff10; border: 1px solid #ffffff22; padding: 3px 8px; text-align: center; }
-.rseat.winner { border-color: #f2c94c; }
-.rseat.at0 { grid-area: 3 / 2; }
-.rseat.at1 { grid-area: 2 / 3; }
-.rseat.at2 { grid-area: 1 / 2; }
-.rseat.at3 { grid-area: 2 / 1; }
-.rmid { grid-area: 2 / 2; text-align: center; color: #aaa; font-size: 12px; }
-.rname { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rwind { color: #aaa; }
-.rscore { font-size: 18px; font-weight: 600; }
-.rscore small { font-size: .7em; }
-.rscore .up { color: #4fd1e0; }
-.rscore .down { color: #ff5a4f; }
-.rtag { font-size: 11px; color: #ccc; }
-.rok { margin-top: 6px; background: #ffffff18; color: #fff; border: 1px solid #ffffff55; padding: 3px 34px; font-size: 15px; cursor: pointer; }
-.rok:hover { background: #ffffff30; }
+/* Result card: small, over the table's centre, so the board stays in view (Result.tsx). */
+.result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; background: #fffaf0f2; color: #222; border-radius: 10px; padding: 12px 18px 10px; min-width: 300px; max-width: 78%; max-height: 80%; overflow-y: auto; box-shadow: 0 6px 30px #0008; font: 14px system-ui, sans-serif; }
+.result h3 { margin: 0 22px 6px 0; font-size: 15px; }
+.result .rclose { position: absolute; right: 6px; top: 4px; border: none; background: none; font-size: 18px; line-height: 1; color: #888; cursor: pointer; padding: 2px 6px; }
+.result .rclose:hover { color: #222; }
+.result .yaku { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 16px; }
+.result .yaku li { display: contents; }
+.result .yaku .dim { text-align: right; }
+.result .hanfu { font-weight: 600; margin: 2px 0 4px; }
+.result .rfu { font-size: 12px; margin: 2px 0 4px; }
+.result .rfu summary { cursor: pointer; color: #555; }
+.result .rfu table { border-collapse: collapse; margin-top: 2px; }
+.result .rfu td { padding: 0 8px 0 0; }
+.result .rfun { text-align: right; }
+.result .rfut { margin-left: 6px; }
+.result .rfut .t, .result .rind .t { --W: 16px; --H: 21px; vertical-align: middle; }
+.result .rind { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #555; margin-bottom: 6px; }
+.result .deltas { border-collapse: collapse; width: 100%; border-top: 1px solid #0001; }
+.result .deltas td { padding: 2px 8px 0 0; white-space: nowrap; }
+.result .deltas td:nth-child(n+3) { text-align: right; }
+.result .deltas tr.winner td:first-child { font-weight: 600; }
+.result .up { color: #1a7f37; font-weight: 600; }
+.result .down { color: #c62828; font-weight: 600; }
+.result .rsticks { font-size: 12px; margin-top: 2px; }
 .rshow { position: absolute; right: 10px; bottom: 10px; z-index: 5; }
 
 /* Preferences */
@@ -246,6 +272,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .gear { font-size: 16px; line-height: 1; padding: 4px 7px; }
 .prefsbox { position: absolute; right: 0; top: calc(100% + 4px); background: #fffaf0; color: #222; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 10px 12px; z-index: 20; display: grid; gap: 8px; min-width: 240px; font: 13px system-ui, sans-serif; }
 .prefsbox label { display: grid; gap: 3px; }
+.prefsbox label.check { display: flex; align-items: center; gap: 6px; }
 .openprefs { display: flex; justify-content: flex-end; }
 
 /*
@@ -256,9 +283,9 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
  * in that layer's frame; a sideways tile turns it once more.
  */
 .board {
-  --lx: 0; --ly: 1; --ivory: #efe6d2; --ivory2: #cbbf9f; --back1: #9a2520; --back2: #5c100d;
+  --lx: 0; --ly: 1; --ivory: #f4f3ee; --ivory2: #d6d4cb; --back1: #e9b545; --back2: #c48d22; /* the REXX3's tiles: white body, yellow back */
   /* A flat face, as Tenhou's: the tile art's own bevel would show sides all round. */
-  --flatface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Crect x='2' y='2' width='296' height='396' rx='10' fill='%23fbf7ec' stroke='%23e2d9c2' stroke-width='2'/%3E%3C/svg%3E");
+  --flatface: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400' preserveAspectRatio='none'%3E%3Crect x='2' y='2' width='296' height='396' rx='22' fill='%23fdfdf9' stroke='%23e6e4dc' stroke-width='2'/%3E%3C/svg%3E");
 }
 .layer.r1 { --lx: -1; --ly: 0; }
 .layer.r2 { --lx: 0; --ly: -1; }
@@ -267,6 +294,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   --sx: var(--lx);
   --sy: var(--ly);
   --E: max(2px, calc(var(--H) * 0.13));
+  --M: 2px;
   /* Face box: the tile less its edge, on the side away from the edge. */
   --fw: calc(100% - max(var(--sx), calc(-1 * var(--sx))) * var(--E));
   --fh: calc(100% - max(var(--sy), calc(-1 * var(--sy))) * var(--E));
@@ -274,18 +302,36 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   --fy: calc(max(0, calc(-1 * var(--sy))) * var(--E));
   /* Gradient angle pointing at the edge: down 180deg, right 90deg, up 0deg, left 270deg. */
   --ang: calc(180deg * max(0, var(--sy)) + 90deg * var(--sx) + 360deg * max(0, calc(-1 * var(--sx))));
-  border-radius: calc(var(--W) * 0.06);
+  border-radius: calc(var(--W) * 0.1);
   background:
-    /* The seam with the neighbouring tiles: a soft band on the two sides that touch, over face and edge. */
+    /* The seam with the neighbouring tiles: a soft band round the face, as Tenhou; no side shows. */
     linear-gradient(calc(var(--ang) + 90deg), #00000030 0, #0000000c 1.5px, #00000000 9%, #00000000 91%, #0000000c calc(100% - 1.5px), #00000030 100%),
+    linear-gradient(var(--ang), #00000026 0, #0000000a 1.5px, #00000000 7%, #00000000 93%, #0000000a calc(100% - 1.5px), #00000026 100%),
     linear-gradient(155deg, #ffffff1f, #ffffff00 28%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
-    var(--f) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
+    /* The art sits a little inside the face, as on a real tile. */
+    var(--f) calc(var(--fx) + var(--M)) calc(var(--fy) + var(--M)) / calc(var(--fw) - 2 * var(--M)) calc(var(--fh) - 2 * var(--M)) no-repeat,
     var(--flatface) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     linear-gradient(var(--ang), var(--ivory) 0, var(--ivory2) calc(100% - var(--E) * 0.4), var(--back1) calc(100% - var(--E) * 0.4), var(--back2) 100%);
   box-shadow: calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 2.5px #00000066;
   filter: none;
 }
 .board .t.sideways { --sx: var(--ly); --sy: calc(-1 * var(--lx)); }
+/* Face-up tiles show no side: the face fills the tile. Hidden tiles keep their edge. */
+.board .t { --E: 0px; box-shadow: calc(var(--sx) * 1px) calc(var(--sy) * 1px) 2px #00000055; }
+/* The side toward the viewer, drawn below the tile, only where nothing covers it (Table.tsx markLips). */
+.board .t.lip {
+  --D: max(3px, calc(var(--H) * 0.12));
+  box-shadow:
+    calc(var(--sx) * var(--D) * 0.6) calc(var(--sy) * var(--D) * 0.6) 0 var(--ivory2),
+    calc(var(--sx) * var(--D)) calc(var(--sy) * var(--D)) 0 var(--back1),
+    calc(var(--sx) * (var(--D) + 1px)) calc(var(--sy) * (var(--D) + 1px)) 2px #00000066;
+}
+.board .t.x-Back.lip {
+  box-shadow:
+    calc(var(--sx) * var(--D) * 0.6) calc(var(--sy) * var(--D) * 0.6) 0 var(--back2),
+    calc(var(--sx) * var(--D)) calc(var(--sy) * var(--D)) 0 var(--ivory2),
+    calc(var(--sx) * (var(--D) + 1px)) calc(var(--sy) * (var(--D) + 1px)) 2px #00000066;
+}
 .board .t.tg { filter: brightness(.85); }
 .board .t.fresh { filter: drop-shadow(0 0 4px #ffd27a); }
 /* Hidden tiles: the glossy back on top, the ivory face layer at the edge. */
@@ -293,7 +339,58 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   background:
     linear-gradient(calc(var(--ang) + 90deg), #00000045 0, #00000014 1.5px, #00000000 9%, #00000000 91%, #00000014 calc(100% - 1.5px), #00000045 100%),
     radial-gradient(110% 60% at 30% 10%, #ffffff2e 0%, #ffffff00 50%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
-    linear-gradient(165deg, #b02f29 0%, #7c1a16 50%, #5a100d 100%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
+    linear-gradient(165deg, #f6cd62 0%, #e9b545 50%, #d29a2c 100%) var(--fx) var(--fy) / var(--fw) var(--fh) no-repeat,
     linear-gradient(var(--ang), var(--back1) 0, var(--back2) calc(100% - var(--E) * 0.5), var(--ivory) calc(100% - var(--E) * 0.5), var(--ivory2) 100%) !important;
 }
 .board .hand .back { filter: none; }
+/* Where a discarded tile left the hand (tedashi): an empty place, for one step. */
+.board .hand .t.slot { visibility: hidden; }
+.players-panel { background: #fffaf0; border-bottom: 1px solid var(--line); padding: 8px 18px; font: 13px system-ui, sans-serif; }
+.players-panel td { padding: 2px 8px 2px 0; }
+.players-panel input { width: 200px; }
+.players-panel input.url { width: 360px; }
+.players-panel input.bad { border-color: #c62828; }
+.players-panel .warn { color: #c62828; margin-left: 6px; font-size: 12px; }
+
+/*
+ * Phones in portrait (reviewer.md, "Phones"): the same page in one column. The board keeps its 760px layout and is
+ * zoomed to the screen width (--s, set in main.tsx); the viewer's own hand is a little bigger, as in Tenhou's phone
+ * viewer; the header's controls fold into the ☰ menu. main.tsx's PHONE has the same breakpoint.
+ */
+.burger, .gearlabel { display: none; }
+.hdrmenu { display: contents; }
+@media (max-width: 800px) {
+  :root { --hw: 44px; --hh: 59px; }
+  .hdrmenu .gearlabel { display: inline; }
+  header { padding: 6px 10px; gap: 8px; flex-wrap: nowrap; position: relative; }
+  header h1 { font-size: 17px; }
+  header .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  header .sub, header .spacer { display: none; }
+  .burger { display: inline-block; font-size: 18px; line-height: 1; padding: 6px 10px; }
+  .hdrmenu { display: none; }
+  .hdrmenu.open { display: flex; flex-direction: column; align-items: stretch; gap: 8px; position: absolute; right: 8px; top: calc(100% + 4px); z-index: 30; min-width: 220px; padding: 12px; background: var(--felt2); border-radius: 10px; box-shadow: 0 8px 28px #0007; }
+  .hdrmenu.open button { padding: 9px 12px; font-size: 15px; text-align: left; }
+  .hdrmenu.open .hdr { font-size: 15px; }
+  .hdrmenu .prefs .gear { width: 100%; text-align: left; }
+  .hdrmenu .prefsbox { right: auto; left: 0; }
+  main { display: block; padding: 6px; }
+  .board { zoom: var(--s, 1); margin: 0 auto; }
+  .boardwrap { touch-action: manipulation; }
+  /* The result card reads at full size over the zoomed board. */
+  .board .result { zoom: calc(1 / var(--s, 1)); min-width: 0; width: calc(100vw - 40px); max-width: none; max-height: calc((100vw - 12px) * .94); padding: 10px 12px 8px; }
+  .timeline { width: 100%; touch-action: none; }
+  .col { min-width: 0; max-width: none; display: flex; flex-direction: column; margin-top: 8px; }
+  .controls { gap: 4px; }
+  .controls button { padding: 9px 2px; font-size: 12px; }
+  .where { order: 1; margin: 6px 0 8px; }
+  .panel { order: 2; min-height: 0; padding: 10px; }
+  .controls2 { order: 3; flex-wrap: wrap; margin: 10px 0 0; }
+  .index { order: 4; }
+  .keys { display: none; }
+  .actlist { width: calc(100vw - 24px); }
+}
+/* Touch screens: bigger targets for the timeline's event dots (main.tsx lays them out to match). */
+@media (pointer: coarse) {
+  .tl-ev { width: 20px; height: 20px; margin-left: -10px; }
+  .tl-ev::after { left: 5px; top: 5px; width: 10px; height: 10px; }
+}

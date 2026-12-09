@@ -45,6 +45,39 @@ export interface Review {
   handsOpen: boolean;
   log: RawLog;
   annotations: Annotation[];
+  /** Per seat: a display name in place of the log's, and a picture for the player's badge. */
+  players?: PlayerInfo[];
+}
+
+export interface PlayerInfo {
+  name?: string;
+  /** An https:// image URL. */
+  picture?: string;
+}
+
+export const NAME_MAX = 40;
+export const PICTURE_MAX = 500;
+
+/** A picture URL Kai will load: https only, no quotes or spaces, at most PICTURE_MAX characters. */
+export function safePicture(u: string | undefined): string | undefined {
+  return u && u.length <= PICTURE_MAX && /^https:\/\/[^\s"'<>()\\]+$/i.test(u) ? u : undefined;
+}
+
+/** The log with the review's player names in place of its own. */
+export function withNames(log: GameLog, players: PlayerInfo[] | undefined): GameLog {
+  if (!players?.some((p) => p?.name)) return log;
+  return { ...log, names: log.names.map((n, i) => players[i]?.name?.trim() || n) };
+}
+
+function cleanPlayers(x: unknown): PlayerInfo[] | undefined {
+  if (!Array.isArray(x)) return undefined;
+  const out = x.slice(0, 4).map((p) => {
+    const o = (p && typeof p === "object" ? p : {}) as Record<string, unknown>;
+    const name = typeof o.name === "string" ? o.name.slice(0, NAME_MAX) : undefined;
+    const picture = typeof o.picture === "string" ? safePicture(o.picture) : undefined;
+    return { ...(name ? { name } : {}), ...(picture ? { picture } : {}) };
+  });
+  return out.some((p) => p.name || p.picture) ? out : undefined;
 }
 
 export function parseLog(raw: RawLog): GameLog {
@@ -180,6 +213,8 @@ function isReview(x: unknown): x is Review {
   r.reviewer ??= "";
   r.pov ??= 0;
   r.handsOpen ??= false;
+  r.players = cleanPlayers(r.players);
+  if (!r.players) delete r.players;
   return true;
 }
 

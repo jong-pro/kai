@@ -1,17 +1,15 @@
 /**
- * The result panel (reviewer.md, "Result screen"): over the table at a win or a draw, as in Tenhou. A win shows fu,
- * han and points, the yaku, the winning hand and indicators, and how the fu was counted; every result shows each
- * player's score and change in a box where that player sits. The wheel over it keeps stepping; OK hides it.
+ * The result card (reviewer.md, "Result screen"): a small card over the table's centre at a win or a draw, so the
+ * board stays in view. A win shows who won, the yaku, han, fu and points, how the fu was counted, and the dora and ura
+ * indicators; every result lists each player's score change. Logs carry different amounts of detail (Tenhou and
+ * Mahjong Soul give yaku and han; hand-made logs may give only the score changes), so each part shows only when the
+ * log or Kai's own count of the hand supplies it. Points always come from the score changes.
  */
-import { fromKind, handValue, kind, scorePoints, seatWind, winContext, type GameLog, type HandValue, type Step, type Tile } from "@kai/engine";
+import { fromKind, handValue, scorePoints, winContext, seatWind, type GameLog, type HandValue, type Step } from "@kai/engine";
 import { useState } from "preact/hooks";
 import { seatName } from "./describe.ts";
 import { m, yakuName } from "./i18n.ts";
-import { Melds, screenPos } from "./Table.tsx";
 import { T, longName } from "./tiles.tsx";
-
-const n = (x: number) => x.toLocaleString("en-US");
-const byKind = (a: Tile, b: Tile) => kind(a) - kind(b) || a - b;
 
 const DRAW_KEYS: Record<string, string> = {
   流局: "exhaustive",
@@ -36,17 +34,36 @@ export const drawName = (reason: string) => {
   return k ? m.draws_[k]! : m.drawOther(reason);
 };
 
-/** A number with Tenhou's small trailing "00": 8400 → 84 + 00. */
-function Score({ v, cls = "" }: { v: number; cls?: string }) {
-  const s = String(Math.abs(v));
-  const sign = v < 0 ? "-" : cls === "up" ? "+" : "";
-  if (Math.abs(v) < 100 || !s.endsWith("00")) return <span class={cls}>{sign + s}</span>;
-  return (
-    <span class={cls}>
-      {sign + s.slice(0, -2)}
-      <small>{s.slice(-2)}</small>
-    </span>
-  );
+const signed = (v: number) => (v > 0 ? "+" : "") + String(v);
+
+type Agari = Extract<NonNullable<Step["event"]>, { type: "agari" }>;
+
+/**
+ * What the winner was paid for the hand itself, read from the score changes: the honba and riichi sticks taken off.
+ * A tsumo also gives what each payer paid ([non-dealer, dealer]).
+ */
+function paid(e: Agari, s: Step["state"]): { points: number; pay?: [number, number] } | null {
+  const d = e.deltas;
+  if (!d?.length) return null;
+  const others = d.map((_, i) => i).filter((i) => i !== e.seat);
+  if (e.from !== e.seat) return { points: -d[e.from]! - s.honba * 100 * (s.players - 1) };
+  const each = (i: number) => -d[i]! - s.honba * 100;
+  const dealerPay = e.seat === s.dealer ? undefined : each(s.dealer);
+  const child = others.find((i) => i !== s.dealer);
+  const childPay = child !== undefined ? each(child) : dealerPay!;
+  const points = others.reduce((a, i) => a + each(i), 0);
+  return { points, pay: [childPay, dealerPay ?? childPay] };
+}
+
+/** The limit a payout reaches, when han aren't known: base points 2000 mangan … 8000 yakuman. */
+function limitFromPoints(points: number, dealer: boolean): string | undefined {
+  const base = points / (dealer ? 6 : 4);
+  if (base >= 8000) return Math.floor(base / 8000) > 1 ? m.yakumanTimes(Math.floor(base / 8000)) : m.limit.yakuman;
+  if (base >= 6000) return m.limit.sanbaiman;
+  if (base >= 4000) return m.limit.baiman;
+  if (base >= 3000) return m.limit.haneman;
+  if (base >= 2000) return m.limit.mangan;
+  return undefined;
 }
 
 export function ResultPanel({ log, step, pov }: { log: GameLog; step: Step; pov: number }) {
@@ -60,119 +77,90 @@ export function ResultPanel({ log, step, pov }: { log: GameLog; step: Step; pov:
     );
   }
   const s = step.state;
-  const deltas = "deltas" in e ? e.deltas : [];
-  const tenpai = e.type === "ryuukyoku" ? e.tenpai : undefined;
+  const deltas = "deltas" in e ? (e.deltas ?? []) : [];
+  const tenpai = e.type === "ryuukyoku" && (e.reason === "流局" || e.reason === "exhaustive" || e.reason.startsWith("全員")) ? e.tenpai : undefined;
+  const order = Array.from({ length: log.players }, (_, i) => (pov + i) % log.players);
   return (
-    <div class="rpanel">
-      {e.type === "agari" ? <Win log={log} step={step} /> : e.type === "ryuukyoku" ? <h2 class="rhead">{drawName(e.reason)}</h2> : null}
-      <div class={`rseats p${log.players}`}>
-        {Array.from({ length: log.players }, (_, seat) => {
-          const d = deltas[seat] ?? 0;
-          const wind = (seat - s.dealer + s.players) % s.players;
-          const winner = e.type === "agari" && e.seat === seat;
-          const loser = e.type === "agari" && e.from === seat && e.from !== e.seat;
-          return (
-            <div key={seat} class={`rseat at${screenPos(seat, pov, log.players)} ${winner ? "winner" : ""}`}>
-              <div class="rname">
-                <span class="rwind">{m.wind(wind)}</span> {seatName(log, seat)}
-              </div>
-              <div class="rscore">
-                <Score v={s.scores[seat]!} /> {d ? <Score v={d} cls={d > 0 ? "up" : "down"} /> : null}
-              </div>
-              {loser ? <div class="rtag">{m.dealtIn}</div> : null}
-              {tenpai && e.type === "ryuukyoku" && (e.reason === "流局" || e.reason === "exhaustive" || e.reason.startsWith("全員")) ? (
-                <div class="rtag">{tenpai.includes(seat) ? m.tenpai : m.noten}</div>
-              ) : null}
-            </div>
-          );
-        })}
-        <div class="rmid">{m.honbaSticks(s.honba, s.sticks)}</div>
-      </div>
-      <button class="rok" onClick={() => setHidden(true)} title={m.hideTip}>
-        {m.hide}
+    <div class="result">
+      <button class="rclose" onClick={() => setHidden(true)} title={m.hideTip} aria-label={m.hide}>
+        ×
       </button>
+      {e.type === "agari" ? <Win log={log} step={step} /> : e.type === "ryuukyoku" ? <h3>{drawName(e.reason)}</h3> : null}
+      <table class="deltas">
+        <tbody>
+          {order.map((seat) => {
+            const d = deltas[seat] ?? 0;
+            const tag = e.type === "agari" && e.from === seat && e.from !== e.seat ? m.dealtIn : tenpai ? (tenpai.includes(seat) ? m.tenpai : m.noten) : "";
+            return (
+              <tr key={seat} class={e.type === "agari" && e.seat === seat ? "winner" : ""}>
+                <td>
+                  <span class="dim">{m.wind((seat - s.dealer + s.players) % s.players)}</span> {seatName(log, seat)}
+                </td>
+                <td class="dim">{tag}</td>
+                <td class={d > 0 ? "up" : d < 0 ? "down" : ""}>{d ? signed(d) : "±0"}</td>
+                <td class="dim">{s.scores[seat]! + d}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {s.honba || s.sticks ? <div class="dim rsticks">{m.honbaSticks(s.honba, s.sticks)}</div> : null}
     </div>
   );
 }
 
 function Win({ log, step }: { log: GameLog; step: Step }) {
-  const e = step.event as Extract<NonNullable<Step["event"]>, { type: "agari" }>;
+  const e = step.event as Agari;
   const s = step.state;
   const tsumo = e.from === e.seat;
   const dealer = e.seat === s.dealer;
-  // Kai's own count of the hand, used for the tsumo split and the fu breakdown when it agrees with the log.
+  // Kai's own count of the hand fills in what the log leaves out, when it agrees with the log's payout.
   let v: HandValue | null = null;
   try {
     if (e.winTile !== undefined) v = handValue(winContext(s, e.seat, e.winTile, tsumo, e.uraIndicators));
   } catch {
     v = null;
   }
-  const yakuman = (e.yaku ?? []).filter((y) => y.han >= 13).length;
-  const han = e.han ?? v?.han ?? 0;
-  const fu = e.fu ?? v?.fu ?? 0;
-  const calc = scorePoints(han, fu, dealer, tsumo, yakuman, log.players);
-  const points = e.points ?? calc.points;
-  const pay = v && v.points === points && v.tsumoPayments ? v.tsumoPayments : calc.tsumoPayments;
-  const pointsText = !tsumo || !pay ? String(points) : dealer ? m.all(pay[0]!) : `${pay[1]}-${pay[0]}`;
-  const limit = yakuman ? m.yakumanTimes(yakuman) : calc.limit ? m.limit[calc.limit === "yakuman" ? "kazoe" : calc.limit] : undefined;
+  const got = paid(e, s);
+  const points = got?.points ?? e.points ?? v?.points;
+  if (v && points !== undefined && v.points !== points) v = null;
+  const logYaku = (e.yaku ?? []).filter((y) => y.han > 0);
+  const yaku = logYaku.length ? logYaku : (v?.yaku ?? []).filter((y) => y.han > 0);
+  const han = e.han || v?.han || (logYaku.length ? logYaku.reduce((a, y) => a + y.han, 0) : undefined);
+  const fu = e.fu || v?.fu || undefined;
+  const yakuman = yaku.filter((y) => y.han >= 13).length;
+  const limit = yakuman
+    ? m.yakumanTimes(yakuman)
+    : han && fu
+      ? (() => {
+          const l = scorePoints(han, fu, dealer, tsumo, 0, log.players).limit;
+          return l ? m.limit[l === "yakuman" ? "kazoe" : l] : undefined;
+        })()
+      : points !== undefined
+        ? limitFromPoints(points, dealer)
+        : undefined;
+  const pay = tsumo ? got?.pay : undefined;
+  const pointsText = points === undefined ? "" : pay ? (dealer ? m.all(pay[0]) : `${pay[0]}-${pay[1]}`) + ` (${points})` : String(points);
   const winds = { seat: seatWind(s, e.seat), round: Math.floor(s.round / 4) };
-  const fuParts = v && !v.yakuman && v.fu === fu && e.fu !== undefined ? v.fuParts : undefined;
-
-  const hand = [...s.hands[e.seat]!];
-  if (tsumo && e.winTile !== undefined) hand.splice(hand.lastIndexOf(e.winTile), 1);
-  hand.sort(byKind);
+  const fuParts = v && !v.yakuman && fu && v.fu === fu ? v.fuParts : undefined;
 
   return (
     <>
-      {/* As Tenhou: "30符 1飜 300-500点"; a limit hand shows its name instead of fu and han ("跳満 18000点"). */}
-      <h2 class="rhead">
-        {limit ? (
-          <span class="rlimit">{limit} </span>
-        ) : (
-          <>
-            {fu}
-            <span class="unit">{m.fu}</span> {han}
-            <span class="unit">{m.han}</span>{" "}
-          </>
-        )}
-        {pointsText}
-        {tsumo && dealer && pay ? null : <span class="unit">{m.points}</span>}
-      </h2>
-      <div class="rwho">
-        {tsumo ? m.tsumoBy(seatName(log, e.seat)) : m.ronBy(seatName(log, e.seat), seatName(log, e.from))}
-        {limit && !yakuman ? ` · ${fu}${m.fu} ${han}${m.han}` : ""}
-      </div>
-      <ul class="ryaku">
-        {(e.yaku ?? [])
-          .filter((y) => y.han > 0)
-          .map((y, i) => (
+      <h3>{tsumo ? m.tsumoBy(seatName(log, e.seat)) : m.ronBy(seatName(log, e.seat), seatName(log, e.from))}</h3>
+      {yaku.length ? (
+        <ul class="yaku">
+          {yaku.map((y, i) => (
             <li key={i}>
               <span>{yakuName(y.id, y.id === "seat-wind" ? winds.seat : y.id === "round-wind" ? winds.round : undefined)}</span>
-              <span class="rhan">{y.han >= 13 ? m.limit.yakuman : m.hanCount(y.han)}</span>
+              <span class="dim">{y.han >= 13 ? m.limit.yakuman : m.hanCount(y.han)}</span>
             </li>
           ))}
-      </ul>
-      <div class="rhand">
-        {hand.map((t, i) => (
-          <T key={i} t={t} />
-        ))}
-        {e.winTile !== undefined ? (
-          <>
-            <span class="gap" />
-            <T t={e.winTile} cls="fresh" />
-          </>
-        ) : null}
-        <Melds melds={s.melds[e.seat]!} seat={e.seat} players={s.players} />
-      </div>
-      <div class="rind">
-        <span>
-          {m.doraInd} {s.doraIndicators.map((t, i) => <T key={i} t={t} />)}
-        </span>
-        {e.uraIndicators?.length ? (
-          <span>
-            {m.ura} {e.uraIndicators.map((t, i) => <T key={i} t={t} />)}
-          </span>
-        ) : null}
+        </ul>
+      ) : null}
+      <div class="hanfu">
+        {[limit, fu && !yakuman ? `${fu} ${m.fu}` : "", han && !yakuman ? `${han} ${m.han}` : "", pointsText ? `${pointsText} ${m.points}` : ""]
+          .filter(Boolean)
+          .join(" · ")}
       </div>
       {fuParts ? (
         <details class="rfu">
@@ -187,9 +175,14 @@ function Win({ log, step }: { log: GameLog; step: Step }) {
                     {m.fuPart(p, "k" in p ? longName(fromKind(p.k)) : "")}
                     {"k" in p ? (
                       <span class="rfut">
-                        {Array.from({ length: p.id === "pair" ? 2 : p.id === "set" && p.kan ? 4 : 3 }, (_, j) => (
-                          <T key={j} t={fromKind(p.k)} />
-                        ))}
+                        {Array.from(
+                          {
+                            length: p.id === "pair" ? 2 : p.id === "set" && p.kan ? 4 : 3,
+                          },
+                          (_, j) => (
+                            <T key={j} t={fromKind(p.k)} />
+                          ),
+                        )}
                       </span>
                     ) : null}
                   </td>
@@ -199,6 +192,27 @@ function Win({ log, step }: { log: GameLog; step: Step }) {
             </tbody>
           </table>
         </details>
+      ) : null}
+      {/* Indicators only for Tenhou and Mahjong Soul logs, whose dora and ura are complete; every one revealed. */}
+      {log.source.platform !== "other" ? (
+        <div class="rind">
+          {s.doraIndicators.length ? (
+            <span>
+              {m.doraInd}{" "}
+              {s.doraIndicators.map((t, i) => (
+                <T key={i} t={t} />
+              ))}
+            </span>
+          ) : null}
+          {e.uraIndicators?.length ? (
+            <span>
+              {m.ura}{" "}
+              {e.uraIndicators.map((t, i) => (
+                <T key={i} t={t} />
+              ))}
+            </span>
+          ) : null}
+        </div>
       ) : null}
     </>
   );

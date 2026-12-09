@@ -38,6 +38,11 @@ export interface Step {
   callout?: Callout;
   /** The tile this step is about: drawn, discarded, called, kanned, the winning tile. */
   tile?: Tile;
+  /**
+   * Discard steps: the tile drawn this turn, still held apart when the discard was made (absent after a call). The
+   * discard was tsumogiri when it is the same tile; otherwise it came from the hand.
+   */
+  held?: Tile;
   /** The table at this step (a snapshot; never mutated). */
   state: TableState;
   /** The log event behind this step. */
@@ -72,6 +77,7 @@ export function buildSteps(log: GameLog): Step[] {
       if (e.type === "discard" && e.riichi) {
         push({ id: id + "a", roundIndex: ri, eventIndex: i, kind: "riichi", seat: e.seat, turn: state.turns[e.seat], callout: "Riichi", tile: e.tile, state: structuredClone(state), event: e, reveal: [] });
       }
+      const held = e.type === "discard" && state.drawn?.seat === e.seat ? state.drawn.tile : undefined;
       apply(state, e);
       // Dora flips that follow at once belong to this step.
       while (events[i + 1]?.type === "dora") apply(state, events[++i]!);
@@ -81,7 +87,7 @@ export function buildSteps(log: GameLog): Step[] {
           push({ id, roundIndex: ri, eventIndex: i, kind: "draw", seat: e.seat, turn: state.turns[e.seat], tile: e.tile, state: snap(), event: e, reveal: [] });
           break;
         case "discard":
-          push({ id: e.riichi ? id + "b" : id, roundIndex: ri, eventIndex: i, kind: "discard", seat: e.seat, turn: state.turns[e.seat], tile: e.tile, state: snap(), event: e, reveal: [] });
+          push({ id: e.riichi ? id + "b" : id, roundIndex: ri, eventIndex: i, kind: "discard", seat: e.seat, turn: state.turns[e.seat], tile: e.tile, held, state: snap(), event: e, reveal: [] });
           break;
         case "call":
           push({ id, roundIndex: ri, eventIndex: i, kind: "call", seat: e.seat, turn: state.turns[e.seat], callout: e.kind === "chi" ? "Chi" : e.kind === "pon" ? "Pon" : "Kan", tile: e.called, state: snap(), event: e, reveal: [] });

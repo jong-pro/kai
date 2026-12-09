@@ -49,7 +49,15 @@ function sourceSeat(c: ParsedCall, who: number, n: number): number | undefined {
   return undefined;
 }
 
-export function parseTenhou6(json: Tenhou6, platform: GameLog["source"]["platform"] = "other"): GameLog {
+/** Where a tenhou.net/6 log came from, by its ref: Tenhou "2026110704gm-0001-0000-7d66651a", Mahjong Soul "261127-<uuid>". */
+export function platformOf(ref: string | undefined): GameLog["source"]["platform"] {
+  if (!ref) return "other";
+  if (/^\d{10}gm-[0-9a-f]{4}-\d{4}-[0-9a-f]{8}$/.test(ref)) return "tenhou";
+  if (/^\d{6}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(ref)) return "majsoul";
+  return "other";
+}
+
+export function parseTenhou6(json: Tenhou6, platform: GameLog["source"]["platform"] = platformOf(json.ref)): GameLog {
   const first = json.log[0];
   if (!first) throw new Error("empty log");
   const players = ((first.length - 5) / 3) as 3 | 4;
