@@ -8,9 +8,10 @@ SPEAKER=${SPEAKER:-14}
 OUT=$(cd "$(dirname "$0")/.." && pwd)/assets/voice
 TMP=$(mktemp -d)
 mkdir -p "$OUT"
-for pair in riichi:リーチ chii:チー pon:ポン kan:カン kita:キタ ron:ロン tsumo:ツモ; do
+for pair in riichi:リーチ chii:チー pon:ポン kan:カン kita:ペイ ron:ロン tsumo:ツモ; do
   name=${pair%%:*}; text=${pair#*:}
   curl -sf -X POST "$API/audio_query?speaker=$SPEAKER" --get --data-urlencode "text=$text" -o "$TMP/q.json"
+  # Kita is called "pei" (北, as the tile) at the table, though the text says Kita.
   # A crisp table call: a little faster and livelier than reading speed, no lead-in silence. Riichi is sung: "リー"
   # high, "チ" low, at normal length.
   python3 -c '
