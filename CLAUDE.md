@@ -36,7 +36,8 @@ Numbers shown to the reader (shanten, acceptance, danger, hand value) come from 
 The repo is meant to become public: no real player names, no raw captures or chat exports, no book PDFs.
 
 ## Related project
-anyRiichi (`../anyriichi`, joshk0/anyriichi) — log aggregation, Tenhou/Mahjong Soul ingestion research, the
+anyRiichi, now 譜 Logs at log.jong.pro (`../anyriichi`, jong-pro/log); both apps are jong.pro (D-023) and share a
+palette and the header app switcher (`src/apps.ts` ↔ anyRiichi `apps/web/src/lib/jong-apps.ts`). — log aggregation, Tenhou/Mahjong Soul ingestion research, the
 debug extension that captures Mahjong Soul websocket traffic. Kai talks to it only as a black box (D-001).
 
 ## Memory

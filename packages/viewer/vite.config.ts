@@ -1,7 +1,7 @@
 import preact from "@preact/preset-vite";
 import { defineConfig } from "vite";
 
-// base "./" so the build works from GitHub Pages' /kai/ path and from disk.
+// base "./" so the build works at kai.jong.pro, under a path (the old triplehelix.org/kai) and from disk.
 export default defineConfig({
   base: "./",
   plugins: [preact()],

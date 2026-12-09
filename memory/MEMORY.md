@@ -1,4 +1,5 @@
 - [Owner working style](owner-working-style.md) — propose before building, with mockup artifacts for UI; questions in open-questions.md
 - [Owner is the reviewer](owner-is-the-reviewer.md) — the owner's reviews are ground truth; students stay anonymous
-- [Repo is public](repo-stays-private.md) — public since 2026-12-08; pushing main deploys triplehelix.org/kai
+- [Repo is public](repo-stays-private.md) — public since 2026-12-08; pushing main deploys kai.jong.pro
 - [Commit on request](commit-on-request.md) — work locally; commit and push only when the owner asks
+- [GitHub org jong-pro](github-org.md) — repo is jong-pro/kai; siblings jong-pro/log (Logs) and jong-pro/jong.pro (landing)

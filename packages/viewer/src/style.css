@@ -1,14 +1,16 @@
 :root {
-  --paper: #f6f1e7; --card: #fffaf0; --ink: #1f2a2e; --dim: #6f7576; --line: #d9cfbd;
+  /* jong.pro family palette (D-023), shared with log.jong.pro; Kai keeps its felt-green strip and vermilion 解. */
+  --paper: #f6f6f3; --card: #fff; --ink: #15171c; --dim: #5b616e; --line: #e3e3de; --sunken: #f1f1ec;
+  --strip: #1b3832; --strip-ink: #f3f1ea; --mark: #b23a2b; --mark-logs: #0f6e66;
   --felt: #23463d; --felt2: #1b3832;
   --small: #c9a227; --medium: #d9792b; --large: #b23a2b; --good: #2f7a4f;
   --B: 760px; --W: 30px; --H: 40px; --hw: 30px; --hh: 40px;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
 button, select, input, textarea { font: 13px system-ui, sans-serif; }
 button { border: 1px solid var(--line); background: #fff; padding: 5px 10px; border-radius: 6px; cursor: pointer; color: var(--ink); }
-button:hover:not(:disabled) { background: #f3ead8; }
+button:hover:not(:disabled) { background: var(--sunken); }
 button:disabled { opacity: .4; cursor: default; }
 button.on, button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 .dim { color: var(--dim); }
@@ -18,15 +20,15 @@ button.on, button.primary { background: var(--ink); color: #fff; border-color: v
 kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; background: #fff; }
 
 /* ---- header ---- */
-header { background: var(--felt2); color: #f3ead8; padding: 8px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+header { background: var(--strip); color: var(--strip-ink); padding: 8px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .logo { display: inline-flex; align-items: center; gap: 8px; }
-.logo-kanji { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 6px; background: #b23a2b; color: #fff; font: 600 1em/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
-.logo-name { font-weight: 600; }
+.logo-kanji { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 6px; background: var(--mark); color: #fff; font: 600 1em/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+.logo-name { font-weight: 700; letter-spacing: -0.01em; }
 header h1 { margin: 0; font-size: 20px; font-weight: 600; }
 header .title { font-size: 16px; }
 header .sub { opacity: .8; font-size: 13px; }
 header .hdr { font: 13px system-ui, sans-serif; display: flex; gap: 5px; align-items: center; }
-header button { background: #ffffff18; color: #f3ead8; border-color: #ffffff40; }
+header button { background: #ffffff18; color: var(--strip-ink); border-color: #ffffff40; }
 header button:hover:not(:disabled) { background: #ffffff30; }
 header button.on, header button.save { background: #f3d28b; color: #3a2a05; border-color: #f3d28b; font-weight: 600; }
 header .editing { background: #f3d28b33; border-radius: 4px; padding: 2px 8px; }
@@ -113,7 +115,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .down { color: var(--large); }
 
 /* ---- timeline ---- */
-.timeline { position: relative; width: var(--B); height: 46px; margin-top: 8px; background: #e9dfcb; border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+.timeline { position: relative; width: var(--B); height: 46px; margin-top: 8px; background: var(--line); border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
 .tl-round { position: absolute; top: 0; bottom: 0; border-left: 1px solid #b8aa8e; }
 .tl-label { white-space: nowrap; position: absolute; top: 1px; left: 2px; font: 9px system-ui, sans-serif; color: var(--dim); }
 .tl-mark { position: absolute; bottom: 3px; width: 6px; height: 12px; margin-left: -3px; border-radius: 2px; }
@@ -147,7 +149,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .actlist { position: absolute; z-index: 5; top: 28px; left: 0; width: 470px; max-height: 480px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px #0003; padding: 4px; }
 .acthead { font-weight: 600; color: var(--ink); padding: 4px 8px; }
 .actlist .act { display: flex; width: 100%; gap: 8px; align-items: center; border: 0; border-radius: 6px; text-align: left; padding: 3px 8px; background: none; }
-.actlist .act:hover { background: #f3ead8; }
+.actlist .act:hover { background: var(--sunken); }
 .actlist .act.cur { background: #fff3cf; }
 .actlist .act.near { box-shadow: inset 0 -2px 0 var(--dim); }
 .actlist .turn { width: 30px; color: var(--dim); font-family: ui-monospace, monospace; }
@@ -198,7 +200,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .blabel { font-size: 11px; color: var(--dim); }
 
 /* ---- editor ---- */
-.editor { margin: 0 0 14px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fdf8ee; }
+.editor { margin: 0 0 14px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fafaf8; }
 .editor textarea { width: 100%; margin: 6px 0; padding: 6px; border: 1px solid var(--line); border-radius: 6px; font: 14px/1.4 system-ui, sans-serif; }
 .erow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; font: 13px system-ui, sans-serif; }
 .erow label { display: flex; gap: 4px; align-items: center; }
@@ -272,10 +274,9 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 /* Preferences */
 .prefs { position: relative; }
 .gear { font-size: 16px; line-height: 1; padding: 4px 7px; }
-.prefsbox { position: absolute; right: 0; top: calc(100% + 4px); background: #fffaf0; color: #222; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 10px 12px; z-index: 20; display: grid; gap: 8px; min-width: 240px; font: 13px system-ui, sans-serif; }
+.prefsbox { position: absolute; right: 0; top: calc(100% + 4px); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px #0004; padding: 10px 12px; z-index: 20; display: grid; gap: 8px; min-width: 240px; font: 13px system-ui, sans-serif; }
 .prefsbox label { display: grid; gap: 3px; }
 .prefsbox label.check { display: flex; align-items: center; gap: 6px; }
-.openprefs { display: flex; justify-content: flex-end; }
 
 /*
  * Light 3D tiles on the table (owner, 2026-12-08), as if seen from the bottom of the screen. Each tile's box holds its
@@ -347,7 +348,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .board .hand .back { filter: none; }
 /* Where a discarded tile left the hand (tedashi): an empty place, for one step. */
 .board .hand .t.slot { visibility: hidden; }
-.players-panel { background: #fffaf0; border-bottom: 1px solid var(--line); padding: 8px 18px; font: 13px system-ui, sans-serif; }
+.players-panel { background: var(--card); border-bottom: 1px solid var(--line); padding: 8px 18px; font: 13px system-ui, sans-serif; }
 .players-panel td { padding: 2px 8px 2px 0; }
 .players-panel input { width: 200px; }
 .players-panel input.url { width: 360px; }
@@ -396,3 +397,20 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   .tl-ev { width: 20px; height: 20px; margin-left: -10px; }
   .tl-ev::after { left: 5px; top: 5px; width: 10px; height: 10px; }
 }
+
+/* ---- jong.pro app switcher (the ▾ left of the logo) and the open screen's strip ---- */
+.openbar { margin: 0; }
+.open > h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 8px; }
+.appsw { position: relative; display: flex; align-items: center; margin-right: -6px; }
+header button.appsw-btn { display: grid; place-items: center; width: 22px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--strip-ink); opacity: .8; }
+header button.appsw-btn:hover:not(:disabled), header button.appsw-btn.on { background: #ffffff26; opacity: 1; }
+.appsw-menu { position: absolute; left: -4px; top: calc(100% + 10px); z-index: 30; width: min(380px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px #0000002e; font: 14px/1.4 Inter, system-ui, sans-serif; }
+.appsw-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+a.appsw-item:hover, a.appsw-item:focus-visible { background: var(--sunken); }
+.appsw-item.here { background: var(--sunken); }
+.appsw-mark { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; color: #fff; font: 600 21px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+.appsw-text { display: flex; flex-direction: column; gap: 2px; }
+.appsw-name { font-weight: 600; }
+.appsw-here { font-weight: 500; font-size: 12px; color: var(--dim); }
+.appsw-line { font-size: 13px; color: var(--dim); }
+.appsw-foot { margin-top: 2px; padding: 6px 12px 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }

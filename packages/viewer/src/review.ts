@@ -251,20 +251,22 @@ export async function decodeShare(s: string): Promise<Review> {
 }
 
 /**
- * Hash parameters: "#s=E2-0.37b&r=<review>" (a share link), or a log inlined as in Tenhou's viewer,
+ * Hash parameters: "#s=E2-0.37b&r=<review>" (a share link), "#l=<code>" (a short link, D-024), or a log inlined as in Tenhou's viewer,
  * "#json=<tenhou.net/6 JSON, percent-encoded>&tw=<seat>&ts=<hand>", or a Tenhou game, "#log=<game id>&tw=…&ts=…".
  * An inlined log comes back as `open`: text for openInput.
  */
-export function parseHash(hash: string): { step?: string; review?: string; open?: string } {
+export function parseHash(hash: string): { step?: string; review?: string; open?: string; short?: string } {
   const raw = hash.replace(/^#/, "");
   if (/(^|&)(json|log)=/.test(raw)) return { open: "#" + raw };
   const p = new URLSearchParams(raw);
-  return { step: p.get("s") ?? undefined, review: p.get("r") ?? undefined };
+  return { step: p.get("s") ?? undefined, review: p.get("r") ?? undefined, short: p.get("l") ?? undefined };
 }
 
-export function makeHash(step: string | undefined, review?: string): string {
+/** A short link's code (`l=`) stands in for the review it stores, so the address bar stays short. */
+export function makeHash(step: string | undefined, review?: string, short?: string): string {
   const parts: string[] = [];
   if (step) parts.push(`s=${step}`);
-  if (review) parts.push(`r=${review}`);
+  if (short) parts.push(`l=${short}`);
+  else if (review) parts.push(`r=${review}`);
   return parts.length ? "#" + parts.join("&") : "";
 }

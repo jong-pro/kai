@@ -4,7 +4,7 @@ Status: Accepted (2026-12-07) — supersedes the rule-based review (architecture
 principles.md as detectors, eval-set scoring) once accepted.
 
 ## Goal
-A static web app, published on GitHub Pages, that opens any tenhou.net/6 log and lets a human reviewer annotate it
+A static web app at **kai.jong.pro** (GitHub Pages, D-023), that opens any tenhou.net/6 log and lets a human reviewer annotate it
 the way an AI review is annotated. It works offline, with no accounts, no database and no server.
 
 - **View mode:** steps through the game the way Tenhou's own viewer does. Annotations are ranked small, medium or
@@ -82,6 +82,8 @@ are turned right side up as well; the side players' read sideways. The centre bo
   to 500 characters, loaded with no referrer, falling back to the initial if they don't load.
 - **Privacy:** pictures load from their own sites whenever anyone opens the review or its link, so those sites see
   the visit. Kai sends them nothing else.
+- **Short links** (D-024, opt-in, asks first): the same hash stored at log.jong.pro under a code, shared as
+  `l.jong.pro/<code>` → `kai.jong.pro/#l=<code>`. The only time a review leaves the browser.
 - **Share links** carry the whole review (deflated, base64url, in the URL's `#`, never sent to a server): a whole
   game is about 3,500–4,500 characters, four names and pictures add about 260, notes add more. Browsers take far
   longer URLs (Chrome 2 MB); the practical limit is where links get pasted: chat apps often cap a message at
@@ -194,7 +196,9 @@ draft autosaves in the browser (localStorage), so a reload mid-edit loses nothin
 
 **Your reviews** (owner, 2026-12-07): every review lives in the browser (localStorage) under its own key, listed on
 the open screen with its title, note count and date, to reopen or delete. Opening another game or a share link adds
-an entry instead of overwriting; the review open last comes back on the next visit. Entries with no notes and no
+an entry instead of overwriting. A visit to the bare address starts at the open screen, the list there to pick
+from (owner, 2026-12-09), with the review open last marked; only a URL holding a step (a reload, a link to a
+place) reopens that review directly. Entries with no notes and no
 draft (games only looked at) are dropped when something else is opened, so the list holds real work. Reopening the
 identical review reuses its entry. The old single autosave slot moves into the list. Storage is per browser: to keep
 a review safe or move it, Download it.

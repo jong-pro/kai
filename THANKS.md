@@ -2,7 +2,7 @@
 
 Projects and people whose work Kai builds on.
 
-- **anyRiichi** (joshk0/anyriichi) — Tenhou log access research, Mahjong Soul capture research and the debug
+- **anyRiichi**, now 譜 Logs (jong-pro/log) — Tenhou log access research, Mahjong Soul capture research and the debug
   extension used to capture the owner's reviewed replays.
 - **mjai-reviewer** (Equim-chan, Apache-2.0) — studied for how AI log review works; informs Kai's design
   (`docs/research/review-engines.md`). No code used.

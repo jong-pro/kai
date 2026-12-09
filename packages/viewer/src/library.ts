@@ -5,7 +5,7 @@
  *   kai:library        LibraryEntry[] (newest first)
  *   kai:review:<id>    the saved review
  *   kai:draft:<id>     unsaved edits to it
- *   kai:current        the id open last, reopened on the next visit
+ *   kai:current        the id open last: marked in the list, and reopened by a URL that holds a step (a reload)
  */
 import { serialize, type Review } from "./review.ts";
 

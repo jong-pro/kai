@@ -134,3 +134,18 @@ describe("Tenhou fetching", () => {
     await expect(openInput(fixtureId, offline)).rejects.toThrow(/Couldn't reach Tenhou/);
   });
 });
+
+describe("short link hashes (D-024)", () => {
+  it("reads the code from #l= and keeps the step", () => {
+    expect(parseHash("#s=E2-0.37b&l=Ab3dEf9")).toMatchObject({ step: "E2-0.37b", short: "Ab3dEf9", review: undefined });
+  });
+  it("writes the code in place of the long review", () => {
+    expect(makeHash("E1-0", "PAYLOAD", "Ab3dEf9")).toBe("#s=E1-0&l=Ab3dEf9");
+    expect(makeHash("E1-0", "PAYLOAD")).toBe("#s=E1-0&r=PAYLOAD");
+  });
+  it("stores exactly what a long link carries after '#'", () => {
+    const stored = makeHash("E2-0.37b", "abc_DEF-123").slice(1);
+    expect(stored).toMatch(/^(s=[A-Za-z0-9.-]{1,40}&)?r=[A-Za-z0-9_-]+$/); // the server's check (short_link_create)
+    expect(parseHash("#" + stored)).toMatchObject({ step: "E2-0.37b", review: "abc_DEF-123" });
+  });
+});

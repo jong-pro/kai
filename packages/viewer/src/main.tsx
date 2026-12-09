@@ -6,6 +6,8 @@ import { ActionMenu, StepBadge } from "./Actions.tsx";
 import { describeStep, roundLabel, seatName } from "./describe.ts";
 import { Editor } from "./Editor.tsx";
 import { PrefsMenu } from "./Prefs.tsx";
+import { AppSwitcher } from "./AppSwitcher.tsx";
+import { createShort, fetchShort } from "./short.ts";
 import { Library, StorageFull, type LibraryEntry } from "./library.ts";
 import {
   OpenError,
@@ -74,6 +76,8 @@ function App() {
   }, []);
   /** The share payload this page was opened from, kept in the URL until the review is edited. */
   const sharedPayload = useRef<string | undefined>(undefined);
+  /** The short-link code the open review came from (D-024): kept in the URL instead of the long payload. */
+  const sharedShort = useRef<string | undefined>(undefined);
   /** The library entry of the open review. */
   const currentId = useRef<string | null>(null);
   const [entries, setEntries] = useState<LibraryEntry[]>(() => library.list());
@@ -121,6 +125,7 @@ function App() {
     try {
       const r = openText(text);
       sharedPayload.current = undefined;
+      sharedShort.current = undefined;
       currentId.current = id;
       library.setCurrent(id);
       load(r, stepId);
@@ -143,12 +148,27 @@ function App() {
     }
   };
 
-  // Start: a share link, else the review open last, else the open screen.
+  // Start: a share link opens its review. A bare visit shows the open screen, your reviews listed there to pick from
+  // (owner, 2026-12-09), rather than dropping you back into the last one; a URL holding a step (a reload, or a link to
+  // a place) still reopens the review open last at that step.
   useEffect(() => {
     installTileCss();
-    const { step: s, review: payload, open } = parseHash(location.hash);
+    const { step: s, review: payload, open, short } = parseHash(location.hash);
     if (open) {
       openFromText(open);
+      return;
+    }
+    if (short) {
+      fetchShort(short)
+        .then(async (hash) => {
+          const stored = parseHash("#" + hash);
+          if (!stored.review) throw new Error("empty");
+          const r = await decodeShare(stored.review);
+          sharedPayload.current = stored.review;
+          sharedShort.current = short;
+          loadNew(r, s ?? stored.step);
+        })
+        .catch((e) => setError((e as Error).message === "not_found" ? m.shortNotFound : m.shareUnreadable((e as Error).message)));
       return;
     }
     if (payload) {
@@ -161,13 +181,13 @@ function App() {
       return;
     }
     const id = library.current();
-    if (id) openSaved(id, s);
+    if (id && s) openSaved(id, s);
   }, []);
 
   // Keep the URL on the current step.
   useEffect(() => {
     if (!step) return;
-    history.replaceState(null, "", makeHash(step.id, sharedPayload.current) || location.pathname);
+    history.replaceState(null, "", makeHash(step.id, sharedPayload.current, sharedShort.current) || location.pathname);
   }, [step?.id]);
 
   /** Change the draft (edit mode only). */
@@ -189,6 +209,7 @@ function App() {
     if (id) keep(() => library.save(id, r));
     else keep(() => (currentId.current = library.add(r)));
     sharedPayload.current = undefined;
+    sharedShort.current = undefined;
     flash(m.saved);
   };
   const cancel = () => {
@@ -209,6 +230,7 @@ function App() {
     try {
       const { review: r, round, note } = await openInput(text);
       sharedPayload.current = undefined;
+      sharedShort.current = undefined;
       loadNew(r, undefined, round);
       if (note) flash(note);
     } catch (e) {
@@ -362,7 +384,8 @@ function App() {
         error={error}
         onCancel={review ? () => setOpening(false) : undefined}
         entries={entries}
-        currentId={review ? currentId.current : null}
+        currentId={review ? currentId.current : library.current()}
+        reviewOpen={!!review}
         onOpenSaved={openSaved}
         onDelete={deleteSaved}
         prefs={prefs}
@@ -399,6 +422,20 @@ function App() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+  const shortLink = async () => {
+    if (!confirm(m.shortConfirm)) return;
+    try {
+      const url = await createShort(makeHash(step.id, await encodeShare(review)).slice(1));
+      try {
+        await navigator.clipboard.writeText(url);
+        flash(m.shortCopied(url));
+      } catch {
+        prompt(m.copyLink, url);
+      }
+    } catch (e) {
+      flash(m.shortFailed((e as Error).message === "rate_limited" ? m.shortBusy : (e as Error).message));
+    }
+  };
   const share = async () => {
     const payload = await encodeShare(review);
     const link = `${location.origin}${location.pathname}${makeHash(step.id, payload)}`;
@@ -413,6 +450,7 @@ function App() {
   return (
     <div class="app">
       <header>
+        <AppSwitcher />
         <h1>
           <Logo />
         </h1>
@@ -469,6 +507,7 @@ function App() {
             <button onClick={() => setOpening(true)}>{m.open}</button>
             <button onClick={download} title={m.downloadTip}>{m.download}</button>
             <button onClick={share} title={m.shareTip}>{m.share}</button>
+            <button onClick={shortLink} title={m.shortTip}>{m.shortLink}</button>
             <button onClick={startEdit}>{m.edit}</button>
           </>
         )}
@@ -762,11 +801,13 @@ function OpenScreen({
   busy,
   entries,
   currentId,
+  reviewOpen,
   onOpenSaved,
   onDelete,
   prefs,
   onPrefs,
 }: {
+  reviewOpen: boolean;
   prefs: Prefs;
   onPrefs: (p: Prefs) => void;
   onText: (t: string) => void;
@@ -781,13 +822,17 @@ function OpenScreen({
   const [text, setText] = useState("");
   const file = useRef<HTMLInputElement>(null);
   return (
-    <div class="open">
-      <div class="openprefs">
-        <PrefsMenu prefs={prefs} onChange={onPrefs} />
-      </div>
+    <>
+    <header class="openbar">
+      <AppSwitcher />
       <h1>
-        <Logo /> {m.title}
+        <Logo />
       </h1>
+      <span class="spacer" />
+      <PrefsMenu prefs={prefs} onChange={onPrefs} />
+    </header>
+    <div class="open">
+      <h1>{m.title}</h1>
       <p>
         {m.openIntro1}
         <b>{m.tenhouLink}</b> (<code>tenhou.net/0/?log=…</code>){m.openIntro2}
@@ -835,17 +880,20 @@ function OpenScreen({
         {onCancel ? <button onClick={onCancel}>{m.cancel}</button> : null}
       </div>
       {error ? <p class="error">{error}</p> : null}
-      <YourReviews entries={entries} currentId={currentId} onOpen={onOpenSaved} onDelete={onDelete} />
+      <YourReviews entries={entries} currentId={currentId} reviewOpen={reviewOpen} onOpen={onOpenSaved} onDelete={onDelete} />
     </div>
+    </>
   );
 }
 
 function YourReviews({
   entries,
   currentId,
+  reviewOpen,
   onOpen,
   onDelete,
 }: {
+  reviewOpen: boolean;
   entries: LibraryEntry[];
   currentId: string | null;
   onOpen: (id: string) => void;
@@ -864,7 +912,7 @@ function YourReviews({
               <span class="dim">
                 {" "}
                 · {m.notesCount(e.notes)} · {new Date(e.updated).toLocaleDateString(document.documentElement.lang)}
-                {e.id === currentId ? ` · ${m.openNow}` : ""}
+                {e.id === currentId ? ` · ${reviewOpen ? m.openNow : m.lastOpen}` : ""}
               </span>
             </button>
             <button class="lib-del" title={m.deleteTip} onClick={() => onDelete(e.id)}>

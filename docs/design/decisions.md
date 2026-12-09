@@ -112,3 +112,18 @@ Source: owner.
 Refines D-021: the reviewed player's draws aren't choices and take no notes; their discards, calls, kans, kita and
 wins do, and so do other players' discards they could have called or ronned. A discard's widgets show the position
 just before it. Source: owner (a riichi note landed on the draw instead of the 9p discard).
+
+## D-023 jong.pro: Kai moves to kai.jong.pro and shares one look with Logs (2026-12-09)
+The owner bought jong.pro to unify Kai and anyRiichi (now 譜 Logs at log.jong.pro). Kai is served at
+**kai.jong.pro** (GitHub Pages custom domain; triplehelix.org/kai redirects). Both apps share Logs' palette (light
+neutral ground, Inter, teal accent); only the top strip and the square kanji tell them apart: Kai keeps its felt-green
+strip and vermilion 解, Logs has a navy strip and teal 譜. A ▾ left of the logo opens an app switcher listing every
+jong.pro app (kanji, name, one line; `src/apps.ts`, mirrored in anyRiichi's `lib/jong-apps.ts`). The table's felt and
+tile art are unchanged. Opt-in short links at l.jong.pro are planned separately (they store the review on a
+server, so Share keeps the long link by default). Source: owner, 2026-12-09.
+
+## D-024 Opt-in short links (2026-12-09)
+Share keeps the long link (the whole review in the URL's `#`, nothing uploaded). A separate **Short link** item asks
+first, then stores the review hash (`s=<step>&r=<review>`) at log.jong.pro and copies `https://l.jong.pro/<code>`,
+which opens `kai.jong.pro/#l=<code>`; Kai fetches the hash back and keeps `l=<code>` in the address bar. Server side,
+limits and privacy: anyRiichi D-074 and its privacy policy section 6. Source: owner, 2026-12-09.
