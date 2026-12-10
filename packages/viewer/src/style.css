@@ -30,13 +30,24 @@ header .sub { opacity: .8; font-size: 13px; }
 header .hdr { font: 13px system-ui, sans-serif; display: flex; gap: 5px; align-items: center; }
 header button { background: #ffffff18; color: var(--strip-ink); border-color: #ffffff40; }
 header button:hover:not(:disabled) { background: #ffffff30; }
+header .homelink { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+header .homelink:hover:not(:disabled) { background: none; opacity: .85; }
+header button.sharebtn { display: inline-flex; align-items: center; gap: 6px; order: 1; }
+header .prefs { order: 2; }
+header button.review { background: var(--mark); border-color: var(--mark); color: #fff; font-weight: 600; }
+header button.review:hover:not(:disabled) { background: #9a3125; }
 header button.on, header button.save { background: #f3d28b; color: #3a2a05; border-color: #f3d28b; font-weight: 600; }
 header .editing { background: #f3d28b33; border-radius: 4px; padding: 2px 8px; }
 header input.title-in, header input.rev-in { padding: 4px 6px; border-radius: 5px; border: 1px solid #ffffff60; background: #ffffff20; color: #fff; }
 header input.title-in { width: 260px; }
 .toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 6px; font: 13px system-ui, sans-serif; z-index: 10; }
 
-main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; flex-wrap: wrap; }
+/*
+ * Viewing and reviewing (reviewer.md): the page is the window's height. The board column takes the room the notes
+ * drawer leaves, and main.tsx scales the board (--s) to fill it; the step controls sit under the board at its width.
+ */
+.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; align-items: stretch; }
 
 /* ---- tiles ---- */
 .t { display: inline-block; flex: none; width: var(--W); height: var(--H); background: var(--f) center/100% 100% no-repeat, var(--front) center/100% 100% no-repeat; filter: drop-shadow(0 1px 0 #00000055); vertical-align: middle; }
@@ -53,7 +64,8 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .inl .t { vertical-align: -8px; }
 
 /* ---- board (layout after killerducky/killer_mortal_gui, MIT) ---- */
-.boardcol { flex: none; }
+.boardcol { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+.board { zoom: var(--s, 1); }
 .board { position: relative; width: var(--B); height: var(--B); flex: none; background: radial-gradient(circle at 50% 50%, #3f9098, #2e7480 70%); /* the REXX3 mat's pastel green */ border-radius: 14px; overflow: hidden; user-select: none; }
 .centre { position: absolute; left: calc(50% - 110px); top: calc(50% - 110px); width: 220px; height: 220px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #0f2a24; border-radius: 10px; color: #eee; font: 12px system-ui, sans-serif; text-align: center; padding-bottom: 6px; }
 .centre .rd { font: 600 24px system-ui, sans-serif; }
@@ -117,7 +129,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .down { color: var(--large); }
 
 /* ---- timeline ---- */
-.timeline { position: relative; width: var(--B); height: 46px; margin-top: 8px; background: var(--line); border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+.timeline { position: relative; width: calc(var(--B) * var(--s, 1)); max-width: 100%; flex: none; height: 46px; margin-top: 8px; background: var(--line); border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
 .tl-round { position: absolute; top: 0; bottom: 0; border-left: 1px solid #b8aa8e; }
 .tl-label { white-space: nowrap; position: absolute; top: 1px; left: 2px; font: 9px system-ui, sans-serif; color: var(--dim); }
 .tl-mark { position: absolute; bottom: 3px; width: 6px; height: 12px; margin-left: -3px; border-radius: 2px; }
@@ -137,15 +149,23 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .tl-mark { background: var(--k); }
 
 /* ---- side column ---- */
-.col { flex: 1; min-width: 380px; max-width: 680px; }
-.controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 6px; }
+.drawer { flex: none; width: 420px; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 18px #0000000d; }
+.drawerhead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font: 13px system-ui, sans-serif; }
+.drawerhead b { font-size: 15px; }
+.drawerhead .spacer { flex: 1; }
+.drawerhead .hide { padding: 2px 10px; font-size: 16px; }
+.drawer .count, .drawertab .count { font-size: 12px; color: var(--dim); background: var(--sunken); border-radius: 10px; padding: 1px 8px; }
+.hdrpov { display: flex; gap: 5px; align-items: center; }
+.drawertab { flex: none; align-self: flex-start; writing-mode: vertical-rl; padding: 12px 6px; border-radius: 8px; font: 600 13px system-ui, sans-serif; display: flex; gap: 6px; align-items: center; }
+.drawertab .count { writing-mode: horizontal-tb; }
+.controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 8px; flex: none; width: calc(var(--B) * var(--s, 1)); max-width: 100%; }
 /* Held to repeat (main.tsx HoldButton): no text selection, callout menu or double-tap zoom on a long press. */
 .controls button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .controls .navlabel { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
 .controls .navlabel .arr { font-size: 10px; }
 .controls2 { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font: 13px system-ui, sans-serif; }
 .controls2 label { display: flex; gap: 4px; align-items: center; }
-.where { font: 13px system-ui, sans-serif; color: var(--dim); margin: 8px 0 10px; }
+.where { font: 13px system-ui, sans-serif; color: var(--dim); margin: 8px 0 0; flex: none; width: calc(var(--B) * var(--s, 1)); max-width: 100%; }
 .where .stepid { font-family: ui-monospace, monospace; color: var(--ink); padding: 1px 6px; }
 .actmenu { position: relative; display: inline-block; }
 .actlist { position: absolute; z-index: 5; top: 28px; left: 0; width: 470px; max-height: 480px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px #0003; padding: 4px; }
@@ -227,12 +247,6 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .keys { font: 11px system-ui, sans-serif; color: var(--dim); margin-top: 10px; }
 
 /* ---- open screen ---- */
-.open { max-width: 760px; margin: 40px auto; padding: 0 20px; }
-.open h1 { font-weight: 600; }
-.open .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; background: var(--card); font: 15px system-ui, sans-serif; }
-.open .drop:hover { border-color: var(--felt); }
-.open textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 12px ui-monospace, monospace; }
-.openbtns { display: flex; gap: 8px; margin-top: 8px; }
 .library { margin-top: 32px; }
 .library h2 { font-size: 1.1rem; margin: 0 0 4px; }
 .library ul { list-style: none; padding: 0; margin: 8px 0 0; }
@@ -384,7 +398,7 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   /* The result card reads at full size over the zoomed board. */
   .board .result { zoom: calc(1 / var(--s, 1)); min-width: 0; width: calc(100vw - 40px); max-width: none; max-height: calc((100vw - 12px) * .94); padding: 10px 12px 8px; }
   .timeline { width: 100%; touch-action: none; }
-  .col { min-width: 0; max-width: none; display: flex; flex-direction: column; margin-top: 8px; }
+  .drawer { display: flex; flex-direction: column; }
   .controls { gap: 4px; }
   .controls button { padding: 9px 2px; font-size: 12px; }
   .where { order: 1; margin: 6px 0 8px; }
@@ -400,9 +414,8 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
   .tl-ev::after { left: 5px; top: 5px; width: 10px; height: 10px; }
 }
 
-/* ---- jong.pro app switcher (the ▾ left of the logo) and the open screen's strip ---- */
+/* ---- jong.pro app switcher (the ▾ left of the logo) and the home screen's strip ---- */
 .openbar { margin: 0; }
-.open > h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 8px; }
 .appsw { position: relative; display: flex; align-items: center; margin-right: -6px; }
 header button.appsw-btn { display: grid; place-items: center; width: 22px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--strip-ink); opacity: .8; }
 header button.appsw-btn:hover:not(:disabled), header button.appsw-btn.on { background: #ffffff26; opacity: 1; }
@@ -416,3 +429,72 @@ a.appsw-item:hover, a.appsw-item:focus-visible { background: var(--sunken); }
 .appsw-here { font-weight: 500; font-size: 12px; color: var(--dim); }
 .appsw-line { font-size: 13px; color: var(--dim); }
 .appsw-foot { margin-top: 2px; padding: 6px 12px 4px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+
+/* ---- home (replaces the open screen) ---- */
+.home { max-width: 1120px; margin: 0 auto; padding: 44px 24px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; }
+.homemain { display: flex; flex-direction: column; gap: 18px; }
+.homehead { display: flex; align-items: center; gap: 14px; }
+.homehead h1 { margin: 0; font-size: 42px; letter-spacing: -0.02em; }
+.logo-kanji.big { width: 60px; height: 60px; font-size: 36px; border-radius: 12px; }
+.home .tagline { margin: 0; font-size: 21px; line-height: 1.4; }
+.home .homedesc { margin: 0; font-size: 16px; line-height: 1.55; color: var(--dim); }
+.home .back { align-self: flex-start; }
+.importbox { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 2px dashed var(--line); border-radius: 12px; background: var(--card); }
+.importrow { display: flex; gap: 8px; align-items: stretch; }
+.importrow textarea { flex: 1; min-width: 0; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: 14px system-ui, sans-serif; }
+.importfoot { display: flex; gap: 10px; align-items: center; font: 13px system-ui, sans-serif; }
+.importfoot button { white-space: nowrap; flex: none; }
+.homesteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; font: 13px/1.45 system-ui, sans-serif; }
+.homesteps > div { display: flex; flex-direction: column; gap: 3px; }
+.homesteps b { font-size: 14px; }
+.homeside { display: flex; flex-direction: column; gap: 18px; }
+.samples { display: flex; flex-direction: column; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.samples .sample { text-align: left; }
+.homefoot { font: 12px/1.5 system-ui, sans-serif; margin: 0; }
+
+/* ---- share popup and game details ---- */
+.sharepop { position: fixed; top: 56px; right: 16px; z-index: 40; width: min(440px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card); border-radius: 12px; box-shadow: 0 12px 32px #00000038; padding: 18px; display: flex; flex-direction: column; gap: 10px; font: 13px/1.45 system-ui, sans-serif; }
+.sharehead { display: flex; align-items: center; }
+.sharehead b { flex: 1; font-size: 17px; }
+.sharehead .x { border: 0; background: none; font-size: 16px; color: var(--dim); }
+.sharelabel { font-weight: 600; }
+.sharepop input#sharelink { height: 38px; border: 0; border-bottom: 2px solid var(--strip); background: var(--paper); padding: 0 6px; font: 14px system-ui, sans-serif; }
+.sharerow { display: flex; align-items: center; gap: 10px; }
+.sharerow label { flex: 1; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.sharenote { border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; }
+button.primary { background: var(--strip); border-color: var(--strip); color: var(--strip-ink); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #26493f; }
+.modalback { position: fixed; inset: 0; z-index: 40; background: #15171c66; display: grid; place-items: start center; padding-top: 70px; }
+.modal { width: min(680px, calc(100vw - 24px)); box-sizing: border-box; background: var(--card); border-radius: 12px; box-shadow: 0 16px 40px #00000040; padding: 20px; display: flex; flex-direction: column; gap: 12px; font: 13px system-ui, sans-serif; max-height: calc(100vh - 100px); overflow-y: auto; }
+.detailgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.detailgrid label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.detailgrid input { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: 14px system-ui, sans-serif; }
+.modal .players-panel { padding: 0; border: 0; }
+.modal .players-panel table { width: 100%; border-collapse: collapse; }
+.modal .players-panel td:first-child { white-space: nowrap; width: 1%; }
+.modal .players-panel input { width: 100%; box-sizing: border-box; }
+.modal .players-panel input.url { width: 100%; }
+.modal .players-panel td:nth-child(2) { width: 36%; }
+.modalbtns { display: flex; justify-content: flex-end; gap: 10px; }
+
+@media (max-width: 800px) {
+  .app { height: auto; min-height: 100vh; }
+  main { display: block; }
+  .boardcol { display: block; overflow: visible; }
+  .controls, .where { width: auto; }
+  .drawer { width: auto; margin-top: 12px; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0000001a; }
+  .drawertab { writing-mode: horizontal-tb; width: 100%; margin-top: 12px; justify-content: center; }
+  header .burger { order: 3; }
+  header button.sharebtn { padding: 6px 10px; }
+  header .sharelbl { display: none; }
+  .sharepop { top: 50px; right: 12px; }
+  .home { grid-template-columns: minmax(0, 1fr); padding: 20px 16px; gap: 18px; }
+  .homehead h1 { font-size: 32px; }
+  .logo-kanji.big { width: 44px; height: 44px; font-size: 26px; }
+  .home .tagline { font-size: 18px; }
+  .homesteps { display: none; }
+  .openbar .spacer { display: block; flex: 1; }
+  .importrow { flex-direction: column; }
+  .importfoot { flex-wrap: wrap; }
+  .detailgrid { grid-template-columns: minmax(0, 1fr); }
+}

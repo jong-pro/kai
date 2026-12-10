@@ -77,23 +77,50 @@ Accepted (owner, 2026-12-08). Each player has a badge hugging the left end of th
 their tiles, as in M-League's viewer: no box, the wind and name on one line, with the picture (76px, as large as
 Ron2's) above them when one is set. Pictures stay upright for the viewer at every seat, as M-League's do. The opposite player's wind and name
 are turned right side up as well; the side players' read sideways. The centre box keeps each player's wind and score only, larger; hovering it shows score differences.
-- **Editor → Players:** per seat, a display name (blank keeps the log's) and a picture URL. Saved in the review
+- **Edit → Game details → Players:** per seat, a display name (blank keeps the log's) and a picture URL. Saved in the review
   (`players`) and so in share links; the log is untouched. Names up to 40 characters; pictures `https://` only, up
   to 500 characters, loaded with no referrer, falling back to the initial if they don't load.
 - **Privacy:** pictures load from their own sites whenever anyone opens the review or its link, so those sites see
   the visit. Kai sends them nothing else.
-- **Short links** (D-024, opt-in, asks first): the same hash stored at log.jong.pro under a code, shared as
-  `l.jong.pro/<code>` → `kai.jong.pro/#l=<code>`. The only time a review leaves the browser.
+- **Short links** (D-024, opt-in: the Share popup's "Shorten URL"): the same hash stored at log.jong.pro under a
+  code, shared as `l.jong.pro/<code>` → `kai.jong.pro/#l=<code>`. The only time a review leaves the browser.
 - **Share links** carry the whole review (deflated, base64url, in the URL's `#`, never sent to a server): a whole
   game is about 3,500–4,500 characters, four names and pictures add about 260, notes add more. Browsers take far
   longer URLs (Chrome 2 MB); the practical limit is where links get pasted: chat apps often cap a message at
-  about 2,000 characters, which a whole-game link already exceeds; send the review file there instead.
+  about 2,000 characters (Discord), which a whole-game link already exceeds; the Share popup says so, and a short
+  link fits anywhere. Measured 2026-12-10: a hanchan with 10–18 detailed notes is 8,300–9,000 characters, each note
+  about 250–450. gzip would not help (the same deflate plus a header); Brotli was about 15% shorter but browsers'
+  built-in compression doesn't offer it everywhere yet.
+
+## Viewing and reviewing
+Status: Accepted and built (2026-12-10, D-026); mockups on the owner's private claude.ai canvas "Kai viewing vs
+reviewing layout".
+- **Viewing a log** (no notes, not editing): no notes UI at all. The board scales to fill the window below the
+  header, above the timeline, step buttons and step line, which stay at its width (as Tenhou's viewer fills the
+  window). Phones keep the width-scaled board.
+- **Reviewing** (the review has notes, or Review was pressed): the notes UI moves into a drawer, 420px on the right
+  on desktops and a sheet under the step buttons on phones: note count and reviewed seat (a picker while editing),
+  note filter, the notes or editor for this step, the note index and the key line. It hides to an edge tab ("‹ Notes
+  N") and the board grows back; it opens again with each review.
+- **Header:** the logo goes home. **Review** (accented) starts editing notes; while editing the header shows
+  Editing, Edit, Cancel and Save. **Edit** opens Game details: title, reviewer, each player's name and picture (URLs
+  only, no uploads: pictures can be hosted on imgur and the like; owner, 2026-12-10). Later, the place for felt
+  colours, tile backs and a tile face set with Arabic numerals. **Share** is one button with a share icon (outside
+  the ☰ menu on phones), opening a popup after Google Forms' send-link tab: the long link and its length (flagged
+  when too long for a Discord message), **Shorten URL** for an l.jong.pro link, **Copy**, and a line on what
+  shortening stores. Download and Open… are gone from the header.
+- **Home** (replaces the open screen): "The ultimate mahjong log viewer, with support for human reviews and
+  annotations. Import a log, mark it up with progress saved on your local device, and share it back out." An import
+  box (paste a link, game id or log; choose or drop a file), a three-step strip (Import · Mark it up · Share), Your
+  reviews, samples, and a jong.pro footer; "Back to <review>" when one is open. Phones drop the strip. A shared link
+  still opens its game directly.
 
 ## Phones (portrait)
 Status: Accepted and built (2026-12-09); mockups on the owner's private claude.ai canvas "Kai phone layout mockups". One page, not a separate app: the same components in the same order, rearranged by a
 CSS breakpoint (narrower than ~800px), so the desktop and phone views can't drift apart.
-- **Order, top to bottom:** a slim header (logo, title, and one ☰ menu holding Open, Download, Share, Edit, All hands
-  and Preferences); the board; the timeline as a scrubber; the six step buttons; the notes for this step; the rest
+- **Order, top to bottom:** a slim header (logo, title, the Share icon, and one ☰ menu holding Review, Edit, All
+  hands and Preferences; owner 2026-12-10); the board; the timeline as a scrubber; the six step buttons; the notes
+  sheet (when shown: the notes for this step first); the rest
   (note filter, note index) below. The keyboard-shortcut line is hidden.
 - **Board:** the whole 760px table scaled down to the screen width (about 0.5× on a phone), nothing re-laid out.
   Tiles come out about 15px wide, small but readable, like Tenhou's phone viewer.
@@ -188,23 +215,23 @@ it, clicking jumps there, and dots too close together stack into extra rows so e
 notes at the current step only; later steps stay hidden until you reach them. An index lists every annotation for
 jumping.
 
-**Editing:** Edit opens a draft of the review. At any of the reviewed player's moves, "Add note" opens the editor
+**Editing:** Review opens a draft of the review (and the notes drawer). At any of the reviewed player's moves, "Add note" opens the editor
 in the side panel (size, text, preferred, insert widget). Notes can be edited, moved to another step or deleted.
 **Save** makes the draft the review and leaves edit mode, locking what was entered; **Cancel** throws the draft away
-(owner, 2026-12-07). Open, Download and Share link work on the saved review, so they're hidden while editing. The
+(owner, 2026-12-07). Share works on the saved review, so it's hidden while editing. The
 draft autosaves in the browser (localStorage), so a reload mid-edit loses nothing.
 
 **Your reviews** (owner, 2026-12-07): every review lives in the browser (localStorage) under its own key, listed on
-the open screen with its title, note count and date, to reopen or delete. Opening another game or a share link adds
-an entry instead of overwriting. A visit to the bare address starts at the open screen, the list there to pick
+the home screen with its title, note count and date, to reopen or delete. Opening another game or a share link adds
+an entry instead of overwriting. A visit to the bare address starts at the home screen, the list there to pick
 from (owner, 2026-12-09), with the review open last marked; only a URL holding a step (a reload, a link to a
 place) reopens that review directly. Entries with no notes and no
 draft (games only looked at) are dropped when something else is opened, so the list holds real work. Reopening the
 identical review reuses its entry. The old single autosave slot moves into the list. Storage is per browser: to keep
-a review safe or move it, Download it.
+a review safe or move it, share a link to it.
 
 ## Files and sharing
-- **Open:** drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
+- **Open** (the home screen's import box): drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
   bare game id, fetched from `https://tenhou.net/0/log/?<id>` (mjlog XML; Tenhou sends
   `Access-Control-Allow-Origin: *`) as the whole game, opening on seat `tw` and hand `ts`; tenhou.net/6 JSON (what Tenhou's viewer exports; also
   Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, or a Kai review. A tenhou.net/6 log may carry Kai's `kai` key (open riichi, below).
@@ -215,7 +242,8 @@ a review safe or move it, Download it.
     "annotations": [ { "id": "a1", "step": "E2-0.37b", "kind": "large", "text": "…",
                        "preferred": { "tile": "9p" }, "widgets": [ { "kind": "danger", "against": [1, 3] } ] } ] }
   ```
-- **Download** saves that file. **Share link** puts the same JSON, compressed with the browser's built-in
+- **Download** is hidden for now (owner, 2026-12-10): rich reviews fit in a link. Review files still open. **Share**
+  puts the same JSON, compressed with the browser's built-in
   `CompressionStream` (deflate) and base64url-encoded, in the URL hash (`…/#review=…`). A hanchan with notes comes to
   a few KB, well within URL limits. The hash never reaches the server, so nothing is stored anywhere.
 - **Links that open a log** (owner, 2026-12-08): Kai's URL hash takes a log the way Tenhou's viewer does,
@@ -245,8 +273,10 @@ should show it as open. No rule variants (no double open riichi, no yakuman for 
 - **The 2 han is in the result text.** A win lists the yaku `オープン立直(2飜)` in place of `立直(1飜)`; Tenhou's
   viewer shows that text as written and takes the points from the log's own score changes. The engine gets a yaku
   `open-riichi` (2 han, closed only) matched from that text, and counts it in hand value.
-- **In Kai:** the riichi event carries the open tiles. The table shows them face up and highlighted to every
-  seat, whatever the hidden-hands setting; the step reads "Open riichi". The danger widget is unchanged (owner,
+- **In Kai:** the riichi event carries the open tiles. The table shows exactly those tiles face up to every seat,
+  whatever the hidden-hands setting, to the right of the rest of the hand (from the holder's side); the rest stays
+  hidden. They are outlined only with "All hands" on, where every tile is face up (owner, 2026-12-09). The step
+  reads "Open riichi". The danger widget is unchanged (owner,
   2026-12-09). Sample: `data/logs/open-riichi-sample.tenhou6.json`.
 - `v` versions the `kai` key, which can carry other Kai-only additions later.
 

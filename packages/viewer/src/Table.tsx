@@ -83,6 +83,7 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor, players
           log={log}
           step={step}
           open={seat === pov || handsOpen || step.reveal.includes(seat)}
+          handsOpen={handsOpen}
           preferredTile={actor === seat ? preferredTile : undefined}
           diffFrom={diff ? pov : undefined}
           picture={safePicture(players?.[seat]?.picture)}
@@ -100,6 +101,7 @@ function Seat({
   log,
   step,
   open,
+  handsOpen,
   preferredTile,
   diffFrom,
   picture,
@@ -110,6 +112,8 @@ function Seat({
   log: GameLog;
   step: Step;
   open: boolean;
+  /** "All hands" is on: open-riichi tiles get their outline only then. */
+  handsOpen: boolean;
   preferredTile?: Tile;
   /** Show this seat's score relative to that seat's. */
   diffFrom?: number;
@@ -126,11 +130,20 @@ function Seat({
   const apart = drawn ?? drawnForRiichi ?? (tedashi !== undefined ? step.held : undefined);
   if (apart !== undefined) all.splice(all.lastIndexOf(apart), 1);
   if (tedashi !== undefined) all.push(tedashi);
-  const hand = all.sort(byKind);
+  const sorted = all.sort(byKind);
   // Exactly one place is left empty, even when the hand still holds another of the discarded tile.
-  const slotAt = tedashi !== undefined ? hand.indexOf(tedashi) : -1;
-  // Open riichi (D-025): which hand tiles were shown, face up to everyone whatever `open` says.
-  const shown = shownMask(hand, s.riichi[seat]?.open);
+  const slotIndex = tedashi !== undefined ? sorted.indexOf(tedashi) : -1;
+  // Open riichi (D-025): the shown tiles are face up to everyone whatever `open` says, and sit to the right of the
+  // rest of the hand (from the holder's side). The tile kept apart (this turn's draw) can be one of them: right
+  // after a riichi from the hand it is still there. The empty slot of the riichi discard is never a shown tile.
+  const held = sorted.map((t, i) => ({ t, slot: i === slotIndex, shown: false }));
+  const candidates = held.filter((x) => !x.slot);
+  const mask = shownMask(apart !== undefined ? [...candidates.map((x) => x.t), apart] : candidates.map((x) => x.t), s.riichi[seat]?.open);
+  candidates.forEach((x, i) => (x.shown = mask[i]!));
+  const apartShown = apart !== undefined && mask[candidates.length] === true;
+  const row = [...held.filter((x) => !x.shown), ...held.filter((x) => x.shown)];
+  // Outlined only with "All hands" on, where everything is face up and the shown tiles need telling apart.
+  const shownCls = handsOpen ? " shown" : "";
   // The tile this step acts on: the riichi declaration still in hand.
   const lift = step.kind === "riichi" && step.seat === seat ? step.tile : undefined;
   let lifted = false;
@@ -169,11 +182,11 @@ function Seat({
       <Pond pond={s.ponds[seat]!} lastDiscard={lastDiscard} />
       <div class="hand">
         <div class="concealed">
-          {hand.map((t, i) =>
-            open || shown[i] ? (
-              <T key={i} t={t} cls={cls(t) + (i === slotAt ? " slot" : "") + (shown[i] ? " shown" : "")} title={shown[i] ? m.shownTile(longName(t)) : undefined} />
+          {row.map(({ t, slot, shown }, i) =>
+            open || shown ? (
+              <T key={i} t={t} cls={cls(t) + (slot ? " slot" : "") + (shown ? shownCls : "")} title={shown ? m.shownTile(longName(t)) : undefined} />
             ) : (
-              <Back key={i} cls={"back" + (i === slotAt ? " slot" : "")} />
+              <Back key={i} cls={"back" + (slot ? " slot" : "")} />
             ),
           )}
           {/* The drawn tile's place is always kept (empty when there's none), so the hand doesn't shift as tiles
@@ -182,8 +195,12 @@ function Seat({
           {ronTile !== undefined ? (
             <T t={ronTile} cls={`${pos === 0 ? "mine" : ""} fresh`} />
           ) : apart !== undefined ? (
-            open ? (
-              <T t={apart} cls={cls(apart) + (step.kind === "draw" && step.seat === seat ? " fresh" : "")} />
+            open || apartShown ? (
+              <T
+                t={apart}
+                cls={cls(apart) + (step.kind === "draw" && step.seat === seat ? " fresh" : "") + (apartShown ? shownCls : "")}
+                title={apartShown ? m.shownTile(longName(apart)) : undefined}
+              />
             ) : (
               <Back cls="back" />
             )

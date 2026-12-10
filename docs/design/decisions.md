@@ -136,3 +136,11 @@ which must be in the hand after the declaration; a win lists `オープン立直
 outlined to every seat, calls the step "Open riichi", and scores the yaku at 2 han in place of riichi; the danger
 widget is unchanged. Spec: reviewer.md "Open riichi (log extension)". Source: owner,
 2026-12-09.
+
+## D-026 Viewing vs reviewing, one Share button, a home page (2026-12-10)
+A log with no notes shows no notes UI: the board fills the window like Tenhou's viewer. Notes, the filter, the index
+and the editor live in a drawer (desktop) or sheet (phone) that shows for a review with notes or once Review is
+pressed, and can be hidden. Review and Edit split: Review edits notes, Edit holds game details (title, reviewer,
+player names and picture URLs, later felt / tile backs / tile faces). Share and Short link become one Share popup
+(long link first, then "Shorten URL"), outside the phone menu. Download is hidden; the open screen becomes Kai's
+home page. Spec: reviewer.md "Viewing and reviewing". Source: owner, 2026-12-10.
