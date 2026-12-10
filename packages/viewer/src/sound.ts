@@ -10,7 +10,7 @@ const CLIPS = import.meta.glob("../../../assets/voice/*.m4a", { query: "?url", i
 const clipUrl = (name: string) => CLIPS[`../../../assets/voice/${name}.m4a`];
 
 export type Voice = "riichi" | "chii" | "pon" | "kan" | "kita" | "ron" | "tsumo";
-const VOICE: Record<string, Voice> = { Riichi: "riichi", Chi: "chii", Pon: "pon", Kan: "kan", Kita: "kita", Ron: "ron", Tsumo: "tsumo" };
+const VOICE: Record<string, Voice> = { Riichi: "riichi", OpenRiichi: "riichi", Chi: "chii", Pon: "pon", Kan: "kan", Kita: "kita", Ron: "ron", Tsumo: "tsumo" };
 
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;

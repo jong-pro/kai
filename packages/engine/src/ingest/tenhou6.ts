@@ -13,12 +13,43 @@ import { yakuFromJa } from "../yaku.ts";
 type Entry = number | string;
 type Kyoku = unknown[];
 
+/** One open riichi (D-025): `round` indexes `log`; `tiles` are the tiles shown, Tenhou codes. */
+export interface OpenRiichiEntry {
+  round: number;
+  seat: number;
+  tiles: number[];
+}
+
 export interface Tenhou6 {
   name?: string[];
   rule?: { disp?: string; aka?: number; aka51?: number; aka52?: number; aka53?: number };
   ref?: string;
   sc?: number[];
   log: Kyoku[];
+  /** Kai's additions, ignored by Tenhou's viewers (D-025). */
+  kai?: { v?: number; openRiichi?: OpenRiichiEntry[] };
+}
+
+const TILE_CODE = /^(1[1-9]|2[1-9]|3[1-9]|4[1-7]|5[1-3])$/;
+
+/** The `kai.openRiichi` entries, checked for shape and grouped by round index. */
+function openRiichiByRound(json: Tenhou6, players: number): Map<number, Map<number, Tile[]>> {
+  const out = new Map<number, Map<number, Tile[]>>();
+  const list = json.kai?.openRiichi;
+  if (list === undefined) return out;
+  if (!Array.isArray(list)) throw new Error("kai.openRiichi must be a list");
+  for (const e of list) {
+    const where = `kai.openRiichi round ${e?.round} seat ${e?.seat}`;
+    if (!Number.isInteger(e?.round) || e.round < 0 || e.round >= json.log.length) throw new Error(`${where}: no such round`);
+    if (!Number.isInteger(e.seat) || e.seat < 0 || e.seat >= players) throw new Error(`${where}: no such seat`);
+    if (!Array.isArray(e.tiles) || e.tiles.length === 0 || !e.tiles.every((t) => TILE_CODE.test(String(t))))
+      throw new Error(`${where}: tiles must be Tenhou tile codes`);
+    const seats = out.get(e.round) ?? new Map<number, Tile[]>();
+    if (seats.has(e.seat)) throw new Error(`${where}: listed twice`);
+    seats.set(e.seat, [...e.tiles]);
+    out.set(e.round, seats);
+  }
+  return out;
 }
 
 const pairs = (s: string): number[] => (s.match(/\d\d/g) ?? []).map(Number);
@@ -63,7 +94,14 @@ export function parseTenhou6(json: Tenhou6, platform: GameLog["source"]["platfor
   const players = ((first.length - 5) / 3) as 3 | 4;
   if (players !== 3 && players !== 4) throw new Error(`unexpected kyoku length ${first.length}`);
   const disp = json.rule?.disp ?? "";
-  const rounds = json.log.map((k) => convertKyoku(k, players));
+  const open = openRiichiByRound(json, players);
+  const rounds = json.log.map((k, i) => {
+    const r = convertKyoku(k, players, open.get(i), i);
+    for (const seat of open.get(i)?.keys() ?? [])
+      if (!r.events.some((e) => e.type === "discard" && e.riichi && e.seat === seat))
+        throw new Error(`kai.openRiichi round ${i} seat ${seat}: that seat doesn't declare riichi in that round`);
+    return r;
+  });
   return {
     source: { platform, id: json.ref ?? "" },
     players,
@@ -75,7 +113,7 @@ export function parseTenhou6(json: Tenhou6, platform: GameLog["source"]["platfor
   };
 }
 
-function convertKyoku(k: Kyoku, n: 3 | 4): Round {
+function convertKyoku(k: Kyoku, n: 3 | 4, open?: Map<number, Tile[]>, logIndex = 0): Round {
   const [info, scores, dora] = k as [number[], number[], number[]];
   const haipai = Array.from({ length: n }, (_, s) => [...(k[4 + 3 * s] as number[])]);
   const draws = Array.from({ length: n }, (_, s) => k[5 + 3 * s] as Entry[]);
@@ -143,7 +181,18 @@ function convertKyoku(k: Kyoku, n: 3 | 4): Round {
     const tsumogiri = raw === 60;
     const tile = tsumogiri ? drawn! : raw;
     removeTile(hands[p]!, tile);
-    ev.push({ type: "discard", seat: p, tile, tsumogiri, riichi });
+    const shown = riichi ? open?.get(p) : undefined;
+    if (shown) {
+      const probe = [...hands[p]!];
+      for (const t of shown) {
+        try {
+          removeTile(probe, t);
+        } catch {
+          throw new Error(`kai.openRiichi round ${logIndex} seat ${p}: tile ${t} is not in the hand after the riichi discard`);
+        }
+      }
+    }
+    ev.push(shown ? { type: "discard", seat: p, tile, tsumogiri, riichi, open: [...shown] } : { type: "discard", seat: p, tile, tsumogiri, riichi });
     while (pendingDora > 0) {
       revealDora();
       pendingDora--;

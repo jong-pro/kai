@@ -129,6 +129,8 @@ function Seat({
   const hand = all.sort(byKind);
   // Exactly one place is left empty, even when the hand still holds another of the discarded tile.
   const slotAt = tedashi !== undefined ? hand.indexOf(tedashi) : -1;
+  // Open riichi (D-025): which hand tiles were shown, face up to everyone whatever `open` says.
+  const shown = shownMask(hand, s.riichi[seat]?.open);
   // The tile this step acts on: the riichi declaration still in hand.
   const lift = step.kind === "riichi" && step.seat === seat ? step.tile : undefined;
   let lifted = false;
@@ -167,9 +169,13 @@ function Seat({
       <Pond pond={s.ponds[seat]!} lastDiscard={lastDiscard} />
       <div class="hand">
         <div class="concealed">
-          {open
-            ? hand.map((t, i) => <T key={i} t={t} cls={cls(t) + (i === slotAt ? " slot" : "")} />)
-            : hand.map((t, i) => <Back key={i} cls={"back" + (i === slotAt ? " slot" : "")} />)}
+          {hand.map((t, i) =>
+            open || shown[i] ? (
+              <T key={i} t={t} cls={cls(t) + (i === slotAt ? " slot" : "") + (shown[i] ? " shown" : "")} title={shown[i] ? m.shownTile(longName(t)) : undefined} />
+            ) : (
+              <Back key={i} cls={"back" + (i === slotAt ? " slot" : "")} />
+            ),
+          )}
           {/* The drawn tile's place is always kept (empty when there's none), so the hand doesn't shift as tiles
             are drawn and discarded; a ron's winning tile goes there too. */}
           <span class="gap" />
@@ -300,4 +306,21 @@ function Picture({ url }: { url?: string }) {
   const [failed, setFailed] = useState<string | undefined>();
   if (!url || failed === url) return null;
   return <img class="pic" src={url} alt="" referrerpolicy="no-referrer" loading="lazy" onError={() => setFailed(url)} />;
+}
+
+/** For each tile of `hand`, whether it is one of the open-riichi tiles still held: exact copies (red fives) first. */
+function shownMask(hand: Tile[], open: Tile[] | undefined): boolean[] {
+  const mask = hand.map(() => false);
+  if (!open) return mask;
+  const left = [...open];
+  for (const exact of [true, false])
+    hand.forEach((t, i) => {
+      if (mask[i]) return;
+      const j = left.findIndex((o) => (exact ? o === t : kind(o) === kind(t)));
+      if (j >= 0) {
+        mask[i] = true;
+        left.splice(j, 1);
+      }
+    });
+  return mask;
 }

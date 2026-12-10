@@ -23,6 +23,7 @@ export function baseContext(s: TableState, seat: number): Omit<WinContext, "conc
     players: s.players,
     riichi: Boolean(r),
     doubleRiichi: Boolean(firstDiscardRiichi),
+    openRiichi: Boolean(r?.open),
     ippatsu: Boolean(r?.ippatsu),
     doraIndicators: [...s.doraIndicators],
     kita: s.melds[seat]!.filter((m) => m.kind === "kita").length,

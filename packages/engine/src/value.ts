@@ -25,6 +25,8 @@ export interface WinContext {
   players?: 3 | 4;
   riichi?: boolean;
   doubleRiichi?: boolean;
+  /** Open riichi (D-025): 2 han in place of riichi (or double riichi). */
+  openRiichi?: boolean;
   ippatsu?: boolean;
   haitei?: boolean;
   houtei?: boolean;
@@ -165,7 +167,8 @@ export function handValue(ctx: WinContext): HandValue | null {
   const d = countDora(all, ctx);
   const doraHan = d.dora + d.aka + d.ura + (ctx.kita ?? 0);
   const situational: { id: string; han: number }[] = [];
-  if (ctx.doubleRiichi) situational.push({ id: "double-riichi", han: 2 });
+  if (ctx.openRiichi) situational.push({ id: "open-riichi", han: 2 });
+  else if (ctx.doubleRiichi) situational.push({ id: "double-riichi", han: 2 });
   else if (ctx.riichi) situational.push({ id: "riichi", han: 1 });
   if (ctx.ippatsu) situational.push({ id: "ippatsu", han: 1 });
   if (ctx.tsumo && closed) situational.push({ id: "menzen-tsumo", han: 1 });

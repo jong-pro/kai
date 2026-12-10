@@ -21,7 +21,7 @@ function tenpaiSeats(s: TableState): number[] {
 
 export type StepKind = "start" | "draw" | "discard" | "riichi" | "call" | "kan" | "kita" | "win" | "result" | "ryuukyoku";
 
-export type Callout = "Riichi" | "Chi" | "Pon" | "Kan" | "Kita" | "Ron" | "Tsumo" | "Draw";
+export type Callout = "Riichi" | "OpenRiichi" | "Chi" | "Pon" | "Kan" | "Kita" | "Ron" | "Tsumo" | "Draw";
 
 export interface Step {
   id: string;
@@ -75,7 +75,7 @@ export function buildSteps(log: GameLog): Step[] {
         continue;
       }
       if (e.type === "discard" && e.riichi) {
-        push({ id: id + "a", roundIndex: ri, eventIndex: i, kind: "riichi", seat: e.seat, turn: state.turns[e.seat], callout: "Riichi", tile: e.tile, state: structuredClone(state), event: e, reveal: [] });
+        push({ id: id + "a", roundIndex: ri, eventIndex: i, kind: "riichi", seat: e.seat, turn: state.turns[e.seat], callout: e.open ? "OpenRiichi" : "Riichi", tile: e.tile, state: structuredClone(state), event: e, reveal: [] });
       }
       const held = e.type === "discard" && state.drawn?.seat === e.seat ? state.drawn.tile : undefined;
       apply(state, e);

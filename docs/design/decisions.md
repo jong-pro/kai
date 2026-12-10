@@ -127,3 +127,12 @@ Share keeps the long link (the whole review in the URL's `#`, nothing uploaded).
 first, then stores the review hash (`s=<step>&r=<review>`) at log.jong.pro and copies `https://l.jong.pro/<code>`,
 which opens `kai.jong.pro/#l=<code>`; Kai fetches the hash back and keeps `l=<code>` in the address bar. Server side,
 limits and privacy: anyRiichi D-074 and its privacy policy section 6. Source: owner, 2026-12-09.
+
+## D-025 Open riichi as a log extension (2026-12-09)
+Hand-made tenhou.net/5–6 logs (paifuvision; Riichi City has the yaku) can mark a riichi as open (オープン立直,
+2 han, no rule variants). The declaring discard stays `"r<tile>"`, so Tenhou's viewers play a plain riichi; a
+top-level `kai: {v: 1, openRiichi: [{round, seat, tiles}]}` (ignored by tenhou.net/6, checked) lists the shown tiles,
+which must be in the hand after the declaration; a win lists `オープン立直(2飜)`. Kai shows the tiles face up and
+outlined to every seat, calls the step "Open riichi", scores the yaku at 2 han in place of riichi, and marks each
+tile in the danger widget as a known wait or not. Spec: reviewer.md "Open riichi (log extension)". Source: owner,
+2026-12-09.

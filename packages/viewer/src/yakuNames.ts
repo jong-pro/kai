@@ -2,7 +2,7 @@
  * @license
  * Yaku names in four sets, as Tenhou English UI offers them (https://gitlab.com/ApplySci/tenhou-english-ui, MIT,
  * © 2017 Mai, licence below; see THANKS.md): Japanese as Tenhou shows it, romaji, EMA-style English, and "thorough"
- * (WRC-style) English. Seat and round wind yaku are per wind ("seat-wind:1" is South). Kita is Kai's own entry.
+ * (WRC-style) English. Seat and round wind yaku are per wind ("seat-wind:1" is South). Kita and open riichi are Kai's own entries.
  * Generated from that project's translations.js; edit by hand from here on.
  *
  * The fifth set is Mahjong Soul's English client names, from amae-koromo (https://github.com/SAPikachu/amae-koromo,
@@ -68,6 +68,8 @@ export const YAKU_NAMES: Record<string, [string, string, string, string, string]
   "hatsu": ["役牌 發", "Yakuhai Hatsu", "Green dragons", "Value Honour (Green)", "Green Dragon (Hatsu)"],
   "chun": ["役牌 中", "Yakuhai Chun", "Red dragons", "Value Honour (Red)", "Red Dragon (Chun)"],
   "double-riichi": ["両立直", "Double riichi", "Double riichi", "Double Riichi", "Double riichi"],
+  // Kai's own entry (open riichi, D-025); not a Tenhou or Mahjong Soul yaku.
+  "open-riichi": ["オープン立直", "Open riichi", "Open riichi", "Open Riichi", "Open riichi"],
   "chiitoitsu": ["七対子", "Chiitoitsu", "7 pairs", "Seven Pairs", "Seven Pairs"],
   "chanta": ["混全帯幺九", "Chanta", "Outside hand", "Common Ends", "Half Outside Hand"],
   "ittsuu": ["一気通貫", "Ikkitsuukan", "Pure straight", "Full Straight", "Pure Straight"],

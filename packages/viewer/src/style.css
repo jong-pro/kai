@@ -45,6 +45,8 @@ main { display: flex; gap: 18px; padding: 14px 18px; align-items: flex-start; fl
 .t.latest { outline: 2px solid #ffd27a; outline-offset: -1px; border-radius: 4px; }
 .t.pref { outline: 3px solid var(--good); outline-offset: -1px; border-radius: 4px; }
 .t.lift { transform: translateY(-10px); }
+/* Open riichi (D-025): the shown tiles, face up to everyone. */
+.t.shown { outline: 3px solid var(--mark); outline-offset: -1px; border-radius: 4px; }
 .t.fresh { filter: drop-shadow(0 0 4px #ffd27a); }
 .inl .t, .panel .t, .index .t { --W: 22px; --H: 29px; }
 .inl { white-space: nowrap; }

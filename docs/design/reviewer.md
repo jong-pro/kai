@@ -207,7 +207,7 @@ a review safe or move it, Download it.
 - **Open:** drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
   bare game id, fetched from `https://tenhou.net/0/log/?<id>` (mjlog XML; Tenhou sends
   `Access-Control-Allow-Origin: *`) as the whole game, opening on seat `tw` and hand `ts`; tenhou.net/6 JSON (what Tenhou's viewer exports; also
-  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, or a Kai review.
+  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, or a Kai review. A tenhou.net/6 log may carry Kai's `kai` key (open riichi, below).
 - **Review file** (`*.kai.json`):
   ```json
   { "format": "kai-review", "version": 1, "title": "…", "reviewer": "…", "created": "2026-12-07",
@@ -225,6 +225,31 @@ a review safe or move it, Download it.
 - A tenhou.net/6 export that holds one hand but names its Tenhou game (`ref`) is swapped for the whole game, on the
   same seat and hand, when Tenhou can be reached; otherwise the one hand opens and the user is told why.
 - Logo: the kanji 解 ("explain, solve") in a red square, left of "Kai"; also the favicon.
+
+## Open riichi (log extension)
+Status: Accepted and built (2026-12-09, D-025). Owner asked for open riichi (オープン立直, 2 han) in hand-made tenhou.net/5–6 logs
+(paifuvision; Riichi City has the yaku too): Tenhou's viewers should still play the log as a plain riichi, Kai
+should show it as open. No rule variants (no double open riichi, no yakuman for dealing in).
+
+- **The riichi stays a plain riichi.** The declaring discard is `"r<tile>"` as today, so Tenhou's viewers show
+  the stick, the sideways tile and the deposit unchanged.
+- **The open part is a top-level key** that Tenhou's viewers ignore (checked on tenhou.net/6, 2026-12-09: same
+  playback, no page errors). Inside `log` every kyoku is positional, so nothing is added there.
+  ```json
+  "kai": { "v": 1, "openRiichi": [ { "round": 0, "seat": 1, "tiles": [33, 34, 35, 36, 37] } ] }
+  ```
+  `round` indexes `log` (0-based); `seat` is the declarer (one riichi per seat per round, so no discard index is
+  needed); `tiles` are the tiles shown, Tenhou codes (`33`–`37` = 34567s; red fives `51`–`53`): the whole hand or
+  only the tiles of the wait. They must all be in the 13-tile hand right after the riichi discard, and that seat
+  must riichi in that round; otherwise the log is rejected with an error naming the seat, round and tile.
+- **The 2 han is in the result text.** A win lists the yaku `オープン立直(2飜)` in place of `立直(1飜)`; Tenhou's
+  viewer shows that text as written and takes the points from the log's own score changes. The engine gets a yaku
+  `open-riichi` (2 han, closed only) matched from that text, and counts it in hand value.
+- **In Kai:** the riichi event carries the open tiles. The table shows them face up and highlighted to every
+  seat, whatever the hidden-hands setting; the step reads "Open riichi"; the danger widget treats that seat's wait
+  as known rather than estimated: a tile is a wait when it completes the shown tiles (sets and at most one pair; a
+  whole hand as a complete hand). Sample: `data/logs/open-riichi-sample.tenhou6.json`.
+- `v` versions the `kai` key, which can carry other Kai-only additions later.
 
 ## Build and hosting
 - **Stack:** Vite + TypeScript, a small UI library for the editor (Preact), and the engine package imported

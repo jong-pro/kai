@@ -21,7 +21,7 @@ export function describeStep(log: GameLog, step: Step): string {
     case "draw":
       return m.draws(who, t, Boolean(step.state.drawn?.rinshan));
     case "riichi":
-      return m.declaresRiichi(who);
+      return m.declaresRiichi(who, step.callout === "OpenRiichi");
     case "discard":
       return m.discards(who, t, e?.type === "discard" && Boolean(e.tsumogiri), e?.type === "discard" && Boolean(e.riichi));
     case "call":

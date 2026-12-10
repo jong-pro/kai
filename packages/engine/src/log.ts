@@ -34,7 +34,15 @@ export interface Round {
 
 export type Event =
   | { type: "draw"; seat: number; tile: Tile }
-  | { type: "discard"; seat: number; tile: Tile; tsumogiri: boolean; riichi: boolean }
+  | {
+      type: "discard";
+      seat: number;
+      tile: Tile;
+      tsumogiri: boolean;
+      riichi: boolean;
+      /** Open riichi (D-025): the tiles shown with the declaration, from the hand after this discard. */
+      open?: Tile[];
+    }
   | {
       type: "call";
       seat: number;

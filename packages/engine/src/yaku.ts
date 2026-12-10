@@ -23,6 +23,8 @@ export const YAKU: YakuDef[] = [
   { id: "hatsu", name: "Hatsu", tenhou: [19], ja: ["役牌 發"] },
   { id: "chun", name: "Chun", tenhou: [20], ja: ["役牌 中"] },
   { id: "double-riichi", name: "Double riichi", tenhou: [21], ja: ["両立直"] },
+  // Not a Tenhou yaku: Kai's open-riichi extension (D-025) writes this name in tenhou.net/6 results.
+  { id: "open-riichi", name: "Open riichi", tenhou: [], ja: ["オープン立直"] },
   { id: "chiitoitsu", name: "Chiitoitsu", tenhou: [22], ja: ["七対子"] },
   { id: "chanta", name: "Chanta", tenhou: [23], ja: ["混全帯幺九"] },
   { id: "ittsuu", name: "Ittsuu", tenhou: [24], ja: ["一気通貫"] },

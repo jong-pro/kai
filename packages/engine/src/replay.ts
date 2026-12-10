@@ -31,6 +31,8 @@ export interface RiichiInfo {
   ippatsu: boolean;
   /** False until the declaration discard passes without ron. */
   accepted: boolean;
+  /** Open riichi (D-025): the tiles shown, visible to everyone. */
+  open?: Tile[];
 }
 
 export interface TableState {
@@ -129,7 +131,7 @@ export function apply(s: TableState, e: Event): void {
       const own = s.riichi[e.seat];
       if (own && own.seq < s.seq) own.ippatsu = false;
       s.ponds[e.seat]!.push({ tile: e.tile, tsumogiri: e.tsumogiri, riichi: e.riichi, called: false, seq: s.seq });
-      if (e.riichi) s.riichi[e.seat] = { seq: s.seq, tile: e.tile, ippatsu: true, accepted: false };
+      if (e.riichi) s.riichi[e.seat] = { seq: s.seq, tile: e.tile, ippatsu: true, accepted: false, ...(e.open ? { open: [...e.open] } : {}) };
       break;
     }
     case "riichiAccepted": {
