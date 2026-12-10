@@ -5,7 +5,6 @@ export * from "./ingest/tenhou6.ts";
 export * from "./replay.ts";
 export * from "./shanten.ts";
 export * from "./danger.ts";
-export * from "./openriichi.ts";
 export * from "./yaku.ts";
 export * from "./value.ts";
 export * from "./context.ts";

@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSteps,
-  dangerTable,
   handValue,
-  kind,
-  openRiichiWaits,
   parseTenhou6,
-  parseTiles,
   walk,
   winContext,
   type Tenhou6,
@@ -14,7 +10,6 @@ import {
 import { readJson } from "./helpers.ts";
 
 const sample = (): Tenhou6 => readJson("logs/open-riichi-sample.tenhou6.json");
-const kinds = (ts: number[]) => ts.map(kind).sort((a, b) => a - b);
 
 describe("open riichi (D-025)", () => {
   it("reads the shown tiles onto the riichi discard and the replayed riichi", () => {
@@ -43,27 +38,6 @@ describe("open riichi (D-025)", () => {
       expect(v.yaku.some((y) => y.id === "riichi")).toBe(false);
       expect(v.points).toBe(e.points);
     }
-  });
-
-  it("works out waits from a shown shape or a whole hand", () => {
-    expect(kinds(openRiichiWaits(parseTiles("34567s")))).toEqual(kinds(parseTiles("258s")));
-    expect(kinds(openRiichiWaits(parseTiles("6p")))).toEqual(kinds(parseTiles("6p")));
-    expect(kinds(openRiichiWaits(parseTiles("55m77m")))).toEqual(kinds(parseTiles("5m7m")));
-    expect(kinds(openRiichiWaits(parseTiles("234567p99p34567s")))).toEqual(kinds(parseTiles("258s")));
-    expect(kinds(openRiichiWaits(parseTiles("1122m3344p5566s7z")))).toEqual(kinds(parseTiles("7z")));
-  });
-
-  it("marks danger against the open riichi as known waits", () => {
-    const log = parseTenhou6(sample());
-    for (const { state, event } of walk(log, 0)) {
-      if (event.type !== "riichiAccepted" || event.seat !== 1) continue;
-      const vs = dangerTable(state, 0, [1]).rows.map((r) => [r.name, r.facts[0]!.openRiichi]);
-      expect(vs.every(([, f]) => f === "wait" || f === "not-wait")).toBe(true);
-      expect(vs).toContainEqual(["8s", "wait"]);
-      for (const [name, f] of vs) expect([name, f]).toEqual([name, /^[258]s$|^0s$/.test(name!) ? "wait" : "not-wait"]);
-      return;
-    }
-    throw new Error("no open riichi found");
   });
 
   it("rejects entries that don't match the log", () => {

@@ -113,10 +113,10 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
 
 /** The category, or "fresh" when nothing safer than non-suji applies and nobody has cut a copy yet. */
 const label = (f: DangerFact) =>
-  f.openRiichi ? (f.openRiichi === "wait" ? m.openWait : m.notWait) : f.fresh && f.category === "non-suji" ? m.fresh : f.fresh && f.category === "honor" ? m.freshHonor : m.dangerCat[f.category]!;
+  f.fresh && f.category === "non-suji" ? m.fresh : f.fresh && f.category === "honor" ? m.freshHonor : m.dangerCat[f.category]!;
 
 const level = (f: DangerFact) =>
-  f.openRiichi ? (f.openRiichi === "wait" ? "high" : "safe") : f.category === "genbutsu" ? "safe" : f.rms === undefined ? "" : f.rms.percent < 3.5 ? "low" : f.rms.percent < 7 ? "mid" : "high";
+  f.category === "genbutsu" ? "safe" : f.rms === undefined ? "" : f.rms.percent < 3.5 ? "low" : f.rms.percent < 7 ? "mid" : "high";
 
 function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
   const s = ctx.state;
@@ -131,7 +131,7 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
             {table.opponents.map((o) => (
               <th key={o}>
                 {m.vs(name(o))}
-                {s.riichi[o] ? <span class="tag">{s.riichi[o]!.open ? m.openRiichi : m.riichi}</span> : null}
+                {s.riichi[o] ? <span class="tag">{m.riichi}</span> : null}
               </th>
             ))}
           </tr>
@@ -154,7 +154,7 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
                       {f.genbutsu === "passed-after-riichi" ? m.passedAfterRiichi : ""}
                       {f.dora ? <span class="tag dora">{f.dora === "dora" ? m.dora : m.nextToDora}</span> : null}
                     </div>
-                    <div class="dim" hidden={Boolean(f.openRiichi)}>
+                    <div class="dim">
                       {f.rms ? `${f.rms.percent}%` : ""}
                       {f.riichibook ? ` · ${f.riichibook}` : ""}
                       {f.category === "honor" || f.category === "honor-tanki-only" ? ` · ${m.seen(f.copiesSeen)}` : ""}

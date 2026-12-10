@@ -246,9 +246,8 @@ should show it as open. No rule variants (no double open riichi, no yakuman for 
   viewer shows that text as written and takes the points from the log's own score changes. The engine gets a yaku
   `open-riichi` (2 han, closed only) matched from that text, and counts it in hand value.
 - **In Kai:** the riichi event carries the open tiles. The table shows them face up and highlighted to every
-  seat, whatever the hidden-hands setting; the step reads "Open riichi"; the danger widget treats that seat's wait
-  as known rather than estimated: a tile is a wait when it completes the shown tiles (sets and at most one pair; a
-  whole hand as a complete hand). Sample: `data/logs/open-riichi-sample.tenhou6.json`.
+  seat, whatever the hidden-hands setting; the step reads "Open riichi". The danger widget is unchanged (owner,
+  2026-12-09). Sample: `data/logs/open-riichi-sample.tenhou6.json`.
 - `v` versions the `kai` key, which can carry other Kai-only additions later.
 
 ## Build and hosting

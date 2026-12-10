@@ -4,7 +4,6 @@
  * dora proximity — plus where the tile falls on each book's scale. Facts only: no verdicts.
  */
 import { relative } from "./log.ts";
-import { openRiichiWaits } from "./openriichi.ts";
 import { visibleCounts, type TableState } from "./replay.ts";
 import { doraOf, isHonor, kind, norm, num, tileName, type Tile } from "./tiles.ts";
 
@@ -47,8 +46,6 @@ export interface DangerFact {
   rms?: { key: string; percent: number };
   /** RiichiBook I §8.2.4 rank (100% genbutsu, AAA … D), when the category maps. */
   riichibook?: string;
-  /** Against an open riichi (D-025) the wait is known from the shown tiles: this tile wins for them, or doesn't. */
-  openRiichi?: "wait" | "not-wait";
   notes: string[];
 }
 
@@ -245,21 +242,8 @@ export function dangerTable(s: TableState, me: number, opponents?: number[]): Da
     const key = tileName(t);
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ tile: t, name: key, facts: threats.map((o) => withOpenRiichi(s, o, dangerFact(s, me, o, t, visible))) });
+    rows.push({ tile: t, name: key, facts: threats.map((o) => dangerFact(s, me, o, t, visible)) });
   }
   return { me, opponents: threats, rows };
 }
 
-
-/** Against an open riichi the shown tiles settle it: mark the fact as a known wait or a known non-wait. */
-function withOpenRiichi(s: TableState, opp: number, f: DangerFact): DangerFact {
-  const shown = s.riichi[opp]?.open;
-  if (!shown) return f;
-  const melds = s.melds[opp]!.filter((m) => m.kind !== "kita").length;
-  const wait = openRiichiWaits(shown, melds).some((w) => kind(w) === kind(f.tile));
-  return {
-    ...f,
-    openRiichi: wait ? "wait" : "not-wait",
-    notes: [wait ? "open riichi: one of their waits (shown tiles)" : "open riichi: not one of their waits (shown tiles)", ...f.notes],
-  };
-}
