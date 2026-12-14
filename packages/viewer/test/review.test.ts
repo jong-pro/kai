@@ -16,7 +16,7 @@ function sample(): Review {
   r.pov = 2;
   r.annotations = [
     { id: "a1", step: steps[40]!.id, kind: "large", text: "Cut **9p** here: [E] is live.", preferred: { tile: "9p" }, widgets: [{ kind: "danger", against: [1, 3] }] },
-    { id: "a2", step: steps[90]!.id, kind: "good", text: "Nice fold.", widgets: [{ kind: "efficiency" }, { kind: "blocks" }] },
+    { id: "a2", step: steps[90]!.id, kind: "good", text: "Nice fold.", widgets: [{ kind: "efficiency" }, { kind: "value" }] },
   ];
   return r;
 }

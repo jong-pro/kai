@@ -91,6 +91,9 @@ const en = {
   notADecision: "not one of the reviewed player's decisions",
   keys: ["step", "decisions", "round", "notes", "wheel over the table steps"],
   timelineTip: "Click or drag to jump",
+  viewFrom: (n: string) => `View from ${n}`,
+  viewingFrom: (n: string) => `Viewing from ${n}`,
+  backToReviewed: (n: string) => `Back to ${n} (reviewed)`,
   menu: "Menu",
   // Header, drawer, share and game details (reviewer.md "Viewing and reviewing")
   review: "Review",
@@ -279,7 +282,7 @@ const en = {
   declined: "tenpai declined",
   declinedTip: (left: string) => `Another cut would have been tenpai; this one left ${left}`,
   // Widgets
-  widgetNames: { efficiency: "Efficiency", danger: "Danger", blocks: "Six blocks", value: "Value" } as Record<string, string>,
+  widgetNames: { efficiency: "Efficiency", danger: "Danger", value: "Value" } as Record<string, string>,
   viewOf: (who: string) => `${who}'s view`,
   handIs: (sh: string, k: number) => `Hand is ${sh}; ${k} live tiles improve it:`,
   cut: "Cut",
@@ -310,10 +313,6 @@ const en = {
   } as Record<string, string>,
   dangerNote:
     "% = deal-in rate against riichi (Riichi Mahjong Strategy p.128); letters = Riichi Book I rank. Fresh = nobody has cut one yet. Hover a cell for the per-side reading (suji, kabe, one-chance).",
-  blockLabel: { set: "set", run: "run", pair: "pair", ryanmen: "ryanmen", penchan: "penchan", kanchan: "kanchan", float: "floater" } as Record<string, string>,
-  called: (k: number) => `+${k} called`,
-  blocksSummary: (count: number, complete: number, partial: number, pairs: number, floats: number, weakest?: string) =>
-    `${count} blocks (${complete} complete, ${partial} partial, ${plural(pairs, "pair")}), ${plural(floats, "floater")}${weakest ? `; weakest: ${weakest}` : ""}.`,
   // Value widget
   dealer: "Dealer",
   nonDealer: "Non-dealer",
@@ -410,6 +409,9 @@ const ja: Messages = {
   notADecision: "検討対象の選択ではありません",
   keys: ["1手", "選択", "局", "メモ", "盤上のホイールで1手ずつ"],
   timelineTip: "クリック・ドラッグで移動",
+  viewFrom: (n) => `${n} の視点で見る`,
+  viewingFrom: (n) => `${n} の視点で表示中`,
+  backToReviewed: (n) => `${n}（検討対象）に戻る`,
   menu: "メニュー",
   review: "検討する",
   reviewTip: "この対局にメモを書く（メモ欄を開く）",
@@ -583,7 +585,7 @@ const ja: Messages = {
   tenpaiTip: "この巡で聴牌",
   declined: "聴牌取らず",
   declinedTip: (left) => `別の打牌なら聴牌でした。この打牌では${left}`,
-  widgetNames: { efficiency: "牌効率", danger: "危険度", blocks: "6ブロック", value: "打点" },
+  widgetNames: { efficiency: "牌効率", danger: "危険度", value: "打点" },
   viewOf: (who) => `${who}の視点`,
   handIs: (sh, k) => `${sh}。有効牌 ${k}枚：`,
   cut: "打牌",
@@ -614,10 +616,6 @@ const ja: Messages = {
   },
   dangerNote:
     "% = リーチに対する放銃率（『現代麻雀技術論』）、英字 = Riichi Book I の安全度ランク。生牌 = まだ誰も切っていない牌。セルにカーソルを合わせると片側ごとの読み（スジ、壁、ワンチャンス）を表示。",
-  blockLabel: { set: "面子", run: "面子", pair: "対子", ryanmen: "両面", penchan: "辺張", kanchan: "嵌張", float: "浮き牌" },
-  called: (k) => `+副露${k}`,
-  blocksSummary: (count, complete, partial, pairs, floats, weakest) =>
-    `${count}ブロック（面子${complete}、搭子${partial}、対子${pairs}）、浮き牌${floats}${weakest ? `。最弱：${weakest}` : ""}。`,
   dealer: "親",
   nonDealer: "子",
   alreadyRiichi: "リーチ済み",

@@ -15,7 +15,6 @@ export const PREFERRED_ACTIONS: PreferredAction[] = ["call", "skip call", "riich
 export type Widget =
   | { kind: "efficiency" }
   | { kind: "danger"; against?: number[] }
-  | { kind: "blocks" }
   | { kind: "value" };
 
 export interface Annotation {
@@ -237,7 +236,8 @@ function isReview(x: unknown): x is Review {
   const r = x as Review;
   if (r.version !== 1) throw new OpenError(m.errVersion(r.version));
   r.annotations ??= [];
-  for (const a of r.annotations) a.widgets ??= [];
+  // The six-block widget was dropped (owner, 2026-12-14): older reviews carrying one just lose it.
+  for (const a of r.annotations) a.widgets = (a.widgets ?? []).filter((w) => (w.kind as string) !== "blocks");
   r.title ??= "";
   r.reviewer ??= "";
   r.pov ??= 0;
@@ -284,18 +284,28 @@ export async function decodeShare(s: string): Promise<Review> {
  * "#json=<tenhou.net/6 JSON, percent-encoded>&tw=<seat>&ts=<hand>", or a Tenhou game, "#log=<game id>&tw=…&ts=…".
  * An inlined log comes back as `open`: text for openInput.
  */
-export function parseHash(hash: string): { step?: string; review?: string; open?: string; short?: string } {
+export function parseHash(hash: string): { step?: string; review?: string; open?: string; short?: string; camera?: number } {
   const raw = hash.replace(/^#/, "");
   if (/(^|&)(json|log)=/.test(raw)) return { open: "#" + raw };
   const p = new URLSearchParams(raw);
-  return { step: p.get("s") ?? undefined, review: p.get("r") ?? undefined, short: p.get("l") ?? undefined };
+  const tw = p.get("tw");
+  return {
+    step: p.get("s") ?? undefined,
+    review: p.get("r") ?? undefined,
+    short: p.get("l") ?? undefined,
+    camera: tw !== null && /^[0-3]$/.test(tw) ? Number(tw) : undefined,
+  };
 }
 
-/** A short link's code (`l=`) stands in for the review it stores, so the address bar stays short. */
-export function makeHash(step: string | undefined, review?: string, short?: string): string {
+/**
+ * A short link's code (`l=`) stands in for the review it stores, so the address bar stays short. `tw` is the camera
+ * seat when it isn't the reviewed player's (reviewer.md, "Camera"), as in Tenhou's links.
+ */
+export function makeHash(step: string | undefined, review?: string, short?: string, camera?: number): string {
   const parts: string[] = [];
   if (step) parts.push(`s=${step}`);
   if (short) parts.push(`l=${short}`);
   else if (review) parts.push(`r=${review}`);
+  if (camera !== undefined) parts.push(`tw=${camera}`);
   return parts.length ? "#" + parts.join("&") : "";
 }

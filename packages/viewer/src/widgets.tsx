@@ -3,14 +3,10 @@
  * player's view. A widget stores only its kind and options, so it always matches the log.
  */
 import {
-  blockName,
-  blockRank,
   dangerTable,
   efficiency,
-  fromKind,
   shanten,
   kind,
-  splitBlocks,
   toCounts,
   ukeire,
   visibleCounts,
@@ -27,7 +23,7 @@ import { seatName } from "./describe.ts";
 
 const closedMelds = (s: TableState, seat: number) => s.melds[seat]!.filter((m) => m.kind !== "kita").length;
 
-export const WIDGET_KINDS: Widget["kind"][] = ["efficiency", "danger", "blocks", "value"];
+export const WIDGET_KINDS: Widget["kind"][] = ["efficiency", "danger", "value"];
 
 interface Ctx {
   log: GameLog;
@@ -49,10 +45,8 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
         <Efficiency ctx={ctx} />
       ) : w.kind === "danger" ? (
         <Danger ctx={ctx} against={w.against} />
-      ) : w.kind === "value" ? (
-        <ValueWidget state={ctx.state} seat={ctx.seat} actual={ctx.actual} preferred={ctx.preferred} />
       ) : (
-        <Blocks ctx={ctx} />
+        <ValueWidget state={ctx.state} seat={ctx.seat} actual={ctx.actual} preferred={ctx.preferred} />
       )}
     </div>
   );
@@ -77,6 +71,22 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
     );
   }
   const opts = efficiency(hand, melds, visible);
+  // Cuts that leave the same shanten and accept the same tiles share one row, as in Tenhou's 牌理 (owner,
+  // 2026-12-14); the actual and preferred tags sit by their tile.
+  const rows: { cuts: Tile[]; o: (typeof opts)[number] }[] = [];
+  const byKey = new Map<string, (typeof rows)[number]>();
+  for (const o of opts) {
+    const key = `${o.shanten}|${o.acceptance.tiles.map(kind).join(",")}`;
+    const row = byKey.get(key);
+    if (row) row.cuts.push(o.discard);
+    else {
+      const r = { cuts: [o.discard], o };
+      byKey.set(key, r);
+      rows.push(r);
+    }
+  }
+  const isActual = (t: Tile) => ctx.actual !== undefined && kind(ctx.actual) === kind(t);
+  const isPref = (t: Tile) => ctx.preferred !== undefined && kind(ctx.preferred) === kind(t);
   return (
     <table class="wtable">
       <thead>
@@ -88,22 +98,22 @@ function Efficiency({ ctx }: { ctx: Ctx }) {
         </tr>
       </thead>
       <tbody>
-        {opts.map((o, i) => {
-          const isActual = ctx.actual !== undefined && kind(ctx.actual) === kind(o.discard);
-          const isPref = ctx.preferred !== undefined && kind(ctx.preferred) === kind(o.discard);
-          return (
-            <tr key={i} class={`${isActual ? "actual" : ""} ${isPref ? "prefrow" : ""}`}>
-              <td>
-                <T t={o.discard} />
-                {isActual ? <span class="tag">{m.played}</span> : null}
-                {isPref ? <span class="tag pref">{m.preferredTag}</span> : null}
-              </td>
-              <td>{shantenText(o.shanten)}</td>
-              <td>{o.acceptance.count}</td>
-              <td class="acc">{o.acceptance.tiles.map((t, j) => <T key={j} t={t} />)}</td>
-            </tr>
-          );
-        })}
+        {rows.map(({ cuts, o }, i) => (
+          <tr key={i} class={`${cuts.some(isActual) ? "actual" : ""} ${cuts.some(isPref) ? "prefrow" : ""}`}>
+            <td class="cuts">
+              {cuts.map((t, j) => (
+                <span key={j} class="cut">
+                  <T t={t} />
+                  {isActual(t) ? <span class="tag">{m.played}</span> : null}
+                  {isPref(t) ? <span class="tag pref">{m.preferredTag}</span> : null}
+                </span>
+              ))}
+            </td>
+            <td>{shantenText(o.shanten)}</td>
+            <td>{o.acceptance.count}</td>
+            <td class="acc">{o.acceptance.tiles.map((t, j) => <T key={j} t={t} />)}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
   );
@@ -173,37 +183,5 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
     </div>
   );
 }
-
-function Blocks({ ctx }: { ctx: Ctx }) {
-  const s = ctx.state;
-  const hand = s.hands[ctx.seat]!;
-  const melds = closedMelds(s, ctx.seat);
-  const split = splitBlocks(toCounts(hand), melds);
-  const weakIdx = (() => {
-    let best = -1;
-    split.blocks.forEach((b, i) => {
-      if (b.type === "set" || b.type === "run") return;
-      if (best < 0 || blockRank(b) < blockRank(split.blocks[best]!)) best = i;
-    });
-    return best;
-  })();
-  return (
-    <div>
-      <div class="blocks">
-        {split.blocks.map((b, i) => (
-          <span key={i} class={`block ${i === weakIdx ? "weak" : ""}`} title={blockName(b)}>
-            <span class="btiles">{b.kinds.map((k, j) => <T key={j} t={fromKind(k)} />)}</span>
-            <span class="blabel">{m.blockLabel[b.type]}</span>
-          </span>
-        ))}
-        {melds ? <span class="block"><span class="blabel">{m.called(melds)}</span></span> : null}
-      </div>
-      <p class="dim">
-        {m.blocksSummary(split.count, split.complete, split.partial, split.pairs, split.floats, weakIdx >= 0 ? blockName(split.blocks[weakIdx]!) : undefined)}
-      </p>
-    </div>
-  );
-}
-
 
 export { longName };

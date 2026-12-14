@@ -144,3 +144,14 @@ pressed, and can be hidden. Review and Edit split: Review edits notes, Edit hold
 player names and picture URLs, later felt / tile backs / tile faces). Share and Short link become one Share popup
 (long link first, then "Shorten URL"), outside the phone menu. Download is hidden; the open screen becomes Kai's
 home page. Spec: reviewer.md "Viewing and reviewing". Source: owner, 2026-12-10.
+
+## D-027 Camera: watch from any seat (2026-12-14)
+Clicking a player's name on the board turns the table to their seat, in viewing and reviewing alike. The camera is
+view state, separate from the reviewed seat: D-021 stands, so notes and widgets stay on the reviewed player's
+decisions, and arriving at a noted step turns the camera back to them. In a review a bar offers the way back; links
+keep the camera as `tw`. Without a review, ↑/↓, the action list and shanten badges follow the camera. Spec:
+reviewer.md "Camera". Source: owner, 2026-12-13/14.
+
+## D-028 Six-block widget dropped (2026-12-14)
+How a hand splits into blocks is interpretation, and the automatic split could show more than six blocks under a
+"six blocks" label. Block talk goes in the note text; older reviews carrying the widget just lose it. Source: owner.

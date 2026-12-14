@@ -10,7 +10,7 @@ the way an AI review is annotated. It works offline, with no accounts, no databa
 - **View mode:** steps through the game the way Tenhou's own viewer does. Annotations are ranked small, medium or
   large; the viewer can jump between them, or only those above a chosen size, just as with an AI review.
 - **Edit mode:** the reviewer attaches feedback to any step. Into each note they can insert calculator widgets:
-  efficiency, danger, six-block. Those are computed from the position, never typed by hand.
+  efficiency, danger, value (six-block dropped, D-028). Those are computed from the position, never typed by hand.
 - **Sharing:** the review is one JSON file (the log plus the annotations). The reviewer downloads it and sends it;
   the reader opens it in their own browser. A share link that carries the whole review inside the URL also works
   without any server (see "Sharing").
@@ -23,7 +23,7 @@ against the new riichi; 9p was genbutsu" is a widget, not a rule.
 |---|---|
 | `tiles`, `log`, ingest (tenhou.net/6 JSON, Tenhou mjlog XML), `replay` | `analyze/` (evidence, packs, decisions, cases), `packs/`, CEL and YAML dependencies |
 | `shanten`/`efficiency`/`ukeire`, `danger` (facts, RiichiBook ranks, RMS %) | `principles.md`, `principle-packs.md`, `eval-set.md` results → marked Superseded (kept in history) |
-| `blocks` (six-block widget), `value`/`yaku`/`context` (result screens, tenpai values in widgets) | Report mockup (`docs/design/mockups/`) |
+| `value`/`yaku`/`context` (result screens, tenpai values in widgets) | Report mockup (`docs/design/mockups/`) |
 | Tile art (`assets/tiles`), the owner's reviews in `data/reviews` (become sample reviews) | MCP server plans (D-010/D-016): dropped (owner, 2026-12-07); the engine stays pure TypeScript, so it could return |
 
 ## Stepping (Tenhou-viewer feel)
@@ -91,6 +91,22 @@ are turned right side up as well; the side players' read sideways. The centre bo
   link fits anywhere. Measured 2026-12-10: a hanchan with 10–18 detailed notes is 8,300–9,000 characters, each note
   about 250–450. gzip would not help (the same deflate plus a header); Brotli was about 15% shorter but browsers'
   built-in compression doesn't offer it everywhere yet.
+
+## Camera (whose seat you watch from)
+Status: Accepted and built (2026-12-14, D-027); mockups on the owner's private claude.ai canvas "Kai camera control
+mockups".
+The camera is the seat at the bottom of the table. It is separate from the reviewed player: D-021 stands, so notes,
+widgets and "Add note" stay on the reviewed player's decisions, whatever the camera shows.
+- **Turning it:** click a player's name on the board (tap on phones) to watch from that seat, in viewing and
+  reviewing alike. The table turns so that seat is at the bottom, its hand face up; the others stay hidden unless All
+  hands is on. Hovering a name shows "View from <name>".
+- **In a review**, while the camera is off the reviewed player, a slim bar over the board says "Viewing from
+  <name>" with **Back to <reviewed player>**.
+- **Notes turn it back:** arriving at a noted step by any route (stepping, the note list, N/P, the timeline) turns the
+  camera back to the reviewed player, since the note is about their decision.
+- **Without a review**, the camera seat is also the seat ↑/↓, the action list and the shanten badges follow.
+- **Kept where:** the camera is view state, not part of the review: links keep it as `tw` (as Tenhou's), and a
+  review opens on its reviewed player.
 
 ## Viewing and reviewing
 Status: Accepted and built (2026-12-10, D-026); mockups on the owner's private claude.ai canvas "Kai viewing vs
@@ -160,8 +176,7 @@ Accepted (owner, 2026-12-08). A ⚙ menu in the header and on the open screen; s
 (`kai:prefs`), never in reviews or links (`i18n.ts`).
 - **Language:** English or 日本語, every label, button and message (a typed message table per language; a new
   language is one more table). Japanese follows Tenhou's terms (放銃, 和了, 聴牌, ノーテン, 本場, 供託). Notes stay as
-  written. Not yet translated: the danger widget's per-side hover notes and six-block names, which come from the
-  engine in English.
+  written. Not yet translated: the danger widget's per-side hover notes, which come from the engine in English.
 - **Yaku names:** Japanese, romaji, EMA-style, thorough (WRC-style) English (Tenhou English UI's sets), or Mahjong
   Soul's English client names (from amae-koromo). Default: romaji in English, Japanese in 日本語. Seat and round
   wind yaku are named per wind. Data in `yakuNames.ts`; licences in `public/third-party-licenses.txt`.
@@ -197,10 +212,10 @@ An annotation is attached to one step. It holds:
 - **widgets** (optional, any number): computed live from the position at that step, from the acting player's
   view.
   - *Efficiency:* every discard with the resulting shanten, live acceptance and the accepted tiles; the actual
-    and preferred cuts are marked.
+    and preferred cuts are marked. Cuts that leave the same shanten and accept the same tiles share one row, as in
+    Tenhou's 牌理 (owner, 2026-12-14).
   - *Danger:* every tile in hand against each opponent, or the chosen ones (genbutsu, suji, kabe/one-chance,
     honours by copies seen, dora proximity), with RiichiBook ranks and RMS percentages.
-  - *Six blocks:* the hand split into blocks, with the weakest one marked.
   - *Value* (owner, 2026-12-07): what the hand is worth at tenpai, for this player's seat (dealer or not), dama and
     with riichi. Tenpai now or one cut away: each tenpai cut with its waits, live copies, and ron/tsumo values. One
     step from tenpai: each tile that brings tenpai (live copies), the best cut after it, and the value range of that

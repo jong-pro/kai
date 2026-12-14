@@ -29,9 +29,11 @@ interface Props {
   actor?: number;
   /** The review's player names and pictures. */
   players?: PlayerInfo[];
+  /** Clicking a player's name watches the table from their seat (reviewer.md, "Camera"). */
+  onWatch?: (seat: number) => void;
 }
 
-export function Table({ log, step, pov, handsOpen, preferredTile, actor, players }: Props) {
+export function Table({ log, step, pov, handsOpen, preferredTile, actor, players, onWatch }: Props) {
   const s = step.state;
   const n = log.players;
   const seats = Array.from({ length: n }, (_, i) => i);
@@ -88,6 +90,7 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor, players
           diffFrom={diff ? pov : undefined}
           picture={safePicture(players?.[seat]?.picture)}
           hover={hover}
+          onWatch={onWatch && seat !== pov ? () => onWatch(seat) : undefined}
         />
       ))}
       {step.kind === "result" || step.kind === "ryuukyoku" ? <ResultPanel key={step.id} log={log} step={step} pov={pov} /> : null}
@@ -106,6 +109,7 @@ function Seat({
   diffFrom,
   picture,
   hover,
+  onWatch,
 }: {
   seat: number;
   pos: number;
@@ -119,6 +123,7 @@ function Seat({
   diffFrom?: number;
   picture?: string;
   hover: Record<string, (e: PointerEvent) => unknown>;
+  onWatch?: () => void;
 }) {
   const s = step.state;
   const drawn = s.drawn?.seat === seat && step.kind !== "riichi" ? s.drawn.tile : undefined;
@@ -165,8 +170,17 @@ function Seat({
       <div class="pbadge">
         <Picture url={picture} />
         <div>
-          <span class={`bwind ${wind === 0 ? "dl" : ""}`}>{m.wind(wind)}</span>
-          <b>{seatName(log, seat)}</b>
+          {onWatch ? (
+            <button class="pname" onClick={onWatch} title={m.viewFrom(seatName(log, seat))}>
+              <span class={`bwind ${wind === 0 ? "dl" : ""}`}>{m.wind(wind)}</span>
+              <b>{seatName(log, seat)}</b>
+            </button>
+          ) : (
+            <>
+              <span class={`bwind ${wind === 0 ? "dl" : ""}`}>{m.wind(wind)}</span>
+              <b>{seatName(log, seat)}</b>
+            </>
+          )}
         </div>
       </div>
       {s.riichi[seat]?.accepted ? <div class="stick" title={m.riichiStick} /> : null}

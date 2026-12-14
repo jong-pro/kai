@@ -63,6 +63,8 @@ function App() {
   const [sharing, setSharing] = useState(false);
   const [details, setDetails] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** The camera (reviewer.md, "Camera"): the seat watched from, when it isn't the reviewed player's. View state only. */
+  const [camera, setCamera] = useState<number | null>(null);
   const [minSize, setMinSize] = useState<MinSize>(1);
   const [showGood, setShowGood] = useState(true);
   const [handsOpen, setHandsOpen] = useState(false);
@@ -108,6 +110,7 @@ function App() {
     const st = buildSteps(lg);
     setSaved(r);
     setDraft(null);
+    setCamera(null);
     setHandsOpen(r.handsOpen);
     setDrawerHidden(false);
     setSharing(false);
@@ -160,7 +163,8 @@ function App() {
   // a place) still reopens the review open last at that step.
   useEffect(() => {
     installTileCss();
-    const { step: s, review: payload, open, short } = parseHash(location.hash);
+    const { step: s, review: payload, open, short, camera: tw } = parseHash(location.hash);
+    const watch = () => tw !== undefined && setCamera(tw);
     if (open) {
       openFromText(open);
       return;
@@ -174,6 +178,7 @@ function App() {
           sharedPayload.current = stored.review;
           sharedShort.current = short;
           loadNew(r, s ?? stored.step);
+          watch();
         })
         .catch((e) => setError((e as Error).message === "not_found" ? m.shortNotFound : m.shareUnreadable((e as Error).message)));
       return;
@@ -183,19 +188,18 @@ function App() {
         .then((r) => {
           sharedPayload.current = payload;
           loadNew(r, s);
+          watch();
         })
         .catch((e) => setError(m.shareUnreadable((e as Error).message)));
       return;
     }
     const id = library.current();
-    if (id && s) openSaved(id, s);
+    if (id && s) {
+      openSaved(id, s);
+      watch();
+    }
   }, []);
 
-  // Keep the URL on the current step.
-  useEffect(() => {
-    if (!step) return;
-    history.replaceState(null, "", makeHash(step.id, sharedPayload.current, sharedShort.current) || location.pathname);
-  }, [step?.id]);
 
   /** Change the draft (edit mode only). */
   const update = (f: (r: Review) => Review) => setDraft((r) => (r ? f(r) : r));
@@ -283,6 +287,12 @@ function App() {
 
   const pov = review?.pov ?? 0;
   const notes = review?.annotations ?? [];
+  // The camera seat, and the seat whose turns ↑/↓, the action list and the shanten badges follow: in a review the
+  // reviewed player's (D-021), otherwise the camera's.
+  const cam = camera !== null && log && camera < log.players ? camera : pov;
+  const reviewing = edit || notes.length > 0;
+  const focus = reviewing ? pov : cam;
+  const watchSeat = (seat: number) => setCamera(seat === pov ? null : seat);
   const visibleKind = (k: NoteKind) => (k === "good" ? showGood : SIZE_RANK[k] >= minSize);
   const notedSteps = useMemo(() => {
     const m = new Map<number, Annotation[]>();
@@ -292,6 +302,16 @@ function App() {
     }
     return m;
   }, [notes, steps]);
+
+  // Keep the URL on the current step.
+  useEffect(() => {
+    if (!step) return;
+    history.replaceState(null, "", makeHash(step.id, sharedPayload.current, sharedShort.current, cam !== pov ? cam : undefined) || location.pathname);
+  }, [step?.id, cam, pov]);
+  // A note is about the reviewed player's decision, so arriving at a noted step turns the camera back to them.
+  useEffect(() => {
+    if ((notedSteps.get(idx) ?? []).some((a) => visibleKind(a.kind))) setCamera(null);
+  }, [idx, notedSteps]);
 
   // Navigation reads the position from a ref, so keys pressed faster than the page re-renders each still count.
   const at = useRef(idx);
@@ -309,8 +329,8 @@ function App() {
   const nav = {
     prev: () => go(at.current - 1),
     next: () => go(at.current + 1),
-    prevTurn: () => seek(-1, (s) => isDecisionOf(s, pov)),
-    nextTurn: () => seek(1, (s) => isDecisionOf(s, pov)),
+    prevTurn: () => seek(-1, (s) => isDecisionOf(s, focus)),
+    nextTurn: () => seek(1, (s) => isDecisionOf(s, focus)),
     prevRound: () => {
       const r = steps[at.current]!.roundIndex;
       const start = steps.findIndex((s) => s.roundIndex === r);
@@ -404,7 +424,7 @@ function App() {
   }, [!!review, opening, drawerShown]);
   // Phones: tapping the board steps, the left third back and the rest forward (the centre box has its own tap).
   const onBoardTap = (e: MouseEvent) => {
-    if (!isPhone() || (e.target as HTMLElement).closest("button, a, input, select, .result, .centre, .seatinfo")) return;
+    if (!isPhone() || (e.target as HTMLElement).closest("button, a, input, select, .result, .centre, .seatinfo, .cambar")) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     (e.clientX - r.left < r.width / 3 ? nav.prev : nav.next)();
   };
@@ -527,7 +547,13 @@ function App() {
       <main>
         <div class="boardcol" ref={boardCol}>
           <div ref={boardWrap} class="boardwrap" onClick={onBoardTap}>
-            <Table log={log} step={step} pov={pov} handsOpen={handsOpen} preferredTile={prefTile} actor={actor} players={review.players} />
+            <Table log={log} step={step} pov={cam} handsOpen={handsOpen} preferredTile={prefTile} actor={actor} players={review.players} onWatch={watchSeat} />
+            {reviewing && cam !== pov ? (
+              <div class="cambar">
+                <span>{m.viewingFrom(seatName(log, cam))}</span>
+                <button onClick={() => setCamera(null)}>{m.backToReviewed(seatName(log, pov))}</button>
+              </div>
+            ) : null}
           </div>
           <Timeline steps={steps} idx={idx} notedSteps={notedSteps} visibleKind={visibleKind} go={go} log={log} />
           <div class="controls">
@@ -546,8 +572,8 @@ function App() {
                 </option>
               ))}
             </select>{" "}
-            <ActionMenu log={log} steps={steps} step={step} pov={pov} go={go} /> · {describeStep(log, step)}{" "}
-            <StepBadge steps={steps} step={step} pov={pov} />
+            <ActionMenu log={log} steps={steps} step={step} pov={focus} go={go} /> · {describeStep(log, step)}{" "}
+            <StepBadge steps={steps} step={step} pov={focus} />
           </div>
         </div>
         {(edit || notes.length > 0) && drawerHidden ? (
