@@ -159,7 +159,7 @@ const en = {
   playersNote: "Pictures load from the sites they're on whenever someone opens this review or its share link.",
   sound: "Sound",
   volume: "Volume",
-  voiceCredit: "Voice: VOICEVOX:冥鳴ひまり",
+  voiceCredit: "Voice: VOICEVOX:九州そら",
   // Steps and the table
   seat: (i: number) => `Seat ${i + 1}`,
   wind: (w: number) => WINDS_EN[w]!,
@@ -472,7 +472,7 @@ const ja: Messages = {
   playersNote: "画像は、このレビューや共有リンクを開くたびに掲載元のサイトから読み込まれます。",
   sound: "効果音・音声",
   volume: "音量",
-  voiceCredit: "音声：VOICEVOX:冥鳴ひまり",
+  voiceCredit: "音声：VOICEVOX:九州そら",
   seat: (i) => `${i + 1}番`,
   wind: (w) => WINDS_JA[w]!,
   round: (round, honba) => `${WINDS_JA[Math.floor(round / 4)]}${(round % 4) + 1}局${honba ? ` ${honba}本場` : ""}`,

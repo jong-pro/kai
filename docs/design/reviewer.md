@@ -189,7 +189,7 @@ back, jumping (turn, round, note, timeline) and opening a log stay silent (`soun
   (filtered noise for the contact, short resonances for the tile, a low thud for the table), with a little random
   variation so repeats don't sound mechanical. No sound files.
 - **Voice:** riichi, chii, pon, kan, kita, ron and tsumo are called in a female Japanese voice, in place of the clack
-  for that step. Clips are rendered once with VOICEVOX (冥鳴ひまり, credited as "VOICEVOX:冥鳴ひまり" per her terms) by
+  for that step. Clips are rendered once with VOICEVOX (九州そら, credited as "VOICEVOX:九州そら" per its terms) by
   `scripts/render-voice.sh` into `assets/voice/`. Tenhou's own sounds are not used.
 - **Preference:** Sound on/off and volume in the ⚙ menu (`kai:prefs`); on by default.
 
@@ -328,7 +328,7 @@ should show it as open. No rule variants (no double open riichi, no yakuman for 
 - FluffyStuff tiles (CC0).
 - Tenhou's viewer: the stepping model (studied, not copied).
 - Tenhou English UI (MIT) and amae-koromo (MIT): yaku name sets.
-- VOICEVOX:冥鳴ひまり: the call voices.
+- VOICEVOX:九州そら: the call voices.
 
 ## Build order (after acceptance)
 1. Remove the rule-based code and docs (marked Superseded); add the step builder and its tests.

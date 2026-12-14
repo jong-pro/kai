@@ -1,6 +1,6 @@
 /**
  * Table sounds, as in Tenhou (reviewer.md, "Sound"): a clack for a draw and a firmer one for a discard, made here
- * with Web Audio, and a voice for calls (VOICEVOX:冥鳴ひまり clips in assets/voice). They play only when stepping
+ * with Web Audio, and a voice for calls (VOICEVOX:九州そら clips in assets/voice). They play only when stepping
  * forward one step at a time; the ⚙ menu turns them off or sets the volume.
  */
 import type { Step } from "@kai/engine";
