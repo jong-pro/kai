@@ -123,7 +123,7 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
  */
 .hand { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; align-items: flex-end; }
 .hand .concealed { width: calc(14 * var(--tw) + 10px); display: flex; align-items: flex-end; }
-.hand > .melds { position: absolute; right: 14px; bottom: 0; margin: 0; }
+.hand > .melds { position: absolute; right: 14px; bottom: 0; margin: 0; flex-direction: row-reverse; } /* the first call stays in the corner; later ones go to its left, as at the table */
 .hand .gap { width: 10px; flex: none; }
 .hand .melds { display: flex; align-items: flex-end; gap: 6px; margin-left: 14px; }
 .hand .melds > span { display: flex; align-items: flex-end; }

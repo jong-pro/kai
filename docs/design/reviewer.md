@@ -61,7 +61,8 @@ Navigation, as in Tenhou's viewer and killer_mortal_gui:
 ## The table
 The layout follows killer_mortal_gui: four hands around a centre square with ponds, round, wall count, sticks and
 honba, dora indicators, seat winds and scores. Riichi and called tiles are sideways. The viewed seat sits at the
-bottom.
+bottom. Calls sit in each player's right corner, the first call in the corner and later ones to its left, as at
+the table (owner, 2026-12-14).
 
 **Hands:** by default only the viewed seat's hand is open, so the reader sees what the player saw (owner,
 2026-12-07). A toggle opens all hands, as in Tenhou's viewer; a review can save either default.
