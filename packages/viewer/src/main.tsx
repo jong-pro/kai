@@ -32,6 +32,7 @@ import { Table } from "./Table.tsx";
 import { kindLabel, Note } from "./Note.tsx";
 import { m, prefs as initialPrefs, setPrefs, type Prefs } from "./i18n.ts";
 import { installTileCss, parseTileName } from "./tiles.tsx";
+import { timelineScale } from "./timeline.ts";
 
 /** Every review kept in this browser ("Your reviews"). */
 const library = new Library();
@@ -701,7 +702,6 @@ function Timeline({
   log: GameLog;
 }) {
   const n = steps.length;
-  const pct = (i: number) => `${(i / Math.max(1, n - 1)) * 100}%`;
   const starts = steps.filter((s) => s.kind === "start");
   const marks = [...notedSteps.entries()].flatMap(([i, as]) => {
     const shown = as.filter((a) => visibleKind(a.kind));
@@ -713,8 +713,8 @@ function Timeline({
   const events = steps.flatMap((s) =>
     s.callout ? [{ i: s.index, type: s.kind === "riichi" ? "riichi" : s.kind === "win" ? "win" : s.kind === "ryuukyoku" ? "draw" : "call", step: s }] : [],
   );
-  // Markers closer than one hit area apart stack into rows, so each stays its own target, at the timeline's real
-  // width; touch screens get bigger targets (style.css).
+  // One slim row (reviewer.md, "Slim timeline"): a thin bar per event, notes under them. Where events crowd, that
+  // stretch widens so bars stay at least GAP px apart (timeline.ts); clicks and drags map back through the same scale.
   const el = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(760);
   useEffect(() => {
@@ -723,40 +723,41 @@ function Timeline({
     return () => ro.disconnect();
   }, []);
   const coarse = matchMedia("(pointer: coarse)").matches;
-  // Touch: at most three rows, so a phone's narrow timeline stays slim; dots that still crowd are reached by dragging.
-  const HIT = coarse ? 20 : 14, MAX_LANES = coarse ? 3 : Infinity;
-  const laneEnd: number[] = [];
-  const lanes = events.map((e) => {
-    const x = (e.i / Math.max(1, n - 1)) * W;
-    let l = laneEnd.findIndex((end) => x - end >= HIT);
-    if (l < 0) l = laneEnd.length < MAX_LANES ? laneEnd.length : laneEnd.indexOf(Math.min(...laneEnd));
-    laneEnd[l] = x;
-    return l;
-  });
-  const LANE = coarse ? 18 : 15, TOP = 13;
-  // Press anywhere on it, dots included, and drag to scrub. A dot pressed and let go without moving jumps to its
-  // event; elsewhere the press itself jumps. The drag follows the pointer on the window, so it doesn't depend on
-  // pointer capture or on staying over the bar.
-  const seekTo = (x: number) => {
-    const r = el.current!.getBoundingClientRect();
-    go(Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * (n - 1)));
+  const scale = useMemo(() => timelineScale(n, events.map((e) => e.i), W, coarse ? 10 : 6), [n, steps, W, coarse]);
+  const X = (i: number) => `${scale.x(i).toFixed(1)}px`;
+  // A tap within SNAP px of a bar jumps to its event.
+  const SNAP = coarse ? 12 : 6;
+  const LABEL = 26;
+  // Press anywhere and drag to scrub; a press let go without moving jumps to the nearest bar within SNAP px, else to
+  // that point. The drag follows the pointer on the window, so it doesn't depend on staying over the bar.
+  const local = (x: number) => x - el.current!.getBoundingClientRect().left;
+  const seekTo = (x: number) => go(scale.at(local(x)));
+  const nearest = (x: number) => {
+    const px = local(x);
+    let best: number | undefined, d = SNAP + 0.01;
+    for (const e of events) {
+      const dd = Math.abs(scale.x(e.i) - px);
+      if (dd < d) (d = dd), (best = e.i);
+    }
+    return best;
   };
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const dot = (e.target as HTMLElement).closest<HTMLElement>(".tl-ev");
-    const target = dot ? Number(dot.dataset.i) : undefined;
     const x0 = e.clientX;
-    let dragging = target === undefined;
-    if (dragging) seekTo(x0);
-    const move = (m: PointerEvent) => {
-      if (m.pointerId !== e.pointerId) return;
-      if (!dragging && Math.abs(m.clientX - x0) > 6) dragging = true;
-      if (dragging) seekTo(m.clientX);
+    let dragging = false;
+    const move = (mv: PointerEvent) => {
+      if (mv.pointerId !== e.pointerId) return;
+      if (!dragging && Math.abs(mv.clientX - x0) > 4) dragging = true;
+      if (dragging) seekTo(mv.clientX);
     };
     const end = (u: PointerEvent) => {
       if (u.pointerId !== e.pointerId) return;
-      if (!dragging && target !== undefined && u.type === "pointerup") go(target);
+      if (!dragging && u.type === "pointerup") {
+        const hit = nearest(x0);
+        if (hit !== undefined) go(hit);
+        else seekTo(x0);
+      }
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", end);
       removeEventListener("pointercancel", end);
@@ -766,34 +767,31 @@ function Timeline({
     addEventListener("pointercancel", end);
   };
   return (
-    <div
-      class="timeline"
-      ref={el}
-      onPointerDown={onPointerDown}
-      title={m.timelineTip}
-      style={{ height: `${TOP + Math.max(1, laneEnd.length) * LANE + 18}px` }}
-    >
-      {starts.map((s) => (
-        <span key={s.id} class="tl-round" style={{ left: pct(s.index) }}>
-          <span class="tl-label">{m.roundCompact(log.rounds[s.roundIndex]!.round, log.rounds[s.roundIndex]!.honba)}</span>
-        </span>
-      ))}
-      {events.map((e, k) => (
+    <div class="timeline" ref={el} onPointerDown={onPointerDown} title={m.timelineTip}>
+      {starts.map((s, k) => {
+        // A round label that would run into the next one is left out.
+        const room = (k + 1 < starts.length ? scale.x(starts[k + 1]!.index) : W) - scale.x(s.index);
+        return (
+          <span key={s.id} class="tl-round" style={{ left: X(s.index) }}>
+            {room >= LABEL ? <span class="tl-label">{m.roundCompact(log.rounds[s.roundIndex]!.round, log.rounds[s.roundIndex]!.honba)}</span> : null}
+          </span>
+        );
+      })}
+      {events.map((e) => (
         <button
           key={e.step.id}
           type="button"
           class={`tl-ev e-${e.type} ${e.i === idx ? "on" : ""}`}
-          style={{ left: pct(e.i), top: `${TOP + lanes[k]! * LANE}px` }}
-          data-i={e.i}
+          style={{ left: X(e.i), width: `${Math.max(4, scale.gap)}px`, marginLeft: `${-Math.max(4, scale.gap) / 2}px` }}
           title={`${roundLabel(log, e.step.roundIndex)}: ${describeStep(log, e.step)}`}
           // Pointer presses are handled by the timeline (above); this is for the keyboard.
           onClick={(ev) => ev.detail === 0 && go(e.i)}
         />
       ))}
-      {marks.map((m) => (
-        <span key={m.i} class={`tl-mark k-${m.kind}`} style={{ left: pct(m.i) }} />
+      {marks.map((mk) => (
+        <span key={mk.i} class={`tl-mark k-${mk.kind}`} style={{ left: X(mk.i) }} />
       ))}
-      <span class="tl-cursor" style={{ left: pct(idx) }} />
+      <span class="tl-cursor" style={{ left: X(idx) }} />
     </div>
   );
 }

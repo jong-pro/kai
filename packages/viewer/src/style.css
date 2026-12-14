@@ -138,19 +138,20 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 .down { color: var(--large); }
 
 /* ---- timeline ---- */
-.timeline { position: relative; width: calc(var(--B) * var(--s, 1)); max-width: 100%; flex: none; height: 46px; margin-top: 8px; background: var(--line); border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+.timeline { position: relative; width: calc(var(--B) * var(--s, 1)); max-width: 100%; flex: none; height: 34px; margin-top: 8px; background: var(--line); border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; }
 .tl-round { position: absolute; top: 0; bottom: 0; border-left: 1px solid #b8aa8e; }
 .tl-label { white-space: nowrap; position: absolute; top: 1px; left: 2px; font: 9px system-ui, sans-serif; color: var(--dim); }
-.tl-mark { position: absolute; bottom: 3px; width: 6px; height: 12px; margin-left: -3px; border-radius: 2px; }
-/* Event markers (calls, riichi, wins, draws): a dot each, with a wider invisible hit area so they're easy to click. */
-.tl-ev { position: absolute; top: 14px; width: 14px; height: 14px; margin-left: -7px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
-.tl-ev::after { content: ""; position: absolute; left: 3px; top: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ev); box-shadow: 0 0 0 1px #fff9; transition: transform .1s; }
-.tl-ev:hover::after, .tl-ev.on::after { transform: scale(1.5); }
+/* Notes: small squares under the bars, in their size's colour. */
+.tl-mark { position: absolute; bottom: 2px; width: 6px; height: 5px; margin-left: -3px; border-radius: 1px; }
+/* Events (calls, riichi, wins, draws): a thin bar each, one row (reviewer.md, "Slim timeline"). */
+.tl-ev { position: absolute; top: 12px; bottom: 9px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 1; }
+.tl-ev::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--ev); }
+.tl-ev:hover::after, .tl-ev.on::after { width: 5px; margin-left: -2.5px; box-shadow: 0 0 0 1px #fff; }
 .tl-ev.e-call { --ev: #3d7fb8; }
 .tl-ev.e-riichi { --ev: #e0a21a; }
 .tl-ev.e-win { --ev: #d2453a; }
 .tl-ev.e-draw { --ev: #8a8170; }
-.tl-cursor { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink); }
+.tl-cursor { position: absolute; top: 0; bottom: 0; z-index: 2; pointer-events: none; width: 2px; margin-left: -1px; background: var(--ink); }
 .k-small { --k: var(--small); }
 .k-medium { --k: var(--medium); }
 .k-large { --k: var(--large); }
@@ -417,8 +418,7 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 }
 /* Touch screens: bigger targets for the timeline's event dots (main.tsx lays them out to match). */
 @media (pointer: coarse) {
-  .tl-ev { width: 20px; height: 20px; margin-left: -10px; }
-  .tl-ev::after { left: 5px; top: 5px; width: 10px; height: 10px; }
+  .timeline { height: 38px; }
 }
 
 /* ---- jong.pro app switcher (the ▾ left of the logo) and the home screen's strip ---- */

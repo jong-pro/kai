@@ -225,10 +225,17 @@ An annotation is attached to one step. It holds:
   A widget stores only its kind and options (for example which opponents), so it always matches the log.
 
 **Viewing:** a step with an annotation is marked on the timeline in its size's colour. The timeline also marks the hand's
-big moments with a dot each, coloured by kind (calls blue, riichi gold, wins red, draws grey): hovering one names
-it, clicking jumps there, and dots too close together stack into extra rows so each stays easy to hit. The side panel shows the
+big moments, coloured by kind (calls blue, riichi gold, wins red, draws grey): hovering one names it, clicking
+jumps there (see Slim timeline). The side panel shows the
 notes at the current step only; later steps stay hidden until you reach them. An index lists every annotation for
 jumping.
+
+**Slim timeline** (Status: Accepted and built, 2026-12-14; mockup on the owner's private claude.ai canvas "Kai slim timeline
+mockups"): one row, about 34px tall, in place of dots stacked into rows. Each event is a thin bar in its colour,
+notes are small squares under the bars, round labels stay at the top. Where events crowd, that stretch of the bar
+widens and quiet stretches shrink, so no two bars are closer than 6px (on a narrow phone, as close as fits); clicks
+and drags map back through the same stretch (`src/timeline.ts`). A tap within a few px of a bar jumps to its event; a
+round label that would run into the next is left out. The height saved goes to the board.
 
 **Editing:** Review opens a draft of the review (and the notes drawer). At any of the reviewed player's moves, "Add note" opens the editor
 in the side panel (size, text, preferred, insert widget). Notes can be edited, moved to another step or deleted.
