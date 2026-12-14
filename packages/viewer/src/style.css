@@ -87,10 +87,12 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 .layer.r0 { --tw: var(--hw); --th: var(--hh); }
 /*
  * Player badge (Table.tsx): as M-League's viewer, the wind and name on one line hugging the left end of the hand,
- * and the picture, when one is set, above them; no box. On the viewer's side it stops short of the pond.
+ * and the picture, when one is set, above them; no box. The name line sits below the lowest pond row, so the
+ * viewer's own badge takes the same width as the others (its picture is narrower than the space before the pond).
+ * A name may run as wide as a 13-tile hand (in board units, so it scales with the board); only a call word, the
+ * riichi tile's lift or an added-kan stack ever reach that line, and only for a step.
  */
-.pbadge { position: absolute; left: calc(50% - 7 * var(--tw) - 5px); bottom: calc(12px + var(--th) + 6px); max-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: #f3ead8; font: 16px system-ui, sans-serif; text-shadow: 0 1px 2px #0006; }
-.layer.r0 .pbadge { max-width: calc(7 * var(--tw) - 3 * var(--W) - 15px); }
+.pbadge { position: absolute; left: calc(50% - 7 * var(--tw) - 5px); bottom: calc(12px + var(--th) + 6px); max-width: calc(13 * var(--tw)); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: #f3ead8; font: 16px system-ui, sans-serif; text-shadow: 0 1px 2px #0006; }
 .pbadge .pic { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; }
 /* Pictures stay upright for the viewer, as M-League's: each turns back by its seat's rotation (they're square). */
 .layer.r1 .pbadge .pic { transform: rotate(90deg); }
