@@ -15,6 +15,7 @@ import {
   type TableState,
   type Tile,
 } from "@kai/engine";
+import { useState } from "preact/hooks";
 import type { Widget } from "./review.ts";
 import { T, longName } from "./tiles.tsx";
 import { ValueWidget } from "./ValueWidget.tsx";
@@ -128,28 +129,54 @@ const label = (f: DangerFact) =>
 const level = (f: DangerFact) =>
   f.category === "genbutsu" ? "safe" : f.rms === undefined ? "" : f.rms.percent < 3.5 ? "low" : f.rms.percent < 7 ? "mid" : "high";
 
+/** The page opened first: the opponent in riichi (the earliest declarer if several), else the first in seat order. */
+const firstPage = (s: TableState, opponents: number[]) => {
+  const inRiichi = opponents.filter((o) => s.riichi[o]).sort((a, b) => s.riichi[a]!.seq - s.riichi[b]!.seq);
+  return inRiichi[0] ?? opponents[0]!;
+};
+
 function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
   const s = ctx.state;
   const table = dangerTable(s, ctx.seat, against?.filter((o) => o !== ctx.seat && o < s.players));
   const name = (o: number) => seatName(ctx.log, o);
+  // One opponent per page, paged with arrows by the name (owner, 2026-12-14). The page is view state, not saved.
+  const [picked, setPicked] = useState<number | undefined>(undefined);
+  const ops = table.opponents;
+  const opp = picked !== undefined && ops.includes(picked) ? picked : firstPage(s, ops);
+  const col = ops.indexOf(opp);
+  const turn = (d: number) => setPicked(ops[(col + d + ops.length) % ops.length]);
   return (
     <div>
       <table class="wtable danger">
         <thead>
           <tr>
             <th>{m.tileCol}</th>
-            {table.opponents.map((o) => (
-              <th key={o}>
-                {m.vs(name(o))}
-                {s.riichi[o] ? <span class="tag">{m.riichi}</span> : null}
-              </th>
-            ))}
+            <th>
+              <div class="dpager">
+                {ops.length > 1 ? (
+                  <button class="dpage" title={m.prevOpponent} aria-label={m.prevOpponent} onClick={() => turn(-1)}>
+                    ‹
+                  </button>
+                ) : null}
+                <span class="dwho">
+                  {m.vs(name(opp))}
+                  {s.riichi[opp] ? <span class="tag">{m.riichi}</span> : null}
+                  {ops.length > 1 ? <span class="dim dcount"> {col + 1}/{ops.length}</span> : null}
+                </span>
+                {ops.length > 1 ? (
+                  <button class="dpage" title={m.nextOpponent} aria-label={m.nextOpponent} onClick={() => turn(1)}>
+                    ›
+                  </button>
+                ) : null}
+              </div>
+            </th>
           </tr>
         </thead>
         <tbody>
           {table.rows.map((r, i) => {
             const isActual = ctx.actual !== undefined && kind(ctx.actual) === kind(r.tile);
             const isPref = ctx.preferred !== undefined && kind(ctx.preferred) === kind(r.tile);
+            const f = r.facts[col]!;
             return (
               <tr key={i} class={`${isActual ? "actual" : ""} ${isPref ? "prefrow" : ""}`}>
                 <td>
@@ -157,21 +184,19 @@ function Danger({ ctx, against }: { ctx: Ctx; against?: number[] }) {
                   {isActual ? <span class="tag">{m.played}</span> : null}
                   {isPref ? <span class="tag pref">{m.preferredTag}</span> : null}
                 </td>
-                {r.facts.map((f, j) => (
-                  <td key={j} class={`dz ${level(f)}`} title={f.notes.join(" ")}>
-                    <div>
-                      <b>{label(f)}</b>
-                      {f.genbutsu === "passed-after-riichi" ? m.passedAfterRiichi : ""}
-                      {f.dora ? <span class="tag dora">{f.dora === "dora" ? m.dora : m.nextToDora}</span> : null}
-                    </div>
-                    <div class="dim">
-                      {f.rms ? `${f.rms.percent}%` : ""}
-                      {f.riichibook ? ` · ${f.riichibook}` : ""}
-                      {f.category === "honor" || f.category === "honor-tanki-only" ? ` · ${m.seen(f.copiesSeen)}` : ""}
-                      {f.category === "non-suji" && f.oneChanceSides ? ` · ${m.oneChance}` : ""}
-                    </div>
-                  </td>
-                ))}
+                <td class={`dz ${level(f)}`} title={f.notes.join(" ")}>
+                  <div>
+                    <b>{label(f)}</b>
+                    {f.genbutsu === "passed-after-riichi" ? m.passedAfterRiichi : ""}
+                    {f.dora ? <span class="tag dora">{f.dora === "dora" ? m.dora : m.nextToDora}</span> : null}
+                  </div>
+                  <div class="dim">
+                    {f.rms ? `${f.rms.percent}%` : ""}
+                    {f.riichibook ? ` · ${f.riichibook}` : ""}
+                    {f.category === "honor" || f.category === "honor-tanki-only" ? ` · ${m.seen(f.copiesSeen)}` : ""}
+                    {f.category === "non-suji" && f.oneChanceSides ? ` · ${m.oneChance}` : ""}
+                  </div>
+                </td>
               </tr>
             );
           })}

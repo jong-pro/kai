@@ -155,3 +155,9 @@ reviewer.md "Camera". Source: owner, 2026-12-13/14.
 ## D-028 Six-block widget dropped (2026-12-14)
 How a hand splits into blocks is interpretation, and the automatic split could show more than six blocks under a
 "six blocks" label. Block talk goes in the note text; older reviews carrying the widget just lose it. Source: owner.
+
+## D-029 Danger widget: one opponent per page (2026-12-14)
+Three opponents side by side never fit the drawer. The widget shows one opponent at a time, paged with ‹ › arrows
+by the name (arrows, not tabs: owner). It opens on the riichi player, else the first opponent. The page is view
+state; the widget still stores only `against`, so reviews and links are unchanged. Spec: reviewer.md "Annotations".
+Source: owner, 2026-12-14.

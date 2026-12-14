@@ -217,6 +217,9 @@ An annotation is attached to one step. It holds:
     Tenhou's 牌理 (owner, 2026-12-14).
   - *Danger:* every tile in hand against each opponent, or the chosen ones (genbutsu, suji, kabe/one-chance,
     honours by copies seen, dora proximity), with RiichiBook ranks and RMS percentages.
+    One opponent per page (owner, 2026-12-14): ‹ › arrows either side of "vs <name>" page through them, with a
+    count (2/3). It opens on the opponent in riichi (the earliest declarer if several), else the first in seat order.
+    The page shown is view state, not saved in the review.
   - *Value* (owner, 2026-12-07): what the hand is worth at tenpai, for this player's seat (dealer or not), dama and
     with riichi. Tenpai now or one cut away: each tenpai cut with its waits, live copies, and ron/tsumo values. One
     step from tenpai: each tile that brings tenpai (live copies), the best cut after it, and the value range of that
