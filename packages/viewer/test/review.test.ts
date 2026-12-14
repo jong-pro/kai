@@ -36,6 +36,25 @@ describe("opening", () => {
     expect(parseLog(r.log).rounds.length).toBeGreaterThan(0);
   });
 
+  it("joins hands pasted one per line (viewer links or JSON) into one game, in round order", () => {
+    const json = JSON.parse(t6);
+    const one = (r: unknown) => JSON.stringify({ ...json, log: [r] });
+    const rounds = json.log as unknown[];
+    const lines = rounds.map((r, i) => (i % 2 ? one(r) : `https://tenhou.net/5/#json=${one(r)}`));
+    lines.reverse();
+    lines.push(lines[0]!); // a hand given twice
+    const r = openText(lines.join("\n"));
+    expect((r.log as { log: unknown[] }).log).toEqual(rounds);
+    expect(parseLog(r.log).rounds.length).toBe(rounds.length);
+  });
+
+  it("refuses hands from another game in one paste", () => {
+    const json = JSON.parse(t6);
+    const a = JSON.stringify({ ...json, log: [json.log[0]] });
+    const b = JSON.stringify({ ...json, name: ["W", "X", "Y", "Z"], log: [json.log[1]] });
+    expect(() => openText(`${a}\n${b}`)).toThrow(/Line 2/);
+  });
+
   it("opens a bare log on the seat named 私, but a review on its saved seat", () => {
     const json = JSON.parse(t6);
     json.name[2] = "私";

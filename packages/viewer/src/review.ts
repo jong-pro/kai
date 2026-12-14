@@ -171,18 +171,10 @@ export function openText(text: string): Review {
   if (t.startsWith("<")) {
     review = newReview({ mjlog: t });
   } else {
-    let json: unknown;
-    let pov = 0;
-    const jsonStart = t.indexOf("{");
-    // A Tenhou viewer URL: https://tenhou.net/6/#json={...}&tw=2 (often percent-encoded).
-    const url = /json=([^&]+)/.exec(t);
-    try {
-      json = JSON.parse(url ? decodeURIComponent(url[1]!) : t.slice(Math.max(0, jsonStart)));
-    } catch {
-      throw new OpenError(m.errNotLog);
-    }
-    const tw = /[?&#]tw=(\d)/.exec(t);
-    if (tw) pov = Number(tw[1]);
+    // Several hands, one per line (each a viewer link or a JSON log, as one-hand exports come): one game.
+    const lines = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const bundle = lines.length > 1 && lines.every((l) => /json=/.test(l) || (l.startsWith("{") && l.endsWith("}")));
+    const { json, pov } = bundle ? joinHands(lines.map(readJson)) : readJson(t);
     if (isReview(json)) {
       review = json;
       isNew = false;
@@ -201,6 +193,43 @@ export function openText(text: string): Review {
     throw new OpenError(m.errReplay((e as Error).message));
   }
   return review;
+}
+
+/** One JSON log, bare or in a Tenhou viewer URL (https://tenhou.net/6/#json={...}&tw=2, often percent-encoded). */
+function readJson(t: string): { json: unknown; pov: number } {
+  const url = /json=([^&\n]+)/.exec(t);
+  let json: unknown;
+  try {
+    json = JSON.parse(url ? decodeURIComponent(url[1]!) : t.slice(Math.max(0, t.indexOf("{"))));
+  } catch {
+    throw new OpenError(m.errNotLog);
+  }
+  const tw = /[?&#]tw=(\d)/.exec(t);
+  return { json, pov: tw ? Number(tw[1]) : 0 };
+}
+
+/**
+ * Hands pasted one per line become one game: the first hand's header (title, names, rules) and every hand's rounds,
+ * in round order, a hand given twice kept once. Hands from another game (other players or rules) are refused.
+ */
+function joinHands(hands: { json: unknown; pov: number }[]): { json: Tenhou6; pov: number } {
+  const logs = hands.map(({ json }) => {
+    if (!json || typeof json !== "object" || !Array.isArray((json as Tenhou6).log)) throw new OpenError(m.errNotT6);
+    return json as Tenhou6;
+  });
+  const first = logs[0]!;
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  logs.forEach((l, i) => {
+    if (!same(l.name, first.name) || !same(l.rule, first.rule)) throw new OpenError(m.errOtherGame(i + 1));
+  });
+  const seen = new Set<string>();
+  const rounds = logs.flatMap((l) => l.log).filter((r) => {
+    const k = JSON.stringify(r);
+    return !seen.has(k) && (seen.add(k), true);
+  });
+  const key = (r: unknown[]) => r[0] as number[];
+  rounds.sort((a, b) => key(a)[0]! - key(b)[0]! || key(a)[1]! - key(b)[1]!);
+  return { json: { ...first, log: rounds }, pov: hands[0]!.pov };
 }
 
 function isReview(x: unknown): x is Review {
