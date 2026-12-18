@@ -2,7 +2,7 @@
  * The review file (reviewer.md, "Files and sharing"): one JSON document holding the log and the annotations.
  * Opening accepts a review, a tenhou.net/6 JSON log (or a Tenhou viewer URL carrying one), or Tenhou mjlog XML.
  */
-import { parseMjlog, parseTenhou6, type GameLog, type Tenhou6 } from "@kai/engine";
+import { isKaiLog, parseKaiLog, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6 } from "@kai/engine";
 import { m } from "./i18n.ts";
 
 export type NoteKind = "small" | "medium" | "large" | "good";
@@ -28,8 +28,8 @@ export interface Annotation {
   widgets: Widget[];
 }
 
-/** The log as given: tenhou.net/6 JSON, or mjlog XML text. */
-export type RawLog = Tenhou6 | { mjlog: string };
+/** The log as given: tenhou.net/6 JSON, mjlog XML text, or a kai-log (docs/kai-log.md). */
+export type RawLog = Tenhou6 | { mjlog: string } | KaiLog;
 
 export interface Review {
   format: "kai-review";
@@ -81,6 +81,7 @@ function cleanPlayers(x: unknown): PlayerInfo[] | undefined {
 
 export function parseLog(raw: RawLog): GameLog {
   if ("mjlog" in raw) return parseMjlog(raw.mjlog);
+  if (isKaiLog(raw)) return parseKaiLog(raw);
   return parseTenhou6(raw);
 }
 
@@ -88,7 +89,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export function newReview(log: RawLog, pov = 0): Review {
   const t6 = log as Tenhou6 & { title?: string[] };
-  const title = "mjlog" in log ? "Tenhou game" : t6.title?.filter(Boolean).join(" ") || t6.ref || "Game";
+  const title = "mjlog" in log ? "Tenhou game" : isKaiLog(log) ? log.title || "Game" : t6.title?.filter(Boolean).join(" ") || t6.ref || "Game";
   return { format: "kai-review", version: 1, title, reviewer: "", created: today(), pov, handsOpen: false, log, annotations: [] };
 }
 
@@ -139,7 +140,7 @@ export async function openInput(text: string, fetchFn: typeof fetch = fetch): Pr
   }
   const review = openText(t);
   const raw = review.log as Tenhou6;
-  const ref = !("mjlog" in review.log) ? TENHOU_ID.exec(raw.ref ?? "")?.[1] : undefined;
+  const ref = !("mjlog" in review.log) && !isKaiLog(review.log) ? TENHOU_ID.exec(raw.ref ?? "")?.[1] : undefined;
   if (review.annotations.length === 0 && ref && raw.log.length === 1) {
     try {
       const full = openText(await fetchTenhouLog(ref, fetchFn));
@@ -178,6 +179,7 @@ export function openText(text: string): Review {
       review = json;
       isNew = false;
     }
+    else if (isKaiLog(json)) review = newReview(json, pov);
     else if (json && typeof json === "object" && Array.isArray((json as Tenhou6).log)) review = newReview(json as Tenhou6, pov);
     else throw new OpenError(m.errNotT6);
   }

@@ -2,9 +2,9 @@
  * The table: four seat layers rotated around a centre square (layout after killerducky/killer_mortal_gui, MIT).
  * The viewed seat sits at the bottom.
  */
-import { kind, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
+import { handCountIssue, isUnknown, kind, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { seatName } from "./describe.ts";
+import { fmtPoints, seatName } from "./describe.ts";
 import { safePicture, type PlayerInfo } from "./review.ts";
 import { m } from "./i18n.ts";
 import { ResultPanel } from "./Result.tsx";
@@ -93,7 +93,7 @@ export function Table({ log, step, pov, handsOpen, preferredTile, actor, players
           onWatch={onWatch && seat !== pov ? () => onWatch(seat) : undefined}
         />
       ))}
-      {step.kind === "result" || step.kind === "ryuukyoku" ? <ResultPanel key={step.id} log={log} step={step} pov={pov} /> : null}
+      {step.kind === "result" || step.kind === "ryuukyoku" || step.kind === "penalty" ? <ResultPanel key={step.id} log={log} step={step} pov={pov} /> : null}
     </div>
   );
 }
@@ -130,8 +130,11 @@ function Seat({
   const drawnForRiichi = step.kind === "riichi" && step.seat === seat ? s.drawn?.tile : undefined;
   const all = [...s.hands[seat]!];
   // A discard from the hand (tedashi) leaves a gap where the tile was, with this turn's drawn tile still apart on the
-  // right; the hand closes up at the next step. A tsumogiri just loses the tile on the right.
-  const tedashi = step.kind === "discard" && step.seat === seat && step.tile !== undefined && step.tile !== step.held ? step.tile : undefined;
+  // right; the hand closes up at the next step. A tsumogiri just loses the tile on the right. When it isn't known
+  // which it was (a kai-log, native-log.md), neither: the drawn tile has merged and the row is closed up already.
+  const ev = step.event?.type === "discard" ? step.event : undefined;
+  const ownDiscard = step.kind === "discard" && step.seat === seat && step.tile !== undefined;
+  const tedashi = ownDiscard && ev?.tsumogiri === false ? step.tile : undefined;
   const apart = drawn ?? drawnForRiichi ?? (tedashi !== undefined ? step.held : undefined);
   if (apart !== undefined) all.splice(all.lastIndexOf(apart), 1);
   if (tedashi !== undefined) all.push(tedashi);
@@ -181,6 +184,7 @@ function Seat({
               <b>{seatName(log, seat)}</b>
             </>
           )}
+          <HandFlags step={step} seat={seat} />
         </div>
       </div>
       {s.riichi[seat]?.accepted ? <div class="stick" title={m.riichiStick} /> : null}
@@ -189,15 +193,16 @@ function Seat({
         {diffFrom !== undefined && diffFrom !== seat
           ? (() => {
               const d = s.scores[seat]! - s.scores[diffFrom]!;
+              if (!Number.isFinite(d)) return <span>—</span>;
               return <span class={d > 0 ? "ahead" : d < 0 ? "behind" : ""}>{(d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d).toLocaleString("en-US")}</span>;
             })()
-          : s.scores[seat]!.toLocaleString("en-US")}
+          : fmtPoints(s.scores[seat]!)}
       </div>
       <Pond pond={s.ponds[seat]!} lastDiscard={lastDiscard} />
       <div class="hand">
         <div class="concealed">
           {row.map(({ t, slot, shown }, i) =>
-            open || shown ? (
+            open || shown || isUnknown(t) ? (
               <T key={i} t={t} cls={cls(t) + (slot ? " slot" : "") + (shown ? shownCls : "")} title={shown ? m.shownTile(longName(t)) : undefined} />
             ) : (
               <Back key={i} cls={"back" + (slot ? " slot" : "")} />
@@ -209,7 +214,7 @@ function Seat({
           {ronTile !== undefined ? (
             <T t={ronTile} cls={`${pos === 0 ? "mine" : ""} fresh`} />
           ) : apart !== undefined ? (
-            open || apartShown ? (
+            open || apartShown || isUnknown(apart) ? (
               <T
                 t={apart}
                 cls={cls(apart) + (step.kind === "draw" && step.seat === seat ? " fresh" : "") + (apartShown ? shownCls : "")}
@@ -231,6 +236,24 @@ function Seat({
   );
 }
 
+/** Irregular play on the badge (kai-log): the table's dead-hand ruling, and a hand count that's wrong for its melds. */
+function HandFlags({ step, seat }: { step: Step; seat: number }) {
+  const s = step.state;
+  // At a win or draw the hands are as they ended; the count isn't news there.
+  const issue = step.kind === "win" || step.kind === "result" ? undefined : handCountIssue(s, seat);
+  if (!issue && !s.dead[seat]) return null;
+  return (
+    <span class="hflags">
+      {s.dead[seat] ? <span class="hflag dead">{m.deadHand}</span> : null}
+      {issue ? (
+        <span class="hflag" title={m.countTip(issue.count, issue.expected)}>
+          {issue.kind === "shouhai" ? m.shouhai(issue.count) : m.taahai(issue.count)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function Pond({ pond, lastDiscard }: { pond: PondTile[]; lastDiscard: boolean }) {
   // Called tiles leave the pond; if the riichi tile was called, the next tile is turned sideways instead.
   let sidewaysPending = false;
@@ -248,8 +271,8 @@ function Pond({ pond, lastDiscard }: { pond: PondTile[]; lastDiscard: boolean })
         <T
           key={i}
           t={p.tile}
-          cls={`${sideways ? "sideways" : ""} ${p.tsumogiri ? "tg" : ""} ${lastDiscard && p === last ? "latest" : ""}`}
-          title={`${longName(p.tile)}${p.tsumogiri ? m.tsumogiriMark : ""}${p.riichi ? m.riichiMark : ""}`}
+          cls={`${sideways ? "sideways" : ""} ${p.tsumogiri ? "tg" : p.tsumogiri === null ? "unsure" : ""} ${lastDiscard && p === last ? "latest" : ""}`}
+          title={`${longName(p.tile)}${p.tsumogiri ? m.tsumogiriMark : p.tsumogiri === null ? m.unsureMark : ""}${p.riichi ? m.riichiMark : ""}`}
         />
       ))}
     </div>

@@ -4,11 +4,12 @@
  * draws count), matching the turn numbers in data/reviews.
  */
 import type { Event, GameLog, Round } from "./log.ts";
-import { kind, removeTile, type Tile } from "./tiles.ts";
+import { kind, removeTile, UNKNOWN, type Tile } from "./tiles.ts";
 
 export interface PondTile {
   tile: Tile;
-  tsumogiri: boolean;
+  /** Null when not known whether it was the tile just drawn. */
+  tsumogiri: boolean | null;
   /** The riichi declaration tile. */
   riichi: boolean;
   /** Taken by another player's call (shown greyed in a pond, not counted twice). */
@@ -64,6 +65,10 @@ export interface TableState {
   lastKakan?: { seat: number; tile: Tile };
   /** Index into round.events of the last applied event (-1 = start). */
   eventIndex: number;
+  /** Per seat: the table ruled the hand dead (a `deadHand` event). */
+  dead: boolean[];
+  /** The seat that drew or called and hasn't discarded yet: its hand holds one tile more than between turns. */
+  holding?: number;
 }
 
 export function roundName(round: number): string {
@@ -99,6 +104,7 @@ export function initialState(log: GameLog, roundIndex: number): TableState {
     interruptions: [],
     eventIndex: -1,
     wallLeft: n === 4 ? 70 : 55,
+    dead: new Array<boolean>(n).fill(false),
   };
 }
 
@@ -107,8 +113,21 @@ export function apply(s: TableState, e: Event): void {
   s.eventIndex++;
   // A round's result leaves the table as it was at the win (drawn tile, rinshan and chankan flags intact).
   if (e.type === "agari" || e.type === "ryuukyoku") return;
+  if (e.type === "deadHand") {
+    s.dead[e.seat] = true;
+    return;
+  }
+  if (e.type === "penalty") {
+    e.deltas.forEach((d, i) => (s.scores[i] = s.scores[i]! + d));
+    return;
+  }
+  if (e.type === "show") {
+    show(s.hands[e.seat]!, e.tiles);
+    return;
+  }
+  const drawnBefore = s.drawn;
   s.drawn = undefined;
-  const rinshan = e.type === "draw" && s.pendingRinshan === e.seat;
+  const rinshan = e.type === "draw" && (e.rinshan ?? s.pendingRinshan === e.seat);
   // A dora flip between a kan and its replacement draw doesn't break the link.
   const rinshanSeatBeforeDora = s.pendingRinshan;
   const lastKakanBeforeDora = s.lastKakan;
@@ -121,12 +140,16 @@ export function apply(s: TableState, e: Event): void {
   switch (e.type) {
     case "draw":
       s.hands[e.seat]!.push(e.tile);
+      s.holding = e.seat;
       s.turns[e.seat]!++;
       s.wallLeft--;
       s.drawn = { seat: e.seat, tile: e.tile, rinshan };
       break;
     case "discard": {
-      removeTile(s.hands[e.seat]!, e.tile);
+      // A tsumogiri of a tile drawn unseen: the unseen tile was this one (not a copy the hand is known to hold).
+      const unseenDraw = e.tsumogiri === true && drawnBefore?.seat === e.seat && drawnBefore.tile === UNKNOWN;
+      removeTile(s.hands[e.seat]!, unseenDraw ? UNKNOWN : e.tile);
+      if (s.holding === e.seat) s.holding = undefined;
       s.seq++;
       const own = s.riichi[e.seat];
       if (own && own.seq < s.seq) own.ippatsu = false;
@@ -147,6 +170,7 @@ export function apply(s: TableState, e: Event): void {
       const last = pond[pond.length - 1];
       if (last && kind(last.tile) === kind(e.called)) last.called = true;
       s.melds[e.seat]!.push({ kind: e.kind, tiles: [...e.own, e.called], called: e.called, from: e.from });
+      s.holding = e.seat;
       s.turns[e.seat]!++;
       if (e.kind === "daiminkan") s.pendingRinshan = e.seat;
       breakIppatsu();
@@ -235,10 +259,54 @@ export function positionAt(log: GameLog, ref: PositionRef): TableState {
   throw new Error(`position not reached: ${JSON.stringify(ref)}`);
 }
 
-/** Copies of each kind (34 slots) visible to `seat`: own hand, all ponds (called tiles once), all melds, dora indicators. */
+/** Turn unknown tiles of `hand` into `tiles`. Tiles the hand already shows count toward them; throws if too few
+ * unknown tiles are left for the rest. */
+export function show(hand: Tile[], tiles: Tile[]): void {
+  const known = hand.filter((t) => t !== UNKNOWN);
+  for (const t of tiles) {
+    if (t === UNKNOWN) continue;
+    const i = known.indexOf(t) >= 0 ? known.indexOf(t) : known.findIndex((x) => kind(x) === kind(t));
+    if (i >= 0) {
+      known.splice(i, 1);
+      continue;
+    }
+    const u = hand.indexOf(UNKNOWN);
+    if (u < 0) throw new Error(`can't show ${t}: no unseen tile left in the hand`);
+    hand[u] = t;
+  }
+}
+
+/** True when any tile of the seat's hand is unknown. */
+export function handUnknown(s: TableState, seat: number): boolean {
+  return s.hands[seat]!.includes(UNKNOWN);
+}
+
+/**
+ * Shouhai or taahai: the seat's concealed tiles against what its melds allow (13 − 3 per meld between turns, one more
+ * while it holds a drawn or called tile). Undefined when the count is right.
+ */
+export function handCountIssue(s: TableState, seat: number): { count: number; expected: number; kind: "shouhai" | "taahai" } | undefined {
+  const melds = s.melds[seat]!.filter((m) => m.kind !== "kita").length;
+  const holding = s.holding === seat && s.pendingRinshan !== seat ? 1 : 0;
+  const expected = 13 - 3 * melds + holding;
+  const count = s.hands[seat]!.length;
+  if (count === expected) return undefined;
+  return { count, expected, kind: count < expected ? "shouhai" : "taahai" };
+}
+
+/** Whether the engine's hand calculators (shanten, efficiency, value, call chances) can read this hand: every tile
+ * known, the count right, and not ruled dead. */
+export function handReadable(s: TableState, seat: number): boolean {
+  return !s.dead[seat] && !handUnknown(s, seat) && !handCountIssue(s, seat);
+}
+
+/** Copies of each kind (34 slots) visible to `seat`: own hand, all ponds (called tiles once), all melds, dora indicators.
+ * Unknown tiles aren't counted. */
 export function visibleCounts(s: TableState, seat: number): number[] {
   const c = new Array<number>(34).fill(0);
-  const add = (t: Tile) => c[kind(t)]!++;
+  const add = (t: Tile) => {
+    if (t !== UNKNOWN) c[kind(t)]!++;
+  };
   s.hands[seat]!.forEach(add);
   for (const pond of s.ponds) for (const d of pond) if (!d.called) add(d.tile);
   for (const melds of s.melds) for (const m of melds) m.tiles.forEach(add);

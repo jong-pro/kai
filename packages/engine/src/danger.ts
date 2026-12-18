@@ -5,7 +5,7 @@
  */
 import { relative } from "./log.ts";
 import { visibleCounts, type TableState } from "./replay.ts";
-import { doraOf, isHonor, kind, norm, num, tileName, type Tile } from "./tiles.ts";
+import { doraOf, isHonor, kind, norm, num, tileName, UNKNOWN, type Tile } from "./tiles.ts";
 
 export type SideState = "suji" | "suji-of-riichi-tile" | "no-chance" | "one-chance" | "open";
 
@@ -231,14 +231,14 @@ export interface DangerTable {
   rows: { tile: Tile; name: string; facts: DangerFact[] }[];
 }
 
-/** One row per distinct tile in `me`'s hand, facts against each threatening opponent. */
+/** One row per distinct tile in `me`'s hand (unknown tiles left out), facts against each threatening opponent. */
 export function dangerTable(s: TableState, me: number, opponents?: number[]): DangerTable {
   const visible = visibleCounts(s, me);
   const others = Array.from({ length: s.players }, (_, i) => i).filter((i) => i !== me);
   const threats = opponents ?? (others.some((o) => s.riichi[o]) ? others.filter((o) => s.riichi[o]) : others);
   const seen = new Set<string>();
   const rows: DangerTable["rows"] = [];
-  for (const t of [...s.hands[me]!].sort((a, b) => kind(a) - kind(b) || a - b)) {
+  for (const t of s.hands[me]!.filter((x) => x !== UNKNOWN).sort((a, b) => kind(a) - kind(b) || a - b)) {
     const key = tileName(t);
     if (seen.has(key)) continue;
     seen.add(key);

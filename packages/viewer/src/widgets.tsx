@@ -5,6 +5,8 @@
 import {
   dangerTable,
   efficiency,
+  handCountIssue,
+  handUnknown,
   shanten,
   kind,
   toCounts,
@@ -42,7 +44,9 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
       <div class="wtitle">
         {m.widgetNames[w.kind]} <span class="dim">· {m.viewOf(seatName(ctx.log, ctx.seat))}</span>
       </div>
-      {w.kind === "efficiency" ? (
+      {w.kind !== "danger" && unreadable(ctx) ? (
+        <p class="dim">{unreadable(ctx)}</p>
+      ) : w.kind === "efficiency" ? (
         <Efficiency ctx={ctx} />
       ) : w.kind === "danger" ? (
         <Danger ctx={ctx} against={w.against} />
@@ -51,6 +55,18 @@ export function WidgetView({ w, ctx }: { w: Widget; ctx: Ctx }) {
       )}
     </div>
   );
+}
+
+/**
+ * Why the hand calculators can't read this hand (kai-log: unseen tiles, a wrong count, a dead hand), or undefined.
+ * They'd otherwise show plausible but wrong numbers. The danger widget reads only ponds and melds, so it still works.
+ */
+function unreadable(ctx: Ctx): string | undefined {
+  const s = ctx.state;
+  if (s.dead[ctx.seat]) return m.handDead;
+  if (handUnknown(s, ctx.seat)) return m.handUnknown;
+  if (handCountIssue(s, ctx.seat)) return m.handIrregular;
+  return undefined;
 }
 
 const shantenText = (n: number) => m.shanten(n);

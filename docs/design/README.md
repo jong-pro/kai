@@ -4,9 +4,12 @@
 |---|---|---|
 | [reviewer.md](reviewer.md) | Accepted | The annotated log viewer/editor (D-019) |
 | [danger.md](danger.md) | Accepted | Per-tile, per-opponent danger facts (the danger widget) |
+| [native-log.md](native-log.md) | Accepted | Kai's own log format, kai-log, for over-the-board games, irregular play and partial logs (D-030) |
 | [00-original-spec.md](00-original-spec.md) | — | The owner's original words (the first, dropped design) |
 | [decisions.md](decisions.md) | — | Decision log D-### |
 | [open-questions.md](open-questions.md) | — | Open questions Q-### |
+
+For anyone writing Kai files: [kai-log reference](../kai-log.md), schemas in [docs/schema](../schema/).
 
 Research: [review-engines.md](../research/review-engines.md) — mjai-reviewer, Mortal, akochan.
 

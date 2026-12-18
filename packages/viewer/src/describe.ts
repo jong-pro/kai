@@ -1,8 +1,11 @@
-import type { GameLog, Step } from "@kai/engine";
+import { formatTiles, type GameLog, type Step } from "@kai/engine";
 import { m } from "./i18n.ts";
 import { longName } from "./tiles.tsx";
 
 export const seatName = (log: GameLog, seat: number) => log.names[seat] || m.seat(seat);
+
+/** Points as shown; unknown (a partial kai-log) as a dash. */
+export const fmtPoints = (v: number) => (Number.isFinite(v) ? v.toLocaleString("en-US") : "—");
 
 /** A round's label: "E2-1" in English, "東2局 1本場" in Japanese. */
 export function roundLabel(log: GameLog, ri: number): string {
@@ -36,5 +39,13 @@ export function describeStep(log: GameLog, step: Step): string {
       return m.wins(who);
     case "ryuukyoku":
       return m.drawEnds;
+    case "show":
+      return m.shows(who, e?.type === "show" ? formatTiles(e.tiles) : "");
+    case "deadHand":
+      return m.deadHandRuled(who, e?.type === "deadHand" ? e.why : "");
+    case "penalty":
+      return m.penalty(who, e?.type === "penalty" ? e.why : "");
+    case "end":
+      return m.logEnds;
   }
 }

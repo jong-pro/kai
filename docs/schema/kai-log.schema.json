@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kai.jong.pro/schema/kai-log.schema.json",
+  "title": "kai-log v1",
+  "description": "Kai's own riichi mahjong log format: over-the-board games, irregular play (shouhai, taahai), the table's rulings, and tiles nobody saw. Reference: docs/kai-log.md. The schema checks shape only; Kai also replays the log and rejects tiles that aren't in a hand, more than 4 copies of a tile, more red fives than rules.aka, and lists (scores, deltas, haipai, names) whose length isn't `players`.",
+  "type": "object",
+  "required": ["format", "version", "players", "rounds"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "kai-log" },
+    "version": { "const": 1 },
+    "title": { "type": "string", "description": "Shown as the review's title when the log is opened." },
+    "players": { "enum": [3, 4] },
+    "names": { "type": "array", "items": { "type": "string" }, "maxItems": 4, "description": "One per seat, seat 0 first (East at the start of the game). Missing names show as the seat's wind." },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aka": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1, 1, 1],
+          "description": "Red fives per suit: man, pin, sou."
+        },
+        "length": { "enum": ["east", "south"] },
+        "start": { "type": "integer", "description": "Starting points." },
+        "name": { "type": "string", "description": "Free text naming the rule set, e.g. \"WRC\"." }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "platform": { "enum": ["otb", "tenhou", "majsoul", "other"], "default": "otb" },
+        "id": { "type": "string" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+      }
+    },
+    "rounds": { "type": "array", "items": { "$ref": "#/$defs/round" }, "description": "Any rounds of the game, in order; a partial game may hold only some." },
+    "final": { "$ref": "#/$defs/points", "description": "Final points by seat, when known." },
+    "start": {
+      "type": "object",
+      "required": ["round", "event"],
+      "additionalProperties": false,
+      "description": "The step a viewer opens on: an index into `rounds`, and an index into that round's `events` (the step of that event, or the next one that has a step).",
+      "properties": {
+        "round": { "type": "integer", "minimum": 0 },
+        "event": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "tile": {
+      "type": "string",
+      "pattern": "^(?:\\?|[0-9][mps]|[1-7]z)$",
+      "description": "One tile in mpsz: 1m–9m, 1p–9p, 1s–9s; 0m 0p 0s are red fives; 1z–7z are East South West North White Green Red; ? is a tile nobody saw."
+    },
+    "mpsz": {
+      "type": "string",
+      "pattern": "^(?:\\s*(?:\\?|[0-9]+[mps]|[1-7]+z))*\\s*$",
+      "description": "Tiles in mpsz, in order; a run of one suit shares its letter (\"1129m345p\"); ? is a tile nobody saw; spaces are ignored."
+    },
+    "seat": { "type": "integer", "minimum": 0, "maximum": 3, "description": "0 is the seat that was East at the start of the game; then counter-clockwise (South, West, North)." },
+    "points": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 4, "description": "One number per seat (length = players)." },
+    "round": {
+      "type": "object",
+      "required": ["round", "haipai", "events"],
+      "additionalProperties": false,
+      "properties": {
+        "round": { "type": "string", "pattern": "^[ESWN][1-4]$", "description": "E1…E4, S1…, W1…, N1…; sanma has no 4. The dealer follows: seat (number − 1)." },
+        "honba": { "type": "integer", "minimum": 0, "default": 0 },
+        "sticks": { "type": "integer", "minimum": 0, "default": 0, "description": "Riichi sticks on the table at the start." },
+        "scores": { "$ref": "#/$defs/points", "description": "Points by seat at the start. Leave out when unknown." },
+        "dora": { "$ref": "#/$defs/tile", "description": "The first dora indicator. Later indicators are dora events." },
+        "haipai": { "type": "array", "items": { "$ref": "#/$defs/mpsz" }, "minItems": 3, "maxItems": 4, "description": "The deal per seat (length = players): 13 tiles each, unless the deal itself was irregular." },
+        "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "description": "Everything that happened, in table order. A round may stop without a result (the record ends there)." }
+      }
+    },
+    "event": { "oneOf": [{ "$ref": "#/$defs/token" }, { "$ref": "#/$defs/object" }] },
+    "token": {
+      "type": "string",
+      "pattern": "^[0-3](?:[+^](?:\\?|[0-9][mps]|[1-7]z)|-(?:\\?|[0-9][mps]|[1-7]z)[*.]?R?|[cpka](?:\\?|[0-9]+[mps]|[1-7]+z)+|K(?:\\?|[0-9][mps]|[1-7]z)|f(?:4z)?)$",
+      "description": "Seat digit, action, tiles. + draw; ^ draw from the dead wall; - discard (suffix * tsumogiri, . from the hand, then R riichi); c chii / p pon / k daiminkan on the last discard, naming the caller's own tiles (2, 2, 3); a ankan (4 tiles); K kakan (the added tile); f kita."
+    },
+    "object": {
+      "oneOf": [
+        { "$ref": "#/$defs/draw" },
+        { "$ref": "#/$defs/discard" },
+        { "$ref": "#/$defs/riichi" },
+        { "$ref": "#/$defs/call" },
+        { "$ref": "#/$defs/ankan" },
+        { "$ref": "#/$defs/kakan" },
+        { "$ref": "#/$defs/kita" },
+        { "$ref": "#/$defs/dora" },
+        { "$ref": "#/$defs/agari" },
+        { "$ref": "#/$defs/ryuukyoku" },
+        { "$ref": "#/$defs/show" },
+        { "$ref": "#/$defs/deadHand" },
+        { "$ref": "#/$defs/penalty" }
+      ]
+    },
+    "draw": {
+      "type": "object",
+      "required": ["t", "seat", "tile"],
+      "additionalProperties": false,
+      "properties": {
+        "t": { "const": "draw" },
+        "seat": { "$ref": "#/$defs/seat" },
+        "tile": { "$ref": "#/$defs/tile" },
+        "rinshan": { "type": "boolean", "description": "From the dead wall. Default: true right after the seat's kan or kita, else false." }
+      }
+    },
+    "discard": {
+      "type": "object",
+      "required": ["t", "seat", "tile"],
+      "additionalProperties": false,
+      "properties": {
+        "t": { "const": "discard" },
+        "seat": { "$ref": "#/$defs/seat" },
+        "tile": { "$ref": "#/$defs/tile" },
+        "tsumogiri": { "type": ["boolean", "null"], "description": "true: the tile just drawn; false: from the hand; null: not known. Default: null right after an unseen (?) draw, else false." },
+        "riichi": { "type": "boolean", "default": false },
+        "open": { "$ref": "#/$defs/mpsz", "description": "Open riichi: the tiles shown. Needs riichi." }
+      }
+    },
+    "riichi": {
+      "type": "object",
+      "required": ["t", "seat", "tile"],
+      "additionalProperties": false,
+      "description": "A discard declaring riichi. The stick goes in by itself unless the declaring tile is won on.",
+      "properties": {
+        "t": { "const": "riichi" },
+        "seat": { "$ref": "#/$defs/seat" },
+        "tile": { "$ref": "#/$defs/tile" },
+        "tsumogiri": { "type": ["boolean", "null"] },
+        "open": { "$ref": "#/$defs/mpsz", "description": "Open riichi (2 han): the tiles shown, which must be in the hand after the discard." }
+      }
+    },
+    "call": {
+      "type": "object",
+      "required": ["t", "seat", "kind", "called", "from", "own"],
+      "additionalProperties": false,
+      "description": "A call written out in full, for one the token can't express (a tile that wasn't the last discard).",
+      "properties": {
+        "t": { "const": "call" },
+        "seat": { "$ref": "#/$defs/seat" },
+        "kind": { "enum": ["chi", "pon", "daiminkan"] },
+        "called": { "$ref": "#/$defs/tile" },
+        "from": { "$ref": "#/$defs/seat" },
+        "own": { "$ref": "#/$defs/mpsz", "description": "The caller's own tiles: 2 (chi, pon) or 3 (daiminkan)." }
+      }
+    },
+    "ankan": {
+      "type": "object",
+      "required": ["t", "seat", "tiles"],
+      "additionalProperties": false,
+      "properties": { "t": { "const": "ankan" }, "seat": { "$ref": "#/$defs/seat" }, "tiles": { "$ref": "#/$defs/mpsz" } }
+    },
+    "kakan": {
+      "type": "object",
+      "required": ["t", "seat", "tile"],
+      "additionalProperties": false,
+      "properties": { "t": { "const": "kakan" }, "seat": { "$ref": "#/$defs/seat" }, "tile": { "$ref": "#/$defs/tile", "description": "The tile added to the seat's pon." } }
+    },
+    "kita": {
+      "type": "object",
+      "required": ["t", "seat"],
+      "additionalProperties": false,
+      "properties": { "t": { "const": "kita" }, "seat": { "$ref": "#/$defs/seat" }, "tile": { "$ref": "#/$defs/tile", "default": "4z" } }
+    },
+    "dora": {
+      "type": "object",
+      "required": ["t", "indicator"],
+      "additionalProperties": false,
+      "description": "A new dora indicator, where it was flipped (after a kan, or after the discard that follows an open kan).",
+      "properties": { "t": { "const": "dora" }, "indicator": { "$ref": "#/$defs/tile" } }
+    },
+    "agari": {
+      "type": "object",
+      "required": ["t", "seat", "from", "deltas"],
+      "additionalProperties": false,
+      "description": "A win. Two or three ron wins are one agari each.",
+      "properties": {
+        "t": { "const": "agari" },
+        "seat": { "$ref": "#/$defs/seat", "description": "The winner." },
+        "from": { "$ref": "#/$defs/seat", "description": "Who dealt in; the winner's own seat for tsumo." },
+        "tile": { "$ref": "#/$defs/tile", "description": "The winning tile." },
+        "deltas": { "$ref": "#/$defs/points", "description": "Point change by seat, honba and riichi sticks included." },
+        "han": { "type": "integer" },
+        "fu": { "type": "integer" },
+        "points": { "type": "integer", "description": "Hand value before honba and sticks (ron: the payment; tsumo: the total paid)." },
+        "yaku": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "han"],
+            "additionalProperties": false,
+            "properties": { "id": { "type": "string", "description": "A Kai yaku id (docs/kai-log.md, \"Yaku ids\")." }, "han": { "type": "integer", "description": "13 per yakuman." } }
+          }
+        },
+        "ura": { "$ref": "#/$defs/mpsz", "description": "Ura dora indicators." }
+      }
+    },
+    "ryuukyoku": {
+      "type": "object",
+      "required": ["t", "deltas"],
+      "additionalProperties": false,
+      "description": "A drawn round.",
+      "properties": {
+        "t": { "const": "ryuukyoku" },
+        "reason": {
+          "type": "string",
+          "default": "exhaustive",
+          "description": "exhaustive, yao9 (nine terminals), kaze4 (four winds), reach4 (four riichi), kan4 (four kans), ron3 (triple ron), nm (nagashi mangan); other text is shown as written."
+        },
+        "deltas": { "$ref": "#/$defs/points" },
+        "tenpai": { "type": "array", "items": { "$ref": "#/$defs/seat" }, "description": "Seats tenpai at an exhaustive draw. Give it when any hand holds unseen tiles; otherwise Kai works it out." }
+      }
+    },
+    "show": {
+      "type": "object",
+      "required": ["t", "seat", "tiles"],
+      "additionalProperties": false,
+      "description": "Tiles of the seat's hand made known from here on: a hand opened at a win or a draw, or tiles shown by mistake. Tiles already known count toward it, so the whole hand may be given; the rest replace unseen tiles.",
+      "properties": { "t": { "const": "show" }, "seat": { "$ref": "#/$defs/seat" }, "tiles": { "$ref": "#/$defs/mpsz" } }
+    },
+    "deadHand": {
+      "type": "object",
+      "required": ["t", "seat", "why"],
+      "additionalProperties": false,
+      "description": "The table ruled the seat's hand dead (agari houki): it can't win and is noten at an exhaustive draw. Place it where the table ruled.",
+      "properties": { "t": { "const": "deadHand" }, "seat": { "$ref": "#/$defs/seat" }, "why": { "type": "string", "description": "Free text: shouhai, taahai, wrong call…" } }
+    },
+    "penalty": {
+      "type": "object",
+      "required": ["t", "deltas", "why"],
+      "additionalProperties": false,
+      "description": "Points changed outside a win (chombo and other penalties).",
+      "properties": {
+        "t": { "const": "penalty" },
+        "deltas": { "$ref": "#/$defs/points" },
+        "why": { "type": "string" },
+        "ends": { "type": "boolean", "default": false, "description": "Ends the round; the next round in the file says how play went on." },
+        "seat": { "$ref": "#/$defs/seat", "description": "The penalised seat." }
+      }
+    }
+  }
+}

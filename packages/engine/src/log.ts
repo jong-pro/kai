@@ -5,7 +5,10 @@ import type { Tile } from "./tiles.ts";
  * produce this; everything downstream (replay, analyzer, report) reads only this.
  */
 export interface GameLog {
-  source: { platform: "tenhou" | "majsoul" | "other"; id: string };
+  /** `otb`: an over-the-board game (a kai-log, native-log.md). */
+  source: { platform: "tenhou" | "majsoul" | "otb" | "other"; id: string; date?: string };
+  /** The log's own title (kai-log `title`). */
+  title?: string;
   players: 3 | 4;
   names: string[];
   /** Red fives in play. */
@@ -15,6 +18,12 @@ export interface GameLog {
   rounds: Round[];
   /** Final scores (points) by seat, when known. */
   finalScores?: number[];
+  /** Red fives per suit (m, p, s), when the log says (kai-log `rules.aka`); copy checks use it. */
+  akaCounts?: [number, number, number];
+  /** Free text naming the rule set (kai-log `rules.name`). */
+  ruleName?: string;
+  /** The step a viewer opens on (kai-log `start`): round index into `rounds` and event index into its events. */
+  start?: { round: number; event: number };
 }
 
 export interface Round {
@@ -24,21 +33,33 @@ export interface Round {
   /** Riichi sticks on the table at the start. */
   sticks: number;
   dealer: number;
-  /** Points by seat at the start. */
+  /** Points by seat at the start; NaN where unknown (a partial kai-log). */
   scores: number[];
   doraIndicators: Tile[];
-  /** 13 tiles per seat. */
+  /** The deal per seat: 13 tiles, unless the deal itself was irregular (a kai-log). May hold UNKNOWN. */
   haipai: Tile[][];
   events: Event[];
+  /**
+   * kai-log only: for each event, its index in the file's `events` list. Step ids use it, so they match the file
+   * (the riichi sticks Kai inserts have no place there).
+   */
+  fileIndex?: number[];
 }
 
 export type Event =
-  | { type: "draw"; seat: number; tile: Tile }
+  | {
+      type: "draw";
+      seat: number;
+      tile: Tile;
+      /** From the dead wall. When absent, a draw right after the seat's kan or kita is the replacement draw. */
+      rinshan?: boolean;
+    }
   | {
       type: "discard";
       seat: number;
       tile: Tile;
-      tsumogiri: boolean;
+      /** The tile just drawn; null when not known (a kai-log whose draw wasn't seen). */
+      tsumogiri: boolean | null;
       riichi: boolean;
       /** Open riichi (D-025): the tiles shown with the declaration, from the hand after this discard. */
       open?: Tile[];
@@ -73,7 +94,13 @@ export type Event =
       yaku?: { id: string; han: number }[];
       uraIndicators?: Tile[];
     }
-  | { type: "ryuukyoku"; reason: string; deltas: number[]; tenpai?: number[] };
+  | { type: "ryuukyoku"; reason: string; deltas: number[]; tenpai?: number[] }
+  /** Tiles of the seat's hand made known from here on (kai-log `show`): unknown tiles become these. */
+  | { type: "show"; seat: number; tiles: Tile[] }
+  /** The table ruled the seat's hand dead (agari houki): it can't win and is noten at an exhaustive draw. */
+  | { type: "deadHand"; seat: number; why: string }
+  /** Points changed outside a win (chombo and other penalties); `ends` ends the round. */
+  | { type: "penalty"; deltas: number[]; why: string; ends: boolean; seat?: number };
 
 export const SEAT_REL = ["self", "shimocha", "toimen", "kamicha"] as const;
 

@@ -168,3 +168,30 @@ describe("short link hashes (D-024)", () => {
     expect(parseHash("#" + stored)).toMatchObject({ step: "E2-0.37b", review: "abc_DEF-123" });
   });
 });
+
+describe("kai-log", () => {
+  const kai = readFileSync(DATA + "logs/shouhai-sample.kai-log.json", "utf8");
+  it("opens as a new review titled from the log", () => {
+    const r = openText(kai);
+    expect(r.title).toBe("Shouhai sample");
+    expect(r.annotations).toEqual([]);
+    expect(parseLog(r.log).source.platform).toBe("otb");
+  });
+  it("opens from a #json= link as Tenhou logs do", async () => {
+    const { review } = await openInput(`https://kai.jong.pro/#json=${encodeURIComponent(kai)}&tw=3`);
+    expect(review.pov).toBe(3);
+    expect(parseLog(review.log).rounds[0]!.events.some((e) => e.type === "deadHand")).toBe(true);
+  });
+  it("survives a share link with a note on a step named from the file", async () => {
+    const r = openText(kai);
+    r.annotations = [{ id: "a1", step: "S2-1.2", kind: "large", text: "Discarded without drawing.", widgets: [] }];
+    const back = await decodeShare(await encodeShare(r));
+    expect(back).toEqual(r);
+    expect(findStep(buildSteps(parseLog(back.log)), "S2-1.2")).toBeGreaterThan(0);
+  });
+  it("reports a bad kai-log with the round and event", () => {
+    const bad = JSON.parse(kai);
+    bad.rounds[0].events[1] = "0-9s";
+    expect(() => openText(JSON.stringify(bad))).toThrow(/round 0 \(S2\), event 1 "0-9s"/);
+  });
+});

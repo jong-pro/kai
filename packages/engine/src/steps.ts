@@ -7,19 +7,36 @@
  * "E2-0.37a"/"E2-0.37b" the two halves of a riichi or a win.
  */
 import type { Event, GameLog } from "./log.ts";
-import { apply, initialState, roundName, type TableState } from "./replay.ts";
+import { apply, handReadable, initialState, roundName, type TableState } from "./replay.ts";
 import { shanten } from "./shanten.ts";
 import { kind, toCounts, type Tile } from "./tiles.ts";
 
-/** Seats whose closed hand is one tile from complete (tenhou.net/6 logs don't list them). */
+/** Seats whose closed hand is one tile from complete (tenhou.net/6 logs don't list them). A dead hand is noten; a
+ * hand with unknown tiles or the wrong count isn't judged (a kai-log lists tenpai seats itself). */
 function tenpaiSeats(s: TableState): number[] {
   return s.hands.flatMap((h, seat) => {
+    if (!handReadable(s, seat)) return [];
     const melds = s.melds[seat]!.filter((m) => m.kind !== "kita").length;
     return shanten(toCounts(h), melds).shanten === 0 ? [seat] : [];
   });
 }
 
-export type StepKind = "start" | "draw" | "discard" | "riichi" | "call" | "kan" | "kita" | "win" | "result" | "ryuukyoku";
+export type StepKind =
+  | "start"
+  | "draw"
+  | "discard"
+  | "riichi"
+  | "call"
+  | "kan"
+  | "kita"
+  | "win"
+  | "result"
+  | "ryuukyoku"
+  /** kai-log only: tiles of a hand made known, a hand ruled dead, a penalty, the log stopping before a result. */
+  | "show"
+  | "deadHand"
+  | "penalty"
+  | "end";
 
 export type Callout = "Riichi" | "OpenRiichi" | "Chi" | "Pon" | "Kan" | "Kita" | "Ron" | "Tsumo" | "Draw";
 
@@ -67,7 +84,7 @@ export function buildSteps(log: GameLog): Step[] {
     const events = round.events;
     for (let i = 0; i < events.length; i++) {
       const e = events[i]!;
-      const id = `${base}.${i}`;
+      const id = `${base}.${round.fileIndex?.[i] ?? i}`;
       // Shown with a neighbouring step: a dora flip with the kan or discard before it, the riichi stick with the
       // step after the declaration.
       if (e.type === "dora" || e.type === "riichiAccepted") {
@@ -106,14 +123,31 @@ export function buildSteps(log: GameLog): Step[] {
           break;
         }
         case "ryuukyoku": {
-          const tenpai = e.tenpai ?? (state.wallLeft === 0 ? tenpaiSeats(state) : []);
+          const tenpai = (e.tenpai ?? (state.wallLeft === 0 ? tenpaiSeats(state) : [])).filter((x) => !state.dead[x]);
           push({ id, roundIndex: ri, eventIndex: i, kind: "ryuukyoku", callout: "Draw", state: snap(), event: e, reveal: tenpai });
           break;
         }
+        case "show":
+        case "deadHand":
+          push({ id, roundIndex: ri, eventIndex: i, kind: e.type, seat: e.seat, state: snap(), event: e, reveal: [] });
+          break;
+        case "penalty":
+          push({ id, roundIndex: ri, eventIndex: i, kind: "penalty", seat: e.seat, state: snap(), event: e, reveal: [] });
+          break;
       }
     }
+    // A partial log may stop before the round's result: say so at its last step.
+    const ended = events.some((e) => e.type === "agari" || e.type === "ryuukyoku" || (e.type === "penalty" && e.ends));
+    if (!ended) push({ id: `${base}.end`, roundIndex: ri, eventIndex: events.length, kind: "end", state: structuredClone(state), reveal: [] });
   });
   return steps;
+}
+
+/** The step a log asks to open on (kai-log `start`): the first step at or after that event; -1 when none is set. */
+export function startStep(steps: Step[], log: GameLog): number {
+  const st = log.start;
+  if (!st) return -1;
+  return steps.findIndex((s) => s.roundIndex === st.round && s.eventIndex >= st.event);
 }
 
 /** Index of the step with this id, or -1. */
@@ -129,7 +163,7 @@ export function isTurnOf(step: Step, seat: number): boolean {
 /** True for steps that are `seat`'s own moves (draws, discards, riichi, calls, kans, kita, its win): what a review of
  * that player can annotate. */
 export function isMoveOf(step: Step, seat: number): boolean {
-  return step.seat === seat && step.kind !== "start" && step.kind !== "ryuukyoku";
+  return step.seat === seat && !["start", "ryuukyoku", "show", "deadHand", "penalty", "end"].includes(step.kind);
 }
 
 /** What `seat` could have done with another player's discard. Ron means the shape completes; yaku and furiten
@@ -145,6 +179,8 @@ export interface CallChance {
 export function callChance(step: Step, seat: number): CallChance | undefined {
   if (step.kind !== "discard" || step.seat === seat || step.seat === undefined || step.tile === undefined) return undefined;
   const s = step.state;
+  // A hand with unknown tiles, the wrong count, or ruled dead has no chances Kai can name.
+  if (!handReadable(s, seat)) return undefined;
   const hand = s.hands[seat]!;
   const k = kind(step.tile);
   const counts = toCounts(hand);
@@ -230,7 +266,7 @@ function bestDiscardShanten(hand: Tile[], melds: number): number {
 }
 
 const handShanten = (s: TableState, seat: number) =>
-  shanten(toCounts(s.hands[seat]!), s.melds[seat]!.filter((m) => m.kind !== "kita").length).shanten;
+  !handReadable(s, seat) ? undefined : shanten(toCounts(s.hands[seat]!), s.melds[seat]!.filter((m) => m.kind !== "kita").length).shanten;
 
 /** `seat`'s actions in round `roundIndex`, in order. */
 export function playerActions(steps: Step[], roundIndex: number, seat: number): PlayerAction[] {
@@ -278,7 +314,9 @@ export function playerActions(steps: Step[], roundIndex: number, seat: number): 
         cur.steps.push(st.index);
         cur.parts.push({ verb: "discard", tile: st.tile });
         cur.shantenAfter = handShanten(st.state, seat);
-        cur.shantenBest = bestDiscardShanten(prev.state.hands[seat]!, prev.state.melds[seat]!.filter((m) => m.kind !== "kita").length);
+        cur.shantenBest = handReadable(prev.state, seat)
+          ? bestDiscardShanten(prev.state.hands[seat]!, prev.state.melds[seat]!.filter((m) => m.kind !== "kita").length)
+          : undefined;
         cur = undefined;
         break;
       case "win":

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kai.jong.pro/schema/kai-review.schema.json",
+  "title": "kai-review v1",
+  "description": "A Kai review: a log with a reviewer's notes. Reference: docs/kai-log.md, \"kai-review\". Share links carry this JSON deflated (raw) and base64url-encoded: https://kai.jong.pro/#r=<code>.",
+  "type": "object",
+  "required": ["format", "version", "log"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "kai-review" },
+    "version": { "const": 1 },
+    "title": { "type": "string", "default": "" },
+    "reviewer": { "type": "string", "default": "" },
+    "created": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "pov": { "type": "integer", "minimum": 0, "maximum": 3, "default": 0, "description": "The reviewed seat." },
+    "handsOpen": { "type": "boolean", "default": false, "description": "Open every hand at the start." },
+    "log": {
+      "description": "The game: a kai-log, a tenhou.net/6 log as Tenhou's viewer exports it, or Tenhou mjlog XML.",
+      "oneOf": [
+        { "$ref": "kai-log.schema.json" },
+        {
+          "type": "object",
+          "required": ["log"],
+          "properties": { "format": false, "mjlog": false, "log": { "type": "array" } },
+          "description": "tenhou.net/6 JSON (not checked further here)."
+        },
+        { "type": "object", "required": ["mjlog"], "additionalProperties": false, "properties": { "mjlog": { "type": "string" } } }
+      ]
+    },
+    "annotations": { "type": "array", "items": { "$ref": "#/$defs/annotation" }, "default": [] },
+    "players": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Per seat: a display name in place of the log's, and a picture for the player's badge.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "maxLength": 40 },
+          "picture": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s\"'<>()\\\\]+$" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "annotation": {
+      "type": "object",
+      "required": ["id", "step", "kind", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "Unique within the review, e.g. a1." },
+        "step": {
+          "type": "string",
+          "pattern": "^[ESWN][1-4]-\\d+(\\.(\\d+[ab]?|end))?$",
+          "description": "<round>-<honba>.<event index>[a|b], e.g. S2-1.2 or E1-0.37b; see docs/kai-log.md, \"Step ids\". A note whose step isn't in the log isn't shown."
+        },
+        "kind": { "enum": ["small", "medium", "large", "good"], "description": "How big the mistake was, or good play." },
+        "text": { "type": "string", "description": "Blank lines separate paragraphs; **bold**, [text](https://…), and tile names (4p, 0m, [456s], [E], [Wh]) render." },
+        "preferred": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The reviewer's choice.",
+          "properties": {
+            "tile": { "type": "string", "pattern": "^(?:[0-9][mps]|[1-7]z|E|S|W|N|Wh|Gr|Rd)$" },
+            "action": { "enum": ["call", "skip call", "riichi", "dama"] }
+          }
+        },
+        "widgets": {
+          "type": "array",
+          "default": [],
+          "description": "Calculators computed live at the note's step, from the reviewed player's view.",
+          "items": {
+            "oneOf": [
+              { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "efficiency" } } },
+              { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "value" } } },
+              {
+                "type": "object",
+                "required": ["kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": { "const": "danger" },
+                  "against": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 3 }, "description": "Opponent seats; default: the riichi players, else everyone." }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

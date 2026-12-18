@@ -32,7 +32,7 @@ export class StorageFull extends Error {}
 /** A short, stable identity for a review's game: its Tenhou id when it has one, else a hash of the log. */
 export function gameId(r: Review): string {
   const text = "mjlog" in r.log ? r.log.mjlog : JSON.stringify(r.log);
-  const ref = /\d{10}gm-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8}/.exec("mjlog" in r.log ? "" : (r.log.ref ?? ""))?.[0];
+  const ref = /\d{10}gm-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{8}/.exec("mjlog" in r.log || !("ref" in r.log) ? "" : (r.log.ref ?? ""))?.[0];
   if (ref) return ref;
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);

@@ -260,7 +260,7 @@ a review safe or move it, share a link to it.
 - **Open** (the home screen's import box): drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
   bare game id, fetched from `https://tenhou.net/0/log/?<id>` (mjlog XML; Tenhou sends
   `Access-Control-Allow-Origin: *`) as the whole game, opening on seat `tw` and hand `ts`; tenhou.net/6 JSON (what Tenhou's viewer exports; also
-  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, or a Kai review. A tenhou.net/6 log may carry Kai's `kai` key (open riichi, below).
+  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), Tenhou mjlog XML, a kai-log (Kai's own format, native-log.md, D-030), or a Kai review. A tenhou.net/6 log may carry Kai's `kai` key (open riichi, below).
   Several one-hand tenhou.net/6 logs pasted one per line (viewer links such as `tenhou.net/5/#json=…`, or bare JSON)
   open as one game: their rounds joined in round order, a hand given twice kept once; lines from another game (other
   players or rules) are refused, naming the line (owner, 2026-12-13).

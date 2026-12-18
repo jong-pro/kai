@@ -130,7 +130,14 @@ const en = {
     ["Share", "One link carries the game and every note."],
   ] as [string, string][],
   samplesTitle: "Try a sample",
-  sampleName: (stem: string, i: number) => (stem.includes("open-riichi") ? "Open riichi sample" : `Mahjong Soul hanchan ${i}`),
+  sampleName: (stem: string, i: number) =>
+    stem.includes("open-riichi")
+      ? "Open riichi sample"
+      : stem.includes("shouhai")
+        ? "Shouhai sample (over the board)"
+        : stem.includes("camera")
+          ? "Camera sample (partly seen)"
+          : `Mahjong Soul hanchan ${i}`,
   backTo: (title: string) => `Back to ${title}`,
   homeFoot: "Part of jong.pro. Reviews stay in your browser until you share a link.",
   // Open screen
@@ -190,6 +197,20 @@ const en = {
   riichiStick: "riichi stick",
   shownTile: (t: string) => `${t}, shown (open riichi)`,
   hiddenTile: "hidden tile",
+  // kai-log (native-log.md): irregular play, rulings, tiles nobody saw
+  unseenTile: "unseen tile",
+  unsureMark: " (not known whether tsumogiri)",
+  shouhai: (k: number) => `Shouhai: ${k} tiles`,
+  taahai: (k: number) => `Taahai: ${k} tiles`,
+  deadHand: "Dead hand",
+  countTip: (k: number, want: number) => `${k} tiles in hand where ${want} belong`,
+  shows: (who: string, tiles: string) => `${who} shows ${tiles}`,
+  deadHandRuled: (who: string, why: string) => `${who}'s hand is ruled dead${why ? ` (${why})` : ""}`,
+  penalty: (who: string, why: string) => `Penalty${who ? ` on ${who}` : ""}${why ? `: ${why}` : ""}`,
+  logEnds: "The log ends here",
+  handUnknown: "Hand not fully known",
+  handIrregular: "Irregular hand",
+  handDead: "Dead hand: no calculation",
   // Result screen
   fu: "Fu",
   han: "Han",
@@ -447,7 +468,14 @@ const ja: Messages = {
     ["共有する", "対局とメモのすべてを1つのリンクで。"],
   ],
   samplesTitle: "サンプルを見る",
-  sampleName: (stem, i) => (stem.includes("open-riichi") ? "オープンリーチのサンプル" : `雀魂の半荘 ${i}`),
+  sampleName: (stem, i) =>
+    stem.includes("open-riichi")
+      ? "オープンリーチのサンプル"
+      : stem.includes("shouhai")
+        ? "少牌のサンプル（リアル卓）"
+        : stem.includes("camera")
+          ? "カメラ映像のサンプル（一部のみ）"
+          : `雀魂の半荘 ${i}`,
   backTo: (title) => `「${title}」に戻る`,
   homeFoot: "jong.pro の一部です。検討はリンクを共有するまでこのブラウザに残ります。",
   openBtn: "開く",
@@ -501,6 +529,19 @@ const ja: Messages = {
   riichiStick: "リーチ棒",
   shownTile: (t) => `${t}（オープン）`,
   hiddenTile: "伏せ牌",
+  unseenTile: "不明の牌",
+  unsureMark: "（ツモ切りか手出しか不明）",
+  shouhai: (k) => `少牌：${k}枚`,
+  taahai: (k) => `多牌：${k}枚`,
+  deadHand: "和了放棄",
+  countTip: (k, want) => `手牌${k}枚（正しくは${want}枚）`,
+  shows: (who, tiles) => `${who} ${tiles}を公開`,
+  deadHandRuled: (who, why) => `${who} 和了放棄${why ? `（${why}）` : ""}`,
+  penalty: (who, why) => `罰符${who ? `：${who}` : ""}${why ? `（${why}）` : ""}`,
+  logEnds: "記録はここまで",
+  handUnknown: "手牌に不明の牌あり",
+  handIrregular: "手牌の枚数が不正",
+  handDead: "和了放棄：計算なし",
   fu: "符",
   han: "飜",
   points: "点",

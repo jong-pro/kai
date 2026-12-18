@@ -1,5 +1,5 @@
 /** Tile images (FluffyStuff, CC0) as CSS data URIs, and tile-code parsing for note text. */
-import { isHonor, isRed, num, suit, tileName, type Tile } from "@kai/engine";
+import { isHonor, isRed, isUnknown, num, suit, tileName, type Tile } from "@kai/engine";
 import type { ComponentChildren } from "preact";
 import { m } from "./i18n.ts";
 
@@ -30,10 +30,13 @@ export function installTileCss(): void {
 
 /** Readable tile name: "5m", "red 5p", "East" (Japanese: "5萬", "赤5筒", "東"). */
 export function longName(t: Tile): string {
+  if (isUnknown(t)) return m.unseenTile;
   return m.tile(isHonor(t) ? 3 : suit(t), num(t), isRed(t), isHonor(t));
 }
 
 export function T({ t, cls = "", title }: { t: Tile; cls?: string; title?: string }) {
+  // A tile nobody saw (kai-log `?`): a back with a mark, so it reads apart from a hidden tile.
+  if (isUnknown(t)) return <span class={`t x-Back unk ${cls}`} title={title ?? m.unseenTile} role="img" aria-label={m.unseenTile} />;
   const name = title ?? longName(t);
   return <span class={`t x-${art(t)} ${cls}`} title={name} role="img" aria-label={name} />;
 }

@@ -5,9 +5,9 @@
  * Mahjong Soul give yaku and han; hand-made logs may give only the score changes), so each part shows only when the
  * log or Kai's own count of the hand supplies it. Points always come from the score changes.
  */
-import { fromKind, handValue, scorePoints, winContext, seatWind, type GameLog, type HandValue, type Step } from "@kai/engine";
+import { fromKind, handReadable, handValue, scorePoints, winContext, seatWind, type GameLog, type HandValue, type Step } from "@kai/engine";
 import { useState } from "preact/hooks";
-import { seatName } from "./describe.ts";
+import { fmtPoints, seatName } from "./describe.ts";
 import { m, yakuName } from "./i18n.ts";
 import { T, longName } from "./tiles.tsx";
 
@@ -78,14 +78,23 @@ export function ResultPanel({ log, step, pov }: { log: GameLog; step: Step; pov:
   }
   const s = step.state;
   const deltas = "deltas" in e ? (e.deltas ?? []) : [];
-  const tenpai = e.type === "ryuukyoku" && (e.reason === "流局" || e.reason === "exhaustive" || e.reason.startsWith("全員")) ? e.tenpai : undefined;
+  // A dead hand (kai-log) is noten whatever the log lists.
+  const tenpai = e.type === "ryuukyoku" && (e.reason === "流局" || e.reason === "exhaustive" || e.reason.startsWith("全員")) ? e.tenpai?.filter((x) => !s.dead[x]) : undefined;
+  // A penalty is already in the scores at its step; a win's or draw's changes aren't yet.
+  const after = (seat: number, d: number) => fmtPoints(e.type === "penalty" ? s.scores[seat]! : s.scores[seat]! + d);
   const order = Array.from({ length: log.players }, (_, i) => (pov + i) % log.players);
   return (
     <div class="result">
       <button class="rclose" onClick={() => setHidden(true)} title={m.hideTip} aria-label={m.hide}>
         ×
       </button>
-      {e.type === "agari" ? <Win log={log} step={step} /> : e.type === "ryuukyoku" ? <h3>{drawName(e.reason)}</h3> : null}
+      {e.type === "agari" ? (
+        <Win log={log} step={step} />
+      ) : e.type === "ryuukyoku" ? (
+        <h3>{drawName(e.reason)}</h3>
+      ) : e.type === "penalty" ? (
+        <h3>{m.penalty(e.seat !== undefined ? seatName(log, e.seat) : "", e.why)}</h3>
+      ) : null}
       <table class="deltas">
         <tbody>
           {order.map((seat) => {
@@ -98,7 +107,7 @@ export function ResultPanel({ log, step, pov }: { log: GameLog; step: Step; pov:
                 </td>
                 <td class="dim">{tag}</td>
                 <td class={d > 0 ? "up" : d < 0 ? "down" : ""}>{d ? signed(d) : "±0"}</td>
-                <td class="dim">{s.scores[seat]! + d}</td>
+                <td class="dim">{after(seat, d)}</td>
               </tr>
             );
           })}
@@ -117,7 +126,8 @@ function Win({ log, step }: { log: GameLog; step: Step }) {
   // Kai's own count of the hand fills in what the log leaves out, when it agrees with the log's payout.
   let v: HandValue | null = null;
   try {
-    if (e.winTile !== undefined) v = handValue(winContext(s, e.seat, e.winTile, tsumo, e.uraIndicators));
+    // Only a hand Kai can read: every tile known and the count right (kai-logs may lack either).
+    if (e.winTile !== undefined && handReadable(s, e.seat)) v = handValue(winContext(s, e.seat, e.winTile, tsumo, e.uraIndicators));
   } catch {
     v = null;
   }

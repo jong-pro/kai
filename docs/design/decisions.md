@@ -161,3 +161,14 @@ Three opponents side by side never fit the drawer. The widget shows one opponent
 by the name (arrows, not tabs: owner). It opens on the riichi player, else the first opponent. The page is view
 state; the widget still stores only `against`, so reviews and links are unchanged. Spec: reviewer.md "Annotations".
 Source: owner, 2026-12-14.
+
+## D-030 Kai's own log format, kai-log (2026-12-16/17)
+tenhou.net/6 can't record irregular play: it never says whose turn it is, so a missed or doubled draw shifts every
+later entry. Kai gets its own log format, `kai-log`: the engine's GameLog written to a file. Common moves are short
+tokens (`0+5m`, `1-4m*`, `2p55s`); everything else is an object (owner). Tiles are mpsz (owner). Kai records the
+table's rulings (`deadHand`, `penalty`) and doesn't apply any rule set's shouhai or taahai policy (owner); it marks a
+wrong hand count on the badge and turns the hand calculators off for that hand. `?` is a tile nobody saw, so a
+camera's partial view, or one scenario, is an ordinary kai-log (owner); a discard not known to be tsumogiri gets a
+circled ? on the corner of the pond tile (owner). No wall order for now (owner: too many problems). A scenario
+builder is parked (owner). Spec: native-log.md; reference for generators: docs/kai-log.md, with a JSON Schema.
+Source: owner, 2026-12-16/17.

@@ -1,4 +1,4 @@
-import { buildSteps, decisionState, findStep, isDecisionOf, type GameLog, type Step, type Tile } from "@kai/engine";
+import { buildSteps, decisionState, findStep, isDecisionOf, startStep, type GameLog, type Step, type Tile } from "@kai/engine";
 import { render, type ComponentChildren } from "preact";
 import { playStep } from "./sound.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -116,7 +116,8 @@ function App() {
     setDrawerHidden(false);
     setSharing(false);
     setDetails(false);
-    const i = stepId ? findStep(st, stepId) : round !== undefined ? st.findIndex((x) => x.roundIndex === round) : -1;
+    // A link's step, else a hand asked for, else the step a kai-log names (`start`), else the beginning.
+    const i = stepId ? findStep(st, stepId) : round !== undefined ? st.findIndex((x) => x.roundIndex === round) : startStep(st, lg);
     setIdx(i >= 0 ? i : 0);
     setOpening(false);
     setError("");
@@ -862,7 +863,12 @@ function ShareIcon() {
   );
 }
 
-const SAMPLES = import.meta.glob("../../../data/logs/*.tenhou6.json", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+const SAMPLES = import.meta.glob(["../../../data/logs/*.tenhou6.json", "../../../data/logs/*.kai-log.json"], { query: "?raw", import: "default" }) as Record<
+  string,
+  () => Promise<string>
+>;
+/** Samples that show a feature, listed after the hanchan. */
+const special = (path: string) => !path.split("/").pop()!.startsWith("majsoul");
 
 /** Home (reviewer.md "Viewing and reviewing"): what Kai is, importing a log, your reviews and samples. */
 function OpenScreen({
@@ -894,7 +900,7 @@ function OpenScreen({
 }) {
   const [text, setText] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  const samples = Object.entries(SAMPLES).sort(([a], [b]) => (a.includes("open-riichi") ? 1 : 0) - (b.includes("open-riichi") ? 1 : 0) || a.localeCompare(b));
+  const samples = Object.entries(SAMPLES).sort(([a], [b]) => (special(a) ? 1 : 0) - (special(b) ? 1 : 0) || a.localeCompare(b));
   let hanchan = 0;
   return (
     <>
@@ -975,7 +981,7 @@ function OpenScreen({
               <b>{m.samplesTitle}</b>
               {samples.map(([path, load]) => {
                 const stem = path.split("/").pop()!;
-                if (!stem.includes("open-riichi")) hanchan++;
+                if (!special(path)) hanchan++;
                 return (
                   <button key={path} class="sample" onClick={async () => onText(await load())}>
                     {m.sampleName(stem, hanchan)}

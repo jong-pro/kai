@@ -4,6 +4,16 @@
  */
 export type Tile = number;
 
+/**
+ * A tile nobody saw (`?` in a kai-log, native-log.md): in a hand, a draw, a dora indicator. It has no kind, so
+ * counting skips it (`toCounts`), and a known tile taken from a hand that doesn't show it uses one up (`removeTile`).
+ */
+export const UNKNOWN: Tile = 99;
+
+export function isUnknown(t: Tile): boolean {
+  return t === UNKNOWN;
+}
+
 export const HONOR_NAMES = ["E", "S", "W", "N", "Wh", "Gr", "Rd"] as const;
 
 /** Red fives → plain fives; everything else unchanged. */
@@ -15,8 +25,9 @@ export function isRed(t: Tile): boolean {
   return t === 51 || t === 52 || t === 53;
 }
 
-/** 0–33: 0–8 man, 9–17 pin, 18–26 sou, 27–33 honors. */
+/** 0–33: 0–8 man, 9–17 pin, 18–26 sou, 27–33 honors; -1 for an unknown tile, so it matches no kind. */
 export function kind(t: Tile): number {
+  if (t === UNKNOWN) return -1;
   const n = norm(t);
   const suit = Math.floor(n / 10) - 1;
   const num = n % 10;
@@ -47,6 +58,7 @@ export function isTerminalOrHonor(t: Tile): boolean {
 
 /** "5m", "0p" (red), "E", "Wh". */
 export function tileName(t: Tile): string {
+  if (t === UNKNOWN) return "?";
   if (isHonor(t)) return HONOR_NAMES[num(t) - 1]!;
   return `${isRed(t) ? 0 : num(t)}${"mps"[suit(t)]}`;
 }
@@ -67,18 +79,21 @@ export function parseTiles(text: string): Tile[] {
 /** Compact notation, sorted: "2334m 1356p 789s 11z". */
 export function formatTiles(tiles: Tile[]): string {
   const groups: Record<string, string[]> = { m: [], p: [], s: [], z: [] };
-  for (const t of [...tiles].sort((a, b) => kind(a) - kind(b) || a - b)) {
+  const unknown = tiles.filter(isUnknown).length;
+  for (const t of tiles.filter((x) => !isUnknown(x)).sort((a, b) => kind(a) - kind(b) || a - b)) {
     const key = isHonor(t) ? "z" : "mps"[suit(t)]!;
     groups[key]!.push(isRed(t) ? "0" : String(num(t)));
   }
   return (["m", "p", "s", "z"] as const)
     .filter((k) => groups[k]!.length)
     .map((k) => groups[k]!.join("") + k)
+    .concat(unknown ? ["?".repeat(unknown)] : [])
     .join(" ");
 }
 
 /** The dora tile indicated by an indicator. */
 export function doraOf(indicator: Tile): Tile {
+  if (indicator === UNKNOWN) return UNKNOWN;
   const t = norm(indicator);
   if (t > 40) {
     const n = t % 10;
@@ -87,17 +102,21 @@ export function doraOf(indicator: Tile): Tile {
   return Math.floor(t / 10) * 10 + (t % 10 === 9 ? 1 : (t % 10) + 1);
 }
 
-/** Count tiles by kind (34 slots). */
+/** Count tiles by kind (34 slots); unknown tiles are skipped. */
 export function toCounts(tiles: Iterable<Tile>): number[] {
   const c = new Array<number>(34).fill(0);
-  for (const t of tiles) c[kind(t)]!++;
+  for (const t of tiles) if (t !== UNKNOWN) c[kind(t)]!++;
   return c;
 }
 
-/** Remove one copy of `t` (exact red/non-red match preferred, else same kind). Throws if absent. */
+/**
+ * Remove one copy of `t` (exact red/non-red match preferred, else same kind, else an unknown tile, which it turns
+ * out to have been). Throws if none of these is there.
+ */
 export function removeTile(hand: Tile[], t: Tile): void {
   let i = hand.indexOf(t);
-  if (i < 0) i = hand.findIndex((x) => kind(x) === kind(t));
+  if (i < 0 && t !== UNKNOWN) i = hand.findIndex((x) => x !== UNKNOWN && kind(x) === kind(t));
+  if (i < 0) i = hand.indexOf(UNKNOWN);
   if (i < 0) throw new Error(`tile ${tileName(t)} not in hand ${formatTiles(hand)}`);
   hand.splice(i, 1);
 }

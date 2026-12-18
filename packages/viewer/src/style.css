@@ -59,6 +59,17 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 /* Open riichi (D-025): the shown tiles, face up to everyone. */
 .t.shown { outline: 3px solid var(--mark); outline-offset: -1px; border-radius: 4px; }
 .t.fresh { filter: drop-shadow(0 0 4px #ffd27a); }
+/* kai-log (native-log.md). A tile nobody saw: a back with a circled ? in the middle. A discard not known to be
+   tsumogiri or from the hand: the same mark, smaller, on the tile's top-right corner as its discarder sees it (it
+   turns with the tile). */
+.t.unk, .t.unsure { position: relative; }
+.t.unk::after, .t.unsure::after {
+  content: "?"; position: absolute; display: grid; place-items: center; box-sizing: border-box; aspect-ratio: 1;
+  border-radius: 50%; background: #fffdf6; color: var(--mark); border: 1.5px solid var(--mark);
+  font: 700 calc(var(--W) * 0.3)/1 system-ui, sans-serif; pointer-events: none;
+}
+.t.unk::after { width: 46%; left: 27%; top: calc(50% - var(--W) * 0.23); }
+.t.unsure::after { width: 40%; top: -3px; right: -3px; z-index: 1; }
 .inl .t, .panel .t, .index .t { --W: 22px; --H: 29px; }
 .inl { white-space: nowrap; }
 .inl .t { vertical-align: -8px; }
@@ -102,6 +113,10 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 .layer.r2 .pbadge > div { transform: rotate(180deg); }
 .pbadge > div { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pbadge b { font-weight: 700; }
+/* kai-log: the table's dead-hand ruling and a wrong hand count, beside the name. */
+.pbadge .hflags { margin-left: 8px; }
+.pbadge .hflag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: var(--mark); color: #fff; font-size: 12px; line-height: 18px; text-shadow: none; vertical-align: 1px; }
+.pbadge .hflag.dead { background: #3b3b3b; }
 /* The name is a button: clicking it watches the table from that seat (main.tsx, reviewer.md "Camera"). */
 .pbadge .pname { all: unset; cursor: pointer; pointer-events: auto; border-radius: 4px; padding: 1px 4px; margin: -1px -4px; }
 .pbadge .pname:hover, .pbadge .pname:focus-visible { background: #0000002e; outline: 1px solid #ffd27a; }

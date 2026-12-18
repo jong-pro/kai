@@ -1,0 +1,107 @@
+{
+ "format": "kai-log",
+ "version": 1,
+ "title": "Shouhai sample",
+ "players": 4,
+ "names": [
+  "East",
+  "South",
+  "West",
+  "North"
+ ],
+ "rules": {
+  "aka": [
+   1,
+   1,
+   1
+  ],
+  "length": "south",
+  "start": 25000
+ },
+ "source": {
+  "platform": "otb",
+  "date": "2026-12-14"
+ },
+ "rounds": [
+  {
+   "round": "S2",
+   "honba": 1,
+   "sticks": 0,
+   "scores": [
+    31000,
+    22000,
+    25000,
+    22000
+   ],
+   "dora": "3p",
+   "haipai": [
+    "1129m345p678s133z",
+    "2345m6789p1234s5z",
+    "678m11p234s55z666z",
+    "234m456p678s115s7z"
+   ],
+   "events": [
+    "0+3p",
+    "0-9m",
+    "1-4m",
+    "2+7p",
+    "2-7p*",
+    "3+4s",
+    "3-7zR",
+    "0+2s",
+    "0-2s*",
+    {
+     "t": "deadHand",
+     "seat": 1,
+     "why": "shouhai"
+    },
+    "1+5s",
+    "1-5s*",
+    "2+6s",
+    "2-6s*",
+    {
+     "t": "agari",
+     "seat": 3,
+     "from": 2,
+     "tile": "6s",
+     "deltas": [
+      0,
+      0,
+      -12300,
+      13300
+     ],
+     "han": 6,
+     "fu": 30,
+     "points": 12000,
+     "yaku": [
+      {
+       "id": "double-riichi",
+       "han": 2
+      },
+      {
+       "id": "ippatsu",
+       "han": 1
+      },
+      {
+       "id": "pinfu",
+       "han": 1
+      },
+      {
+       "id": "dora",
+       "han": 1
+      },
+      {
+       "id": "ura",
+       "han": 1
+      }
+     ],
+     "ura": "2m"
+    }
+   ]
+  }
+ ],
+ "start": {
+  "round": 0,
+  "event": 2
+ }
+}
