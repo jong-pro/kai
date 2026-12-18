@@ -5,7 +5,7 @@
  * Mahjong Soul give yaku and han; hand-made logs may give only the score changes), so each part shows only when the
  * log or Kai's own count of the hand supplies it. Points always come from the score changes.
  */
-import { fromKind, handReadable, handValue, scorePoints, winContext, seatWind, type GameLog, type HandValue, type Step } from "@kai/engine";
+import { fromKind, handReadable, honbaPoints, handValue, scorePoints, winContext, seatWind, type GameLog, type HandValue, type Step } from "@kai/engine";
 import { useState } from "preact/hooks";
 import { fmtPoints, seatName } from "./describe.ts";
 import { m, yakuName } from "./i18n.ts";
@@ -42,16 +42,17 @@ type Agari = Extract<NonNullable<Step["event"]>, { type: "agari" }>;
  * What the winner was paid for the hand itself, read from the score changes: the honba and riichi sticks taken off.
  * A tsumo also gives what each payer paid ([non-dealer, dealer]).
  */
-function paid(e: Agari, s: Step["state"]): { points: number; pay?: [number, number] } | null {
+function paid(e: Agari, s: Step["state"], log: GameLog): { points: number; pay?: [number, number] } | null {
   const d = e.deltas;
   if (!d?.length) return null;
+  const hp = honbaPoints(log);
   const others = d.map((_, i) => i).filter((i) => i !== e.seat);
-  if (e.from !== e.seat) return { points: -d[e.from]! - s.honba * 100 * (s.players - 1) };
-  const each = (i: number) => -d[i]! - s.honba * 100;
+  if (e.from !== e.seat) return { points: e.points ?? -d[e.from]! - s.honba * hp.ron };
+  const each = (i: number) => -d[i]! - s.honba * hp.tsumo;
   const dealerPay = e.seat === s.dealer ? undefined : each(s.dealer);
   const child = others.find((i) => i !== s.dealer);
   const childPay = child !== undefined ? each(child) : dealerPay!;
-  const points = others.reduce((a, i) => a + each(i), 0);
+  const points = e.points ?? others.reduce((a, i) => a + each(i), 0);
   return { points, pay: [childPay, dealerPay ?? childPay] };
 }
 
@@ -131,7 +132,7 @@ function Win({ log, step }: { log: GameLog; step: Step }) {
   } catch {
     v = null;
   }
-  const got = paid(e, s);
+  const got = paid(e, s, log);
   const points = got?.points ?? e.points ?? v?.points;
   if (v && points !== undefined && v.points !== points) v = null;
   const logYaku = (e.yaku ?? []).filter((y) => y.han > 0);

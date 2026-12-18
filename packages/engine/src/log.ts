@@ -22,6 +22,9 @@ export interface GameLog {
   akaCounts?: [number, number, number];
   /** Free text naming the rule set (kai-log `rules.name`). */
   ruleName?: string;
+  /** Points per honba counter, when the log says (kai-log `rules.honba`): `ron` from the discarder, `tsumo` from
+   * each payer. Read it through `honbaPoints`. */
+  honba?: { ron: number; tsumo: number };
   /** The step a viewer opens on (kai-log `start`): round index into `rounds` and event index into its events. */
   start?: { round: number; event: number };
 }
@@ -109,4 +112,9 @@ export function relative(me: number, other: number, players: 3 | 4): (typeof SEA
   const d = (other - me + players) % players;
   if (players === 4) return SEAT_REL[d]!;
   return d === 0 ? "self" : d === 1 ? "shimocha" : "kamicha";
+}
+
+/** Points per honba counter: the log's own, else 100 from each payer (300 a ron in 4-player, 200 in sanma). */
+export function honbaPoints(log: Pick<GameLog, "honba" | "players">): { ron: number; tsumo: number } {
+  return log.honba ?? { ron: 100 * (log.players - 1), tsumo: 100 };
 }

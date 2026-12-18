@@ -52,7 +52,10 @@ dead at event 9. The file is `data/logs/shouhai-sample.kai-log.json`; its number
   - `aka`: red fives per suit, m p s;
   - `length`: `east` or `south`;
   - `start`: starting points;
-  - `name`: optional free text naming the rule set.
+  - `name`: optional free text naming the rule set;
+  - `honba`: optional points per honba counter, `{ "ron": 1500, "tsumo": 500 }` (`ron` from the discarder, `tsumo`
+    from each payer); default 100 from each payer, so 300 a ron (200 in sanma). Tables differ: 300 or 1500 a ron
+    (D-031). The result card uses it to take the honba back out of the payout.
 
   `source.platform` is `otb`, `tenhou`, `majsoul` or `other`. It can also carry an `id` and a `date`. `final` holds
   the final points, when known.
@@ -156,7 +159,8 @@ by hand in Kai (a scenario builder) is parked, but the format leaves room for it
 ## Checking a log
 - **Rejected, with an error naming the round, the event and the tile:** a token or object Kai can't read; discarding
   or calling with a known tile that isn't in the hand and with no `?` left to stand for it; more than 4 copies of a
-  known tile (or more red fives than `rules.aka`); a seat number that doesn't exist.
+  known tile (or more red fives than `rules.aka`); a seat number that doesn't exist; a round's only win that gives
+  `points` when the winner's delta isn't `points` + honba (at `rules.honba`) + riichi sticks.
 - **Accepted and marked:** a hand whose count is wrong for its melds (shouhai or taahai), a draw or discard out of
   turn, two draws in a row. The step shows the count: "Shouhai: 12 tiles", "Taahai: 15 tiles".
 - **Kai doesn't rule.** Only a `deadHand` or `penalty` event changes anything. Rule sets disagree on the penalty, so

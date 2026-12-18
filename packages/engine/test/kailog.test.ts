@@ -5,6 +5,7 @@ import {
   callChance,
   handCountIssue,
   handReadable,
+  honbaPoints,
   parseKaiLog,
   parseMpsz,
   parseTenhou6,
@@ -209,6 +210,37 @@ describe("unknown tiles", () => {
     const k = camera();
     k.rounds[0]!.events.push({ t: "show", seat: 1, tiles: "777z" });
     expect(() => parseKaiLog(k)).toThrow(/round 0 \(E1\), event 14 .*no unseen tile left/);
+  });
+});
+
+describe("honba value", () => {
+  /** S2-1 with seat 3's riichi stick on the table: a 12000 ron off seat 2. */
+  const ron = (deltas: number[], honba?: { ron: number; tsumo: number }) => {
+    const k = shouhai();
+    delete k.start;
+    if (honba) k.rules = { ...k.rules, honba };
+    k.rounds[0]!.events = ["0+3p", "0-9m", "1-4m", "2+7p", "2-7p*", "3+4z", "3-7zR", "0+2s", "0-2s*", "1+5s", "1-5s*", "2+6p", "2-6p*",
+      { t: "agari", seat: 3, from: 2, tile: "6p", points: 12000, deltas }];
+    return k;
+  };
+  it("reads the table's honba value and checks the win against it", () => {
+    const log = parseKaiLog(ron([0, 0, -13500, 14500], { ron: 1500, tsumo: 500 }));
+    expect(log.honba).toEqual({ ron: 1500, tsumo: 500 });
+    expect(honbaPoints(log)).toEqual({ ron: 1500, tsumo: 500 });
+    expect(toKaiLog(log).rules?.honba).toEqual({ ron: 1500, tsumo: 500 });
+  });
+  it("defaults to 100 a counter from each payer", () => {
+    expect(honbaPoints(parseKaiLog(ron([0, 0, -12300, 13300])))).toEqual({ ron: 300, tsumo: 100 });
+    expect(honbaPoints({ players: 3 })).toEqual({ ron: 200, tsumo: 100 });
+  });
+  it("refuses a win that doesn't add up, and says where", () => {
+    expect(() => parseKaiLog(ron([0, 0, -13500, 14500]))).toThrow(/event 13 .*delta is 14500, but points 12000 \+ honba 300 \+ sticks 1000 = 13300 .*rules\.honba/);
+    expect(() => parseKaiLog(ron([0, 0, -12300, 13300], { ron: 1500, tsumo: 500 }))).toThrow(/= 14500/);
+  });
+  it("refuses a honba value that isn't two counts", () => {
+    const k = ron([0, 0, -12300, 13300]);
+    (k.rules as Record<string, unknown>).honba = 1500;
+    expect(() => parseKaiLog(k)).toThrow(/rules\.honba must be/);
   });
 });
 

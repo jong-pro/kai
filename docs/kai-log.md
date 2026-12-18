@@ -46,6 +46,7 @@ The schemas check shape. Kai also replays every log as it opens it, and refuses 
 | `rules.length` | | `"east"` or `"south"`. |
 | `rules.start` | | Starting points. |
 | `rules.name` | | Free text naming the rule set. |
+| `rules.honba` | | Points per honba counter: `{ "ron": 1500, "tsumo": 500 }`. `ron` is what the discarder pays, `tsumo` what each payer pays. Default `ron` 300 (200 in sanma), `tsumo` 100. |
 | `source` | | `platform`: `otb` (the default), `tenhou`, `majsoul` or `other`. Also an `id` and a `date` (YYYY-MM-DD). |
 | `final` | | Final points by seat. |
 | `start` | | The step Kai opens on: `round` indexes `rounds`, `event` indexes that round's `events`. |
@@ -179,6 +180,10 @@ A log may hold only what someone saw, such as a camera on two hands and the pond
 - A known tile discarded or called from a hand that doesn't hold it and has no `?` left to stand for it.
 - A `kakan` with no pon of that tile.
 - A `c`, `p` or `k` token when there is no discard to call, or the caller's own discard.
+- A round's only `agari` that gives `points` whose winner's delta isn't `points` + honba + riichi sticks
+  (honba: `honba` × `rules.honba.ron` for a ron, × `rules.honba.tsumo` × (players − 1) for a tsumo; sticks: 1000
+  each, those at the start plus any declared this round). With two or three rons this isn't checked: who takes the
+  honba and sticks is the table's rule.
 - More than 4 known copies of a tile on the table (hands, ponds, melds, indicators), or more red fives than
   `rules.aka`.
 - A seat that doesn't exist; `haipai`, `scores` or `deltas` with the wrong number of seats; a `round` that doesn't

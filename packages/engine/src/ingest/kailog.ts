@@ -7,7 +7,7 @@
  * It rejects only records that can't be true (a tile not in the hand, a fifth copy); wrong hand sizes and turn order
  * are accepted and shown by the viewer.
  */
-import type { Event, GameLog, Round } from "../log.ts";
+import { honbaPoints, type Event, type GameLog, type Round } from "../log.ts";
 import { apply, initialState, parseRoundName, roundName, type TableState } from "../replay.ts";
 import { isRed, kind, num, suit, UNKNOWN, type Tile } from "../tiles.ts";
 
@@ -19,7 +19,7 @@ export interface KaiLog {
   title?: string;
   players: 3 | 4;
   names?: string[];
-  rules?: { aka?: [number, number, number]; length?: "east" | "south"; start?: number; name?: string };
+  rules?: { aka?: [number, number, number]; length?: "east" | "south"; start?: number; name?: string; honba?: { ron: number; tsumo: number } };
   source?: { platform?: "otb" | "tenhou" | "majsoul" | "other"; id?: string; date?: string };
   rounds: KaiRound[];
   final?: number[];
@@ -145,6 +145,13 @@ export function parseKaiLog(json: KaiLog): GameLog {
   if (!Array.isArray(aka) || aka.length !== 3 || aka.some((x) => !(Number.isInteger(x) && x >= 0 && x <= 4))) {
     throw new Error(`rules.aka must be three counts, m p s`);
   }
+  const honba = json.rules?.honba;
+  if (honba !== undefined) {
+    const ok = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
+    if (typeof honba !== "object" || honba === null || !ok(honba.ron) || !ok(honba.tsumo)) {
+      throw new Error(`rules.honba must be { ron, tsumo }: points per counter from the discarder, and from each payer`);
+    }
+  }
   const log: GameLog = {
     source: { platform: json.source?.platform ?? "otb", id: json.source?.id ?? "", ...(json.source?.date ? { date: json.source.date } : {}) },
     players: n,
@@ -155,6 +162,7 @@ export function parseKaiLog(json: KaiLog): GameLog {
     rounds: [],
     ...(json.title ? { title: json.title } : {}),
     ...(json.rules?.name ? { ruleName: json.rules.name } : {}),
+    ...(honba ? { honba: { ron: honba.ron, tsumo: honba.tsumo } } : {}),
     ...(json.final ? { finalScores: [...json.final] } : {}),
   };
   const maps: number[][] = [];
@@ -212,6 +220,7 @@ function readRound(log: GameLog, r: KaiRound, ri: number): { round: Round; map: 
   const ev = round.events;
   const map: number[] = [];
   let riichiPending: number | undefined;
+  const wins: { e: Extract<Event, { type: "agari" }>; sticks: number; where: string }[] = [];
   const push = (e: Event, where: string) => {
     try {
       apply(s, e);
@@ -236,11 +245,26 @@ function readRound(log: GameLog, r: KaiRound, ri: number): { round: Round; map: 
       riichiPending = undefined;
     }
     map.push(ev.length);
+    if (e.type === "agari") wins.push({ e, sticks: s.sticks, where });
     push(e, where);
     if (e.type === "discard" && e.riichi) riichiPending = e.seat;
     checkCopies(log, s, where, e.type === "agari" ? e.uraIndicators : undefined);
   });
   if (riichiPending !== undefined) push({ type: "riichiAccepted", seat: riichiPending }, at("end"));
+  // A lone win that gives its value must add up: the winner gets the value, the honba and the sticks. (With two or
+  // three rons, who takes the honba and sticks is the table's rule, so those aren't checked.)
+  if (wins.length === 1 && wins[0]!.e.points !== undefined) {
+    const { e, sticks, where } = wins[0]!;
+    const hp = honbaPoints(log);
+    const bonus = round.honba * (e.from === e.seat ? hp.tsumo * (n - 1) : hp.ron);
+    const want = e.points! + bonus + sticks * 1000;
+    if (e.deltas[e.seat] !== want) {
+      throw new Error(
+        `${where}: the winner's delta is ${e.deltas[e.seat]}, but points ${e.points} + honba ${bonus} + sticks ${sticks * 1000} = ${want}` +
+          (log.honba ? "" : " (honba at the default; set rules.honba if the table pays otherwise)"),
+      );
+    }
+  }
   // Each GameLog event's place in the file; an inserted stick takes the place of the event it came before.
   round.fileIndex = ev.map((_, gi) => {
     const f = map.findIndex((m) => m >= gi);
@@ -445,6 +469,7 @@ export function toKaiLog(log: GameLog): KaiLog {
       aka: log.akaCounts ?? (log.aka ? [1, 1, 1] : [0, 0, 0]),
       ...(log.length ? { length: log.length } : {}),
       ...(log.ruleName ? { name: log.ruleName } : {}),
+      ...(log.honba ? { honba: { ...log.honba } } : {}),
     },
     source: { platform: log.source.platform, ...(log.source.id ? { id: log.source.id } : {}), ...(log.source.date ? { date: log.source.date } : {}) },
     rounds: [],

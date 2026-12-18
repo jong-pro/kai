@@ -172,3 +172,13 @@ camera's partial view, or one scenario, is an ordinary kai-log (owner); a discar
 circled ? on the corner of the pond tile (owner). No wall order for now (owner: too many problems). A scenario
 builder is parked (owner). Spec: native-log.md; reference for generators: docs/kai-log.md, with a JSON Schema.
 Source: owner, 2026-12-16/17.
+
+## D-031 Honba value in kai-log (2026-12-18)
+Tables pay honba differently: 300 a ron and 100 all, or 1500 a ron and 500 all. `deltas` always held the real
+payout, but nothing said what a counter was worth, and the result card assumed 100 a payer when it took the honba
+back out to show the hand's value. kai-log gets `rules.honba = { ron, tsumo }` (`ron` from the discarder, `tsumo`
+from each payer; two numbers so Kai never guesses a table's split), default 100 a payer. The result card uses it, and
+the file's `points` first when given. A round's only win that gives `points` must add up: winner's delta =
+`points` + honba + riichi sticks. The check found the open riichi sample's payout wrong (7000/4000/4000 for a
+3000-6000 haneman at 2 honba, 4 sticks); it is now 6200/3200/3200, winner +16600. Spec: native-log.md.
+Source: owner, 2026-12-18.

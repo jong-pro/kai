@@ -27,7 +27,17 @@
         },
         "length": { "enum": ["east", "south"] },
         "start": { "type": "integer", "description": "Starting points." },
-        "name": { "type": "string", "description": "Free text naming the rule set, e.g. \"WRC\"." }
+        "name": { "type": "string", "description": "Free text naming the rule set, e.g. \"WRC\"." },
+        "honba": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ron", "tsumo"],
+          "properties": {
+            "ron": { "type": "integer", "minimum": 0, "description": "Points the discarder pays per honba counter." },
+            "tsumo": { "type": "integer", "minimum": 0, "description": "Points each payer pays per honba counter." }
+          },
+          "description": "Points per honba counter. Default { ron: 100 × (players − 1), tsumo: 100 }: 300 and 100 in 4-player."
+        }
       }
     },
     "source": {
