@@ -182,3 +182,13 @@ the file's `points` first when given. A round's only win that gives `points` mus
 `points` + honba + riichi sticks. The check found the open riichi sample's payout wrong (7000/4000/4000 for a
 3000-6000 haneman at 2 honba, 4 sticks); it is now 6200/3200/3200, winner +16600. Spec: native-log.md.
 Source: owner, 2026-12-18.
+
+## D-032 A hand ended by a chombo (2026-12-19)
+A chombo that stops the hand is the existing `penalty` with `ends: true`, not a new event or a `ryuukyoku` reason
+(owner). It gains an optional `text`: what happened in the table's words ("Mia H. calls a false ron"), shown as
+written. The card for any hand that ends early reads "Hand ended" (owner): "Hand ended: chombo" for a penalty, "Hand
+ended: nine terminals" and so on for the aborts, and "Hand ended" with the text under it for a draw reason Kai doesn't
+know. Japanese: 途中終了 for the generic heading, 途中流局：九種九牌 for the aborts. Riichi sticks returned at a
+chombo go in `deltas`, so scores stay consistent across rounds (owner). A tenhou.net/6 log needs no extension: the
+free-text result reason is enough (owner). A replayed hand repeats its round and honba; the second play's step ids get
+`~2`. Spec: native-log.md; reference: docs/kai-log.md "Chombo". Source: owner, 2026-12-19.

@@ -1,0 +1,31 @@
+{
+ "format": "kai-log",
+ "version": 1,
+ "title": "Chombo sample",
+ "players": 4,
+ "names": ["East", "South", "West", "North"],
+ "rules": { "aka": [1, 1, 1], "length": "south", "start": 25000 },
+ "source": { "platform": "otb", "date": "2026-12-19" },
+ "rounds": [
+  {
+   "round": "E1", "honba": 0, "sticks": 0, "scores": [25000, 25000, 25000, 25000],
+   "dora": "5s",
+   "haipai": ["234m456p789s1123z", "13579m2468p1357s", "11m22p33s445566z7z", "888m777p666s777z2s"],
+   "events": [
+    "0+2z", "0-3zR",
+    { "t": "penalty", "seat": 2, "why": "chombo", "text": "West calls a false ron on East's riichi tile",
+      "deltas": [5000, 2000, -8000, 2000], "ends": true }
+   ]
+  },
+  {
+   "round": "E1", "honba": 0, "sticks": 0, "scores": [29000, 27000, 17000, 27000],
+   "dora": "3p",
+   "haipai": ["1239m19p19s12345z", "13579m2468p1357s", "11m22p33s445566z7z", "888m777p666s777z2s"],
+   "events": [
+    "0+6m",
+    { "t": "ryuukyoku", "reason": "yao9", "deltas": [0, 0, 0, 0] }
+   ]
+  }
+ ],
+ "start": { "round": 0, "event": 1 }
+}

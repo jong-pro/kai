@@ -102,8 +102,8 @@ export type Event =
   | { type: "show"; seat: number; tiles: Tile[] }
   /** The table ruled the seat's hand dead (agari houki): it can't win and is noten at an exhaustive draw. */
   | { type: "deadHand"; seat: number; why: string }
-  /** Points changed outside a win (chombo and other penalties); `ends` ends the round. */
-  | { type: "penalty"; deltas: number[]; why: string; ends: boolean; seat?: number };
+  /** Points changed outside a win (chombo and other penalties); `ends` ends the round. `text`: the table's own words. */
+  | { type: "penalty"; deltas: number[]; why: string; ends: boolean; seat?: number; text?: string };
 
 export const SEAT_REL = ["self", "shimocha", "toimen", "kamicha"] as const;
 

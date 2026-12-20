@@ -77,8 +77,13 @@ const label = (log: GameLog, ri: number) => {
 export function buildSteps(log: GameLog): Step[] {
   const steps: Step[] = [];
   const push = (s: Omit<Step, "index">) => steps.push({ ...s, index: steps.length });
+  // A hand replayed after a chombo repeats its round and honba; the second play's ids get "~2", and so on.
+  const seen = new Map<string, number>();
   log.rounds.forEach((round, ri) => {
-    const base = label(log, ri);
+    const plain = label(log, ri);
+    const times = (seen.get(plain) ?? 0) + 1;
+    seen.set(plain, times);
+    const base = times > 1 ? `${plain}~${times}` : plain;
     const state = initialState(log, ri);
     push({ id: base, roundIndex: ri, eventIndex: -1, kind: "start", state: structuredClone(state), reveal: [] });
     const events = round.events;

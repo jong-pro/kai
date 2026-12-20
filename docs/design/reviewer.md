@@ -166,6 +166,9 @@ stays in view). At a win or a draw a small card sits over the table's centre (`R
   ref, `platformOf`); hand-made logs leave them out.
 - **Score changes:** each player (reviewed player first) with wind, change, new score; "dealt in" (放銃) and
   tenpai/noten tags; honba and riichi sticks when any.
+- **A hand ended early** (D-032), by an abortive draw or a chombo: "Hand ended: nine terminals", "Hand ended:
+  chombo" (途中流局：九種九牌, 途中終了：chombo), then the table's own words when the log gives them, then the score
+  changes.
 - **Logs with less detail:** Tenhou and Mahjong Soul logs carry yaku, han and fu; a hand-made log may carry only who
   won and the score changes. Points always come from the score changes (honba and sticks taken off). Yaku, han and fu
   come from the log, else from Kai's own count of the hand when its points match; otherwise they are left out, and a

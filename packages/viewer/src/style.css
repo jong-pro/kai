@@ -293,6 +293,7 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 /* Result card: small, over the table's centre, so the board stays in view (Result.tsx). */
 .result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; background: #fffaf0f2; color: #222; border-radius: 10px; padding: 12px 18px 10px; min-width: 300px; max-width: 78%; max-height: 80%; overflow-y: auto; box-shadow: 0 6px 30px #0008; font: 14px system-ui, sans-serif; }
 .result h3 { margin: 0 22px 6px 0; font-size: 15px; }
+.result .rtext { margin: -2px 0 6px; font-size: 13px; color: #444; }
 .result .rclose { position: absolute; right: 6px; top: 4px; border: none; background: none; font-size: 18px; line-height: 1; color: #888; cursor: pointer; padding: 2px 6px; }
 .result .rclose:hover { color: #222; }
 .result .yaku { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 16px; }

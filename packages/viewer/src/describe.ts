@@ -7,6 +7,31 @@ export const seatName = (log: GameLog, seat: number) => log.names[seat] || m.sea
 /** Points as shown; unknown (a partial kai-log) as a dash. */
 export const fmtPoints = (v: number) => (Number.isFinite(v) ? v.toLocaleString("en-US") : "—");
 
+const DRAW_KEYS: Record<string, string> = {
+  流局: "exhaustive",
+  exhaustive: "exhaustive",
+  全員聴牌: "allTenpai",
+  全員不聴: "noneTenpai",
+  流し満貫: "nagashi",
+  nm: "nagashi",
+  九種九牌: "nine",
+  yao9: "nine",
+  四風連打: "winds",
+  kaze4: "winds",
+  四家立直: "riichi4",
+  reach4: "riichi4",
+  四槓散了: "kan4",
+  kan4: "kan4",
+  三家和了: "ron3",
+  ron3: "ron3",
+};
+const EXHAUSTIVE = new Set(["exhaustive", "allTenpai", "noneTenpai", "nagashi"]);
+/** A known draw's name; undefined for any other reason (a chombo in a tenhou.net/6 log, say: the table's own words). */
+export const drawName = (reason: string): string | undefined => {
+  const k = DRAW_KEYS[reason];
+  return k ? m.draws_[k] : undefined;
+};
+
 /** A round's label: "E2-1" in English, "東2局 1本場" in Japanese. */
 export function roundLabel(log: GameLog, ri: number): string {
   const r = log.rounds[ri]!;
@@ -37,13 +62,17 @@ export function describeStep(log: GameLog, step: Step): string {
       return `${who}: ${m.callout(step.callout ?? "")}!`;
     case "result":
       return m.wins(who);
-    case "ryuukyoku":
-      return m.drawEnds;
+    case "ryuukyoku": {
+      // An exhaustive draw "ends in a draw"; an abort or a reason the log writes out reads like the result card.
+      const reason = e?.type === "ryuukyoku" ? e.reason : "";
+      return EXHAUSTIVE.has(DRAW_KEYS[reason] ?? "") ? m.drawEnds : (drawName(reason) ?? reason);
+    }
     case "show":
       return m.shows(who, e?.type === "show" ? formatTiles(e.tiles) : "");
     case "deadHand":
       return m.deadHandRuled(who, e?.type === "deadHand" ? e.why : "");
     case "penalty":
+      if (e?.type === "penalty" && e.text) return e.text;
       return m.penalty(who, e?.type === "penalty" ? e.why : "");
     case "end":
       return m.logEnds;

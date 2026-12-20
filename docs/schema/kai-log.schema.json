@@ -224,7 +224,7 @@
         "reason": {
           "type": "string",
           "default": "exhaustive",
-          "description": "exhaustive, yao9 (nine terminals), kaze4 (four winds), reach4 (four riichi), kan4 (four kans), ron3 (triple ron), nm (nagashi mangan); other text is shown as written."
+          "description": "exhaustive, yao9 (nine terminals), kaze4 (four winds), reach4 (four riichi), kan4 (four kans), ron3 (triple ron), nm (nagashi mangan); other text is shown as written, under \"Hand ended\"."
         },
         "deltas": { "$ref": "#/$defs/points" },
         "tenpai": { "type": "array", "items": { "$ref": "#/$defs/seat" }, "description": "Seats tenpai at an exhaustive draw. Give it when any hand holds unseen tiles; otherwise Kai works it out." }
@@ -248,13 +248,14 @@
       "type": "object",
       "required": ["t", "deltas", "why"],
       "additionalProperties": false,
-      "description": "Points changed outside a win (chombo and other penalties).",
+      "description": "Points changed outside a win (chombo and other penalties). With ends, the hand ends early, like an abortive draw.",
       "properties": {
         "t": { "const": "penalty" },
         "deltas": { "$ref": "#/$defs/points" },
         "why": { "type": "string" },
-        "ends": { "type": "boolean", "default": false, "description": "Ends the round; the next round in the file says how play went on." },
-        "seat": { "$ref": "#/$defs/seat", "description": "The penalised seat." }
+        "ends": { "type": "boolean", "default": false, "description": "Ends the round; the next round in the file says how play went on. Riichi sticks put out this round stay on the table unless deltas give them back." },
+        "seat": { "$ref": "#/$defs/seat", "description": "The penalised seat." },
+        "text": { "type": "string", "description": "What happened, in the table's words (\"Mia H. calls a false ron\"); shown as written." }
       }
     }
   }

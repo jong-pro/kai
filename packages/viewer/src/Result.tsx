@@ -7,32 +7,10 @@
  */
 import { fromKind, handReadable, honbaPoints, handValue, scorePoints, winContext, seatWind, type GameLog, type HandValue, type Step } from "@kai/engine";
 import { useState } from "preact/hooks";
-import { fmtPoints, seatName } from "./describe.ts";
+import { drawName, fmtPoints, seatName } from "./describe.ts";
 import { m, yakuName } from "./i18n.ts";
 import { T, longName } from "./tiles.tsx";
 
-const DRAW_KEYS: Record<string, string> = {
-  流局: "exhaustive",
-  exhaustive: "exhaustive",
-  全員聴牌: "allTenpai",
-  全員不聴: "noneTenpai",
-  流し満貫: "nagashi",
-  nm: "nagashi",
-  九種九牌: "nine",
-  yao9: "nine",
-  四風連打: "winds",
-  kaze4: "winds",
-  四家立直: "riichi4",
-  reach4: "riichi4",
-  四槓散了: "kan4",
-  kan4: "kan4",
-  三家和了: "ron3",
-  ron3: "ron3",
-};
-export const drawName = (reason: string) => {
-  const k = DRAW_KEYS[reason];
-  return k ? m.draws_[k]! : m.drawOther(reason);
-};
 
 const signed = (v: number) => (v > 0 ? "+" : "") + String(v);
 
@@ -92,9 +70,19 @@ export function ResultPanel({ log, step, pov }: { log: GameLog; step: Step; pov:
       {e.type === "agari" ? (
         <Win log={log} step={step} />
       ) : e.type === "ryuukyoku" ? (
-        <h3>{drawName(e.reason)}</h3>
+        drawName(e.reason) !== undefined ? (
+          <h3>{drawName(e.reason)}</h3>
+        ) : (
+          <>
+            <h3>{m.handEnded("")}</h3>
+            <p class="rtext">{e.reason}</p>
+          </>
+        )
       ) : e.type === "penalty" ? (
-        <h3>{m.penalty(e.seat !== undefined ? seatName(log, e.seat) : "", e.why)}</h3>
+        <>
+          <h3>{e.ends ? m.handEnded(e.why) : m.penalty(e.seat !== undefined ? seatName(log, e.seat) : "", e.why)}</h3>
+          {e.text ? <p class="rtext">{e.text}</p> : null}
+        </>
       ) : null}
       <table class="deltas">
         <tbody>

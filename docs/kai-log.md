@@ -6,7 +6,8 @@ Everything a program needs to write files Kai opens, without reading Kai's code.
 
 Both are JSON. Kai is the static site at https://kai.jong.pro: nothing is uploaded, and every file opens in the
 browser. Working examples are in [`data/logs/`](../data/logs): `shouhai-sample.kai-log.json` (irregular play and a
-ruling) and `camera-sample.kai-log.json` (a partly seen game).
+ruling), `chombo-sample.kai-log.json` (a hand ended by a chombo, then replayed) and `camera-sample.kai-log.json` (a
+partly seen game).
 
 The schemas check shape. Kai also replays every log as it opens it, and refuses one that can't be true (see
 "What Kai refuses"). The error names the round, the event and the problem.
@@ -122,10 +123,10 @@ Note that `p` right after the seat digit is pon: `2p55p` is a pon of 5p.
 | `kita` | `seat`, `tile?` | Default `4z`. |
 | `dora` | `indicator` | A new dora indicator, where it was flipped: after a closed kan, or after the discard that follows an open or added kan. |
 | `agari` | `seat`, `from`, `deltas`, `tile?`, `han?`, `fu?`, `points?`, `yaku?`, `ura?` | A win. `from` is who dealt in, or the winner for tsumo. `deltas`: each seat's point change, honba and riichi sticks included. `points`: the hand's value before honba and sticks (ron: the payment; tsumo: the total paid). `yaku`: `[{ "id": "riichi", "han": 1 }, …]` (ids below; 13 han per yakuman). `ura`: ura indicators. Two or three ron wins are one `agari` each. |
-| `ryuukyoku` | `deltas`, `reason?`, `tenpai?` | A drawn round. `reason`: `exhaustive` (default), `yao9`, `kaze4`, `reach4`, `kan4`, `ron3`, `nm` (nagashi mangan), or other text shown as written. `tenpai`: the seats tenpai at an exhaustive draw. |
+| `ryuukyoku` | `deltas`, `reason?`, `tenpai?` | A drawn round. `reason`: `exhaustive` (default), `yao9`, `kaze4`, `reach4`, `kan4`, `ron3`, `nm` (nagashi mangan), or other text, shown as written under "Hand ended". `tenpai`: the seats tenpai at an exhaustive draw. |
 | `show` | `seat`, `tiles` | Tiles of the hand made known from here on (see "Tiles nobody saw"). |
 | `deadHand` | `seat`, `why` | The table ruled the hand dead (agari houki): it can't win, and it is noten at an exhaustive draw. `why` is free text (`shouhai`, `taahai`, `wrong call`…). Put it where the table ruled, which may be after the mistake. |
-| `penalty` | `deltas`, `why`, `ends?`, `seat?` | Points changed outside a win (chombo and other penalties). `ends: true` ends the round; the next round in the file says how play went on. `seat`: who was penalised. |
+| `penalty` | `deltas`, `why`, `ends?`, `seat?`, `text?` | Points changed outside a win (chombo and other penalties). `ends: true` ends the hand early, like an abortive draw; the next round in the file says how play went on. `seat`: who was penalised. `text`: what happened, in your words ("Mia H. calls a false ron"), shown as written. See "Chombo". |
 
 **Riichi sticks** go in by themselves after a riichi discard, unless the declaring tile is won on. Don't write them.
 
@@ -155,6 +156,25 @@ order:
 Kai shows a wrong count on the player's badge ("Shouhai: 12 tiles") and turns its hand calculators off for that hand.
 The ruling is yours to write: add `deadHand` and `penalty` events as the table ruled. Kai applies no rule set's
 penalty itself.
+
+### Chombo
+
+A chombo that ends the hand is a `penalty` with `ends: true`, where the table stopped play:
+
+```json
+{ "t": "penalty", "seat": 2, "why": "chombo", "text": "Mia H. calls a false ron",
+  "deltas": [5000, 2000, -8000, 2000], "ends": true }
+```
+
+- Kai's card reads "Hand ended: chombo", with `text` under it and the point changes. The step's line is `text`.
+- **Give riichi sticks back in `deltas`.** A stick put out this round is already off its owner's score; the table
+  usually returns it. Above, East had declared riichi: East's +5000 is 4000 from the penalty and 1000 back. The
+  next round's `scores` should then match.
+- **Rounds may repeat.** If the hand is replayed, write it again with the same `round` and `honba`. Its step ids
+  get `~2` (`E1-0~2.5`), so they stay apart from the first play's.
+- **In a tenhou.net/6 log** write the words as the result's reason, with the point changes:
+  `["Mia H. calls a false ron", [5000, 2000, -8000, 2000]]`. Kai shows "Hand ended" with the reason under it. Don't
+  use `流局`, which is an exhaustive draw. Tenhou's own viewer may not show an unknown reason well.
 
 ### Tiles nobody saw
 
@@ -245,6 +265,8 @@ A step id is `<round>-<honba>.<event>`, with an `a` or `b` suffix where a step h
 - A riichi discard is `…a` (the call, tile still in hand) and `…b` (the tile in the pond).
 - A win is `…a` (the call, hand opened) and `…b` (the result).
 - A round the log stops in ends with `S2-1.end`.
+- A round played again with the same round and honba (a hand replayed after a chombo) adds `~2`, `~3`…:
+  `E1-0~2.5`.
 - `dora` events have no step of their own.
 
 For a tenhou.net/6 or mjlog log the event index counts Kai's own events, which differ from the file. Take step ids

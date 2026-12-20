@@ -64,7 +64,7 @@ export type KaiObject =
   | { t: "ryuukyoku"; reason?: string; deltas: number[]; tenpai?: number[] }
   | { t: "show"; seat: number; tiles: string }
   | { t: "deadHand"; seat: number; why: string }
-  | { t: "penalty"; deltas: number[]; why: string; ends?: boolean; seat?: number };
+  | { t: "penalty"; deltas: number[]; why: string; ends?: boolean; seat?: number; text?: string };
 
 /** One token: seat digit, action, tiles (docs/kai-log.md, "Tokens"). The schema's pattern is the same. */
 export const KAI_TOKEN = /^([0-3])([-+^cpkaKf])(.*)$/;
@@ -425,6 +425,7 @@ function readObject(o: KaiObject, s: TableState, ev: Event[], n: number): Event 
     case "penalty": {
       const e: Event = { type: "penalty", deltas: deltas(o.deltas), why: String(o.why ?? ""), ends: Boolean(o.ends) };
       if (o.seat !== undefined) e.seat = seatOk(o.seat, n);
+      if (o.text !== undefined && String(o.text)) e.text = String(o.text);
       return e;
     }
   }
@@ -553,6 +554,6 @@ function writeEvent(e: Event, s: TableState, before: Event[]): KaiEvent | null {
     case "deadHand":
       return { t: "deadHand", seat: e.seat, why: e.why };
     case "penalty":
-      return { t: "penalty", deltas: [...e.deltas], why: e.why, ...(e.ends ? { ends: true } : {}), ...(e.seat !== undefined ? { seat: e.seat } : {}) };
+      return { t: "penalty", deltas: [...e.deltas], why: e.why, ...(e.ends ? { ends: true } : {}), ...(e.seat !== undefined ? { seat: e.seat } : {}), ...(e.text ? { text: e.text } : {}) };
   }
 }

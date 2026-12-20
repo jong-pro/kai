@@ -102,7 +102,8 @@ For chii, pon and daiminkan, the called tile and its giver are the last discard 
   (`shouhai`, `taahai`, `wrong call`…). It goes where the table ruled, which may be later than the mistake.
 - `{ "t": "penalty", "deltas": [-12000, 4000, 4000, 4000], "why": "false ron", "ends": true }`: points changed outside
   a win (chombo and other penalties). `ends: true` ends the round; the next round in the file says how play went
-  on (the same hand replayed, or the next).
+  on (the same hand replayed, or the next). An optional `text` gives what happened in the table's words ("Mia H.
+  calls a false ron"). With `ends`, the card reads "Hand ended: <why>", with `text` under it (D-032).
 
 **The riichi stick** goes in by itself after a riichi discard, unless the declaring tile is won on. There is no stick
 event to write.
@@ -171,7 +172,12 @@ by hand in Kai (a scenario builder) is parked, but the format leaves room for it
   value and ron chances say "Irregular hand" or "Dead hand" instead of showing numbers: the engine's shanten and value
   assume 13 or 14 tiles, and would otherwise show plausible but wrong figures. The danger widget works as usual.
 - **Rulings are steps:** a `deadHand`, a `show` and a `penalty` each get a step with its own line ("South's hand is
-  ruled dead (shouhai)"). A penalty shows a result card with the point changes.
+  ruled dead (shouhai)"; a penalty's `text` when given). A penalty shows a result card with the point changes.
+- **A hand ended early** (D-032): a `penalty` with `ends`, an abortive draw, or a draw reason Kai doesn't know (a
+  tenhou.net/6 log can hold only text there). The card's heading is "Hand ended" (途中終了), with the abort's name
+  ("Hand ended: nine terminals", 途中流局：九種九牌), the penalty's `why`, or nothing, and the table's words under
+  it. Riichi sticks returned at a chombo go in `deltas`, so scores carry on into the next round. A replayed hand
+  repeats its round and honba; its step ids get `~2`.
 - **Dead hand:** no ron or tsumo chance is offered, and at an exhaustive draw the seat is noten whatever its tiles.
 - **Opening:** a kai-log opens wherever a log does: dropped or pasted on the home screen, in a review's `log`, or
   in a `#json=` link. A review keeps its log in the form it came in, so tenhou.net/6 reviews stay playable in

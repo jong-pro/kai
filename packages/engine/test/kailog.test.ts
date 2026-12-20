@@ -147,6 +147,21 @@ describe("irregular play", () => {
     expect(steps.some((s) => s.kind === "end")).toBe(false);
   });
 
+  it("ends a hand on a chombo, with the table's own words, and gives back the riichi stick", () => {
+    const log = parseKaiLog(readJson("logs/chombo-sample.kai-log.json"));
+    const steps = buildSteps(log);
+    const p = steps.find((s) => s.kind === "penalty")!;
+    expect(p.event).toMatchObject({ type: "penalty", ends: true, why: "chombo", text: "West calls a false ron on East's riichi tile" });
+    // East's stick went out at the riichi and comes back in the deltas; the scores match the next round's.
+    expect(p.state.scores).toEqual([29000, 27000, 17000, 27000]);
+    expect(log.rounds[1]!.scores).toEqual(p.state.scores);
+    // The replayed hand keeps its round and honba; its step ids stay apart from the first play's.
+    const starts = steps.filter((s) => s.kind === "start").map((s) => s.id);
+    expect(starts).toEqual(["E1-0", "E1-0~2"]);
+    expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
+    expect(toKaiLog(log).rounds[0]!.events.at(-1)).toMatchObject({ t: "penalty", text: "West calls a false ron on East's riichi tile" });
+  });
+
   it("marks a round the log stops in", () => {
     const k = shouhai();
     delete k.start;
