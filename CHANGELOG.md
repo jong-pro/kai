@@ -13,8 +13,7 @@ Kai's first official release, live at https://kai.jong.pro.
 ### What Kai does
 - Steps through 4-player and sanma games like Tenhou's viewer, from a Tenhou link or id, a tenhou.net/6 JSON log, a
   Tenhou mjlog, a kai-log file or a Kai review.
-- Reviews with ranked, editable notes on the reviewed player's decisions, kept in your browser and shared as files or
-  links.
+- Reviews with ranked, editable notes on the reviewed player's decisions, kept in your browser and shared as links.
 - Widgets for efficiency and hand value, with the numbers worked out by Kai.
 - kai-log, Kai's own log format, for irregular play, rulings and tiles nobody saw.
 - English and Japanese, a phone layout, tile sounds and voiced calls.
