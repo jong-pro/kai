@@ -236,17 +236,6 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 .tag.pref { background: #d6ecdd; }
 .tag.furiten { background: var(--large); color: #fff; }
 .wtable.value tr.first td { border-top: 2px solid var(--line); }
-.tag.dora { background: var(--large); color: #fff; font-weight: 600; }
-.dz.safe { background: #e3f1e6; }
-.dz.low { background: #f1f5e0; }
-.dz.mid { background: #fbecd2; }
-.dz.high { background: #f8d6d0; }
-/* Danger: one opponent per page, arrows either side of the name. */
-.wtable.danger { width: 100%; }
-.dpager { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.dwho { flex: 1; text-align: center; }
-.dcount { font-weight: normal; font-size: 11px; }
-.dpage { padding: 0 8px; font-size: 15px; line-height: 20px; }
 .wnote { font-size: 11px; margin-top: 4px; }
 .tilesline .t { --W: 20px; --H: 27px; }
 

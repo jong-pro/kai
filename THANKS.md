@@ -10,9 +10,9 @@ Projects and people whose work Kai builds on.
 - **majsoul-naga** (AsaChiri, MIT) — used as a pinned devDependency to decode Mahjong Soul `fetchGameRecord`
   captures into tenhou.net/6 JSON (`scripts/majsoul-to-tenhou6.mjs`, D-008).
 - **Daina Chiba, *Riichi Book I*** (CC BY-NC 3.0, github.com/dainachiba/RiichiBooks) — the safety ranking scale
-  (AAA … D) shown in the danger widget (`docs/design/danger.md`).
+  (AAA … D) in the engine's danger facts (`docs/design/danger.md`).
 - **Nemata, *現代麻雀技術論*** (edited by Fukuchi Makoto), and the anonymous translator of *Riichi Mahjong Strategy* —
-  the deal-in percentage table shown in the danger widget.
+  the deal-in percentage table in the engine's danger facts.
 - **Riichi-Trainer** (Euophrys, GPL-3.0) — the efficiency/ukeire tool and replay-analyzer ideas behind Kai's
   `efficiency` tool. No code used (GPL-3.0 would bind Kai's licence); Kai implements its own shanten/ukeire.
 - **riichi-mahjong-tiles** (FluffyStuff, CC0 / public domain, github.com/FluffyStuff/riichi-mahjong-tiles) — the

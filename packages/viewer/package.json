@@ -1,6 +1,6 @@
 {
   "name": "@kai/viewer",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Kai reviewer: the static web viewer and editor (reviewer.md).",

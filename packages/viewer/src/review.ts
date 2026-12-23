@@ -14,7 +14,6 @@ export const PREFERRED_ACTIONS: PreferredAction[] = ["call", "skip call", "riich
 
 export type Widget =
   | { kind: "efficiency" }
-  | { kind: "danger"; against?: number[] }
   | { kind: "value" };
 
 export interface Annotation {
@@ -233,13 +232,15 @@ function joinHands(hands: { json: unknown; pov: number }[]): { json: Tenhou6; po
   return { json: { ...first, log: rounds }, pov: hands[0]!.pov };
 }
 
+const DROPPED_WIDGETS = new Set<string>(["blocks", "danger"]);
+
 function isReview(x: unknown): x is Review {
   if (!x || typeof x !== "object" || (x as Review).format !== "kai-review") return false;
   const r = x as Review;
   if (r.version !== 1) throw new OpenError(m.errVersion(r.version));
   r.annotations ??= [];
-  // The six-block widget was dropped (owner, 2026-12-14): older reviews carrying one just lose it.
-  for (const a of r.annotations) a.widgets = (a.widgets ?? []).filter((w) => (w.kind as string) !== "blocks");
+  // The six-block (D-028) and danger (D-033) widgets were dropped: older reviews carrying one just lose it.
+  for (const a of r.annotations) a.widgets = (a.widgets ?? []).filter((w) => !DROPPED_WIDGETS.has(w.kind));
   r.title ??= "";
   r.reviewer ??= "";
   r.pov ??= 0;

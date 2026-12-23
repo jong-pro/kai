@@ -2,7 +2,7 @@
 
 解 Kai (https://kai.jong.pro, part of jong.pro): a riichi mahjong log viewer for human reviewers. Open any Tenhou game, step through it the way Tenhou's own
 viewer does, and attach feedback to any action: small, medium or large mistakes, or good plays, like an AI review
-but written by a coach. Back a note up with efficiency, danger or six-block widgets computed from the position.
+but written by a coach. Back a note up with efficiency or hand-value widgets computed from the position.
 Share it as a link (optionally shortened at l.jong.pro); it all runs in the browser.
 
 Status: first working version (view, review, share link, Tenhou fetch, saved reviews in the browser, Tenhou-style result screen, English/日本語). Design:
@@ -22,6 +22,6 @@ record into one), a Tenhou mjlog, or a `.kai.json` review. Keys: ←/→ step, �
 PgUp/PgDn round, N/P notes; the mouse wheel over the table steps too, and a click on it steps forward.
 
 ## Layout
-- `packages/engine` — log ingest, replay, the step builder, and the efficiency, danger, six-block and hand-value
-  calculators. Pure TypeScript, no I/O.
+- `packages/engine` — log ingest, replay, the step builder, and the efficiency, hand-value and danger
+  calculators (danger is not shown in the app). Pure TypeScript, no I/O.
 - `packages/viewer` — the web app (Vite + Preact).

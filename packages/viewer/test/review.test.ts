@@ -15,7 +15,7 @@ function sample(): Review {
   r.reviewer = "Reviewer";
   r.pov = 2;
   r.annotations = [
-    { id: "a1", step: steps[40]!.id, kind: "large", text: "Cut **9p** here: [E] is live.", preferred: { tile: "9p" }, widgets: [{ kind: "danger", against: [1, 3] }] },
+    { id: "a1", step: steps[40]!.id, kind: "large", text: "Cut **9p** here: [E] is live.", preferred: { tile: "9p" }, widgets: [{ kind: "efficiency" }] },
     { id: "a2", step: steps[90]!.id, kind: "good", text: "Nice fold.", widgets: [{ kind: "efficiency" }, { kind: "value" }] },
   ];
   return r;
@@ -69,6 +69,14 @@ describe("opening", () => {
     const r = openText(mjlog);
     expect("mjlog" in r.log).toBe(true);
     expect(parseLog(r.log).rounds.length).toBeGreaterThan(0);
+  });
+
+  it("drops retired widgets from older reviews and keeps the rest of the note", () => {
+    const r = JSON.parse(serialize(sample()));
+    r.annotations[0].widgets = [{ kind: "danger", against: [1, 3] }, { kind: "blocks" }, { kind: "value" }];
+    const a = openText(JSON.stringify(r)).annotations[0]!;
+    expect(a.widgets).toEqual([{ kind: "value" }]);
+    expect(a.text).toContain("Cut **9p**");
   });
 
   it("explains what it can't open", () => {

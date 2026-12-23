@@ -143,8 +143,6 @@ by hand in Kai (a scenario builder) is parked, but the format leaves room for it
   them apart from hidden tiles, and they stay that way with "All hands" on.
 - Efficiency, value and ron or call chances need the whole hand. For a hand with any `?` they say "Hand not fully
   known". Points not given show as "—".
-- The danger widget works as usual: it reads only the ponds and melds, and an unseen tile counts the same as one in
-  an opponent's hand.
 - A review can be on any seat. Notes still go on that seat's decisions, which may have unknown tiles.
 - **A discard not known to be tsumogiri or from the hand** (owner, 2026-12-17). Each step is a still frame, and
   today a discard shows its source in the hand and in the pond. A discard from the hand leaves a gap where the tile
@@ -155,7 +153,7 @@ by hand in Kai (a scenario builder) is parked, but the format leaves room for it
   - **Pond:** full brightness, with a small circle holding a question mark on one corner of the tile. The tooltip
     adds "(not known whether tsumogiri)".
   - **Step text:** "West discards 5m", with no tsumogiri wording either way.
-  - **Widgets:** unchanged. The danger facts don't use tsumogiri.
+  - **Widgets:** unchanged.
 
 ## Checking a log
 - **Rejected, with an error naming the round, the event and the tile:** a token or object Kai can't read; discarding
@@ -170,7 +168,7 @@ by hand in Kai (a scenario builder) is parked, but the format leaves room for it
 ## Effects in Kai
 - **Wrong tile count or dead hand:** the badge carries "Shouhai: 12 tiles" (or taahai) and "Dead hand". Efficiency,
   value and ron chances say "Irregular hand" or "Dead hand" instead of showing numbers: the engine's shanten and value
-  assume 13 or 14 tiles, and would otherwise show plausible but wrong figures. The danger widget works as usual.
+  assume 13 or 14 tiles, and would otherwise show plausible but wrong figures.
 - **Rulings are steps:** a `deadHand`, a `show` and a `penalty` each get a step with its own line ("South's hand is
   ruled dead (shouhai)"; a penalty's `text` when given). A penalty shows a result card with the point changes.
 - **A hand ended early** (D-032): a `penalty` with `ends`, an abortive draw, or a draw reason Kai doesn't know (a

@@ -1,19 +1,19 @@
 # Kai — agent instructions
 
 Kai is a static web app for reviewing riichi mahjong logs by hand: a Tenhou-viewer-style stepper with editable,
-ranked annotations and calculator widgets (efficiency, danger, six blocks). Reviews are JSON files or share links;
+ranked annotations and calculator widgets (efficiency, hand value). Reviews are JSON files or share links;
 no server (D-019). 4-player and sanma.
 
 ## Where things live
 - `docs/design/` — design spec. **Start at `docs/design/reviewer.md`.**
   - `00-original-spec.md` — the owner's original words, verbatim (the first, since-dropped design). Do not edit.
   - `open-questions.md` (`Q-###`) and `decisions.md` (`D-###`, append-only).
-  - `danger.md` — the danger facts the danger widget shows.
+  - `danger.md` — the engine's danger facts (no widget shows them, D-033).
   - `native-log.md` — kai-log, Kai's own log format (irregular play, rulings, unseen tiles). The reference for
     outside generators is `docs/kai-log.md`, with JSON Schemas in `docs/schema/`; keep all three in step.
 - `docs/research/` — research notes, facts tagged [V] verified / [I] inferred / [S] secondary.
 - `packages/engine/` — TypeScript engine: ingest (`src/ingest/`: Tenhou mjlog, tenhou.net/6, kai-log), replay to positions,
-  the viewer's step builder (`src/steps.ts`), shanten/efficiency, hand value, blocks, danger facts.
+  the viewer's step builder (`src/steps.ts`), shanten/efficiency, hand value, danger facts.
 - `packages/viewer/` — the web app (Vite + Preact): table, stepping, notes, editor, widgets, review file and share
   links (`src/review.ts`).
 - From the root: `corepack pnpm dev` / `test` / `typecheck` / `build`.

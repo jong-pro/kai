@@ -1,6 +1,7 @@
 # Danger model: how dangerous is each tile, to whom, and why
 
-Status: Accepted (2026-12-04)
+Status: Accepted (2026-12-04) for the engine. The danger widget was dropped before 1.0.0 (D-033, 2026-12-23), so
+nothing in the app shows these facts for now.
 
 The analyzer's defensive half. For every decision it answers, **for each tile in the hand and each opponent**:
 what orthodox safety facts apply, and what danger level the standard books give it. Detectors (P-006, P-007,

@@ -73,16 +73,7 @@
           "items": {
             "oneOf": [
               { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "efficiency" } } },
-              { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "value" } } },
-              {
-                "type": "object",
-                "required": ["kind"],
-                "additionalProperties": false,
-                "properties": {
-                  "kind": { "const": "danger" },
-                  "against": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 3 }, "description": "Opponent seats; default: the riichi players, else everyone." }
-                }
-              }
+              { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "const": "value" } } }
             ]
           }
         }

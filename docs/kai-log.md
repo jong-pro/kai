@@ -225,7 +225,7 @@ A review is a log plus notes. Kai saves and shares reviews in this form:
   "log": { "format": "kai-log", "version": 1, "…": "…" },
   "annotations": [
     { "id": "a1", "step": "S2-1.2", "kind": "large", "text": "You discarded **without drawing**: [4m] left a 12-tile hand.",
-      "preferred": { "action": "skip call" }, "widgets": [{ "kind": "danger", "against": [3] }] }
+      "preferred": { "action": "skip call" }, "widgets": [{ "kind": "efficiency" }] }
   ],
   "players": [{ "name": "Aki" }, { "name": "Ben", "picture": "https://example.com/ben.png" }]
 }
@@ -250,8 +250,8 @@ A review is a log plus notes. Kai saves and shares reviews in this form:
   bare `4p` or `0m`, or bracketed groups `[456s]`, `[E]`, `[Wh]`.
 - `preferred` (optional): `{ "tile": "9p" }` or `{ "action": "call" | "skip call" | "riichi" | "dama" }`. A tile is
   mpsz or a name: `E S W N Wh Gr Rd`.
-- `widgets` (optional, default none): calculators computed live at that step, `{ "kind": "efficiency" }`,
-  `{ "kind": "value" }` or `{ "kind": "danger", "against": [seats] }`.
+- `widgets` (optional, default none): calculators computed live at that step, `{ "kind": "efficiency" }` or
+  `{ "kind": "value" }`. The danger widget (`"danger"`) was dropped; Kai still opens files with it, without the widget.
 
 Put notes on the reviewed player's decisions: its discards, calls, kans, kita and wins, and other players' discards
 it could have called or ronned. Kai shows a note at any step, but its editor adds them only there. A note whose

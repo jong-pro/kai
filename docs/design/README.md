@@ -3,7 +3,7 @@
 | Doc | Status | What |
 |---|---|---|
 | [reviewer.md](reviewer.md) | Accepted | The annotated log viewer/editor (D-019) |
-| [danger.md](danger.md) | Accepted | Per-tile, per-opponent danger facts (the danger widget) |
+| [danger.md](danger.md) | Accepted | Per-tile, per-opponent danger facts (engine only; the danger widget was dropped, D-033) |
 | [native-log.md](native-log.md) | Accepted | Kai's own log format, kai-log, for over-the-board games, irregular play and partial logs (D-030) |
 | [00-original-spec.md](00-original-spec.md) | — | The owner's original words (the first, dropped design) |
 | [decisions.md](decisions.md) | — | Decision log D-### |

@@ -192,3 +192,8 @@ know. Japanese: 途中終了 for the generic heading, 途中流局：九種九�
 chombo go in `deltas`, so scores stay consistent across rounds (owner). A tenhou.net/6 log needs no extension: the
 free-text result reason is enough (owner). A replayed hand repeats its round and honba; the second play's step ids get
 `~2`. Spec: native-log.md; reference: docs/kai-log.md "Chombo". Source: owner, 2026-12-19.
+
+## D-033 Danger widget dropped (2026-12-23)
+Too half-baked to ship in 1.0.0 (owner). It is gone from the editor, notes, the review schema and docs/kai-log.md;
+older reviews and links carrying it still open and just lose the widget. The engine's danger facts (danger.md) and
+their tests stay, unused by the app. Supersedes D-029. Source: owner, 2026-12-23.

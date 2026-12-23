@@ -10,19 +10,19 @@ the way an AI review is annotated. It works offline, with no accounts, no databa
 - **View mode:** steps through the game the way Tenhou's own viewer does. Annotations are ranked small, medium or
   large; the viewer can jump between them, or only those above a chosen size, just as with an AI review.
 - **Edit mode:** the reviewer attaches feedback to any step. Into each note they can insert calculator widgets:
-  efficiency, danger, value (six-block dropped, D-028). Those are computed from the position, never typed by hand.
+  efficiency and value (six-block dropped, D-028; danger dropped, D-033). Those are computed from the position, never typed by hand.
 - **Sharing:** the review is one JSON file (the log plus the annotations). The reviewer downloads it and sends it;
   the reader opens it in their own browser. A share link that carries the whole review inside the URL also works
   without any server (see "Sharing").
 
-Kai no longer judges play itself. The calculators stay because they back up a human's argument: "4p was 7%
-against the new riichi; 9p was genbutsu" is a widget, not a rule.
+Kai no longer judges play itself. The calculators stay because they back up a human's argument: "9m keeps 20
+live tiles; 4p keeps 12" is a widget, not a rule.
 
 ## What stays, what goes
 | Keep (packages/engine) | Remove |
 |---|---|
 | `tiles`, `log`, ingest (tenhou.net/6 JSON, Tenhou mjlog XML), `replay` | `analyze/` (evidence, packs, decisions, cases), `packs/`, CEL and YAML dependencies |
-| `shanten`/`efficiency`/`ukeire`, `danger` (facts, RiichiBook ranks, RMS %) | `principles.md`, `principle-packs.md`, `eval-set.md` results → marked Superseded (kept in history) |
+| `shanten`/`efficiency`/`ukeire`, `danger` (facts, RiichiBook ranks, RMS %; not shown in the app since D-033) | `principles.md`, `principle-packs.md`, `eval-set.md` results → marked Superseded (kept in history) |
 | `value`/`yaku`/`context` (result screens, tenpai values in widgets) | Report mockup (`docs/design/mockups/`) |
 | Tile art (`assets/tiles`), the owner's reviews in `data/reviews` (become sample reviews) | MCP server plans (D-010/D-016): dropped (owner, 2026-12-07); the engine stays pure TypeScript, so it could return |
 
@@ -181,7 +181,7 @@ Accepted (owner, 2026-12-08). A ⚙ menu in the header and on the open screen; s
 (`kai:prefs`), never in reviews or links (`i18n.ts`).
 - **Language:** English or 日本語, every label, button and message (a typed message table per language; a new
   language is one more table). Japanese follows Tenhou's terms (放銃, 和了, 聴牌, ノーテン, 本場, 供託). Notes stay as
-  written. Not yet translated: the danger widget's per-side hover notes, which come from the engine in English.
+  written.
 - **Yaku names:** Japanese, romaji, EMA-style, thorough (WRC-style) English (Tenhou English UI's sets), or Mahjong
   Soul's English client names (from amae-koromo). Default: romaji in English, Japanese in 日本語. Seat and round
   wind yaku are named per wind. Data in `yakuNames.ts`; licences in `public/third-party-licenses.txt`.
@@ -219,18 +219,13 @@ An annotation is attached to one step. It holds:
   - *Efficiency:* every discard with the resulting shanten, live acceptance and the accepted tiles; the actual
     and preferred cuts are marked. Cuts that leave the same shanten and accept the same tiles share one row, as in
     Tenhou's 牌理 (owner, 2026-12-14).
-  - *Danger:* every tile in hand against each opponent, or the chosen ones (genbutsu, suji, kabe/one-chance,
-    honours by copies seen, dora proximity), with RiichiBook ranks and RMS percentages.
-    One opponent per page (owner, 2026-12-14): ‹ › arrows either side of "vs <name>" page through them, with a
-    count (2/3). It opens on the opponent in riichi (the earliest declarer if several), else the first in seat order.
-    The page shown is view state, not saved in the review.
   - *Value* (owner, 2026-12-07): what the hand is worth at tenpai, for this player's seat (dealer or not), dama and
     with riichi. Tenpai now or one cut away: each tenpai cut with its waits, live copies, and ron/tsumo values. One
     step from tenpai: each tile that brings tenpai (live copies), the best cut after it, and the value range of that
     tenpai. Ura dora and ippatsu are left out; a wait is scored as a plain tile (a red five would add a han); furiten
     waits are flagged.
 
-  A widget stores only its kind and options (for example which opponents), so it always matches the log.
+  A widget stores only its kind, so it always matches the log.
 
 **Viewing:** a step with an annotation is marked on the timeline in its size's colour. The timeline also marks the hand's
 big moments, coloured by kind (calls blue, riichi gold, wins red, draws grey): hovering one names it, clicking
@@ -273,7 +268,7 @@ a review safe or move it, share a link to it.
   { "format": "kai-review", "version": 1, "title": "…", "reviewer": "…", "created": "2026-12-07",
     "pov": 2, "handsOpen": true, "log": { …tenhou.net/6 JSON… },
     "annotations": [ { "id": "a1", "step": "E2-0.37b", "kind": "large", "text": "…",
-                       "preferred": { "tile": "9p" }, "widgets": [ { "kind": "danger", "against": [1, 3] } ] } ] }
+                       "preferred": { "tile": "9p" }, "widgets": [ { "kind": "efficiency" } ] } ] }
   ```
 - **Download** is hidden for now (owner, 2026-12-10): rich reviews fit in a link. Review files still open. **Share**
   puts the same JSON, compressed with the browser's built-in
@@ -309,8 +304,7 @@ should show it as open. No rule variants (no double open riichi, no yakuman for 
 - **In Kai:** the riichi event carries the open tiles. The table shows exactly those tiles face up to every seat,
   whatever the hidden-hands setting, to the right of the rest of the hand (from the holder's side); the rest stays
   hidden. They are outlined only with "All hands" on, where every tile is face up (owner, 2026-12-09). The step
-  reads "Open riichi". The danger widget is unchanged (owner,
-  2026-12-09). Sample: `data/logs/open-riichi-sample.tenhou6.json`.
+  reads "Open riichi". Sample: `data/logs/open-riichi-sample.tenhou6.json`.
 - `v` versions the `kai` key, which can carry other Kai-only additions later.
 
 ## Build and hosting

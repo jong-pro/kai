@@ -35,8 +35,6 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
   const has = (k: Widget["kind"]) => note.widgets.find((w) => w.kind === k);
   const toggleWidget = (k: Widget["kind"]) =>
     set({ widgets: has(k) ? note.widgets.filter((w) => w.kind !== k) : [...note.widgets, { kind: k } as Widget] });
-  const danger = has("danger") as Extract<Widget, { kind: "danger" }> | undefined;
-  const opponents = Array.from({ length: log.players }, (_, i) => i).filter((i) => i !== actor);
   const target = steps[findStep(steps, moveTo)];
   const moveOk = !!target && isDecisionOf(target, pov);
 
@@ -98,28 +96,6 @@ export function Editor({ note, log, step, steps, actor, pov, offMove, onSave, on
           </label>
         ))}
       </div>
-      {danger ? (
-        <div class="erow">
-          <span class="elabel">{m.dangerVs}</span>
-          {opponents.map((o) => {
-            const on = danger.against?.includes(o) ?? false;
-            return (
-              <label key={o}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() => {
-                    const next = on ? (danger.against ?? []).filter((x) => x !== o) : [...(danger.against ?? []), o].sort();
-                    set({ widgets: note.widgets.map((w) => (w.kind === "danger" ? { kind: "danger", against: next.length ? next : undefined } : w)) });
-                  }}
-                />{" "}
-                {seatName(log, o)}
-              </label>
-            );
-          })}
-          <span class="dim">{m.dangerDefault}</span>
-        </div>
-      ) : null}
       <div class="erow">
         <span class="elabel">{m.step}</span>
         <input class="stepin" value={moveTo} onInput={(e) => setMoveTo(e.currentTarget.value.trim())} />
