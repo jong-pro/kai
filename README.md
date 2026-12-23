@@ -19,7 +19,7 @@ corepack pnpm build    # static site in packages/viewer/dist
 
 Paste a Tenhou game link or id and Kai fetches the whole game from Tenhou; or open a tenhou.net/6 JSON log (Tenhou's viewer exports it; `corepack pnpm majsoul:convert` turns a Mahjong Soul
 record into one), a Tenhou mjlog, or a `.kai.json` review. Keys: ←/→ step, ↑/↓ the viewed player's turns,
-PgUp/PgDn round, N/P notes; the mouse wheel over the table steps too.
+PgUp/PgDn round, N/P notes; the mouse wheel over the table steps too, and a click on it steps forward.
 
 ## Layout
 - `packages/engine` — log ingest, replay, the step builder, and the efficiency, danger, six-block and hand-value

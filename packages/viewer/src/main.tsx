@@ -424,9 +424,14 @@ function App() {
     ro.observe(col);
     return () => ro.disconnect();
   }, [!!review, opening, drawerShown]);
-  // Phones: tapping the board steps, the left third back and the rest forward (the centre box has its own tap).
-  const onBoardTap = (e: MouseEvent) => {
-    if (!isPhone() || (e.target as HTMLElement).closest("button, a, input, select, .result, .centre, .seatinfo, .cambar")) return;
+  // Clicking the board steps forward, like one notch of the wheel. Phones: the left third steps back and the rest
+  // forward. On touch screens the centre box has its own tap.
+  const onBoardClick = (e: MouseEvent) => {
+    const on = (sel: string) => !!(e.target as HTMLElement).closest(sel);
+    if (on("button, a, input, select")) return;
+    if (matchMedia("(hover: none)").matches && on(".centre")) return;
+    if (!isPhone()) return nav.next();
+    if (on(".result, .centre, .seatinfo, .cambar")) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     (e.clientX - r.left < r.width / 3 ? nav.prev : nav.next)();
   };
@@ -548,7 +553,7 @@ function App() {
       {toast ? <div class="toast">{toast}</div> : null}
       <main>
         <div class="boardcol" ref={boardCol}>
-          <div ref={boardWrap} class="boardwrap" onClick={onBoardTap}>
+          <div ref={boardWrap} class="boardwrap" onClick={onBoardClick}>
             <Table log={log} step={step} pov={cam} handsOpen={handsOpen} preferredTile={prefTile} actor={actor} players={review.players} onWatch={watchSeat} />
             {reviewing && cam !== pov ? (
               <div class="cambar">

@@ -53,7 +53,8 @@ declined** when another cut would have been tenpai and the actual one isn't; pic
 2026-12-07).
 
 Navigation, as in Tenhou's viewer and killer_mortal_gui:
-- ← / → or the mouse wheel over the table: previous / next step.
+- ← / → or the mouse wheel over the table: previous / next step. A left click on the table is the next step (owner,
+  2026-12-23).
 - ↑ / ↓: previous / next turn of the viewed seat (skips other players' steps).
 - PgUp / PgDn: previous / next round. A round list jumps anywhere.
 - N / P: next / previous annotation at or above the size filter (small+, medium+, large only).
