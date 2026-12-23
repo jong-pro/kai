@@ -120,7 +120,7 @@ reviewing layout".
   window). Phones keep the width-scaled board.
 - **Reviewing** (the review has notes, or Review was pressed): the notes UI moves into a drawer, 420px on the right
   on desktops and a sheet under the step buttons on phones: note count and reviewed seat (a picker while editing),
-  note filter, the notes or editor for this step, the note index and the key line. It hides to an edge tab ("‹ Notes
+  note filter, the note index, the notes or editor for this step and the key line. It hides to an edge tab ("‹ Notes
   N") and the board grows back; it opens again with each review.
 - **Header:** the logo goes home. **Review** (accented) starts editing notes; while editing the header shows
   Editing, Edit, Cancel and Save. **Edit** opens Game details: title, reviewer, each player's name and picture (URLs
@@ -234,7 +234,8 @@ An annotation is attached to one step. It holds:
 big moments, coloured by kind (calls blue, riichi gold, wins red, draws grey): hovering one names it, clicking
 jumps there (see Slim timeline). The side panel shows the
 notes at the current step only; later steps stay hidden until you reach them. An index lists every annotation for
-jumping.
+jumping, unfolded to start with; on desktops it sits above the note, scrolling past about nine rows, and on phones below it
+(owner, 2026-12-23).
 
 **Slim timeline** (Status: Accepted and built, 2026-12-14; mockup on the owner's private claude.ai canvas "Kai slim timeline
 mockups"): one row, about 34px tall, in place of dots stacked into rows. Each event is a thin bar in its colour,

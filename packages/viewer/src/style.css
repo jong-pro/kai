@@ -258,9 +258,9 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 .preview .note { font-size: 15px; }
 
 /* ---- index ---- */
-.index { margin-top: 12px; font: 13px system-ui, sans-serif; }
+.index { margin: 8px 0 10px; font: 13px system-ui, sans-serif; }
 .index summary { cursor: pointer; }
-.index ul { list-style: none; padding: 0; margin: 6px 0; }
+.index ul { list-style: none; padding: 0; margin: 6px 0; max-height: 225px; overflow-y: auto; }
 .index li button { border: 0; background: none; padding: 2px 0; text-align: left; }
 .index li.cur button { font-weight: 600; }
 .keys { font: 11px system-ui, sans-serif; color: var(--dim); margin-top: 10px; }
@@ -425,6 +425,7 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
   .panel { order: 2; min-height: 0; padding: 10px; }
   .controls2 { order: 3; flex-wrap: wrap; margin: 10px 0 0; }
   .index { order: 4; }
+  .index ul { max-height: none; }
   .keys { display: none; }
   .actlist { width: calc(100vw - 24px); }
 }

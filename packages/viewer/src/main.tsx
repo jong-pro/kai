@@ -624,6 +624,8 @@ function App() {
             </label>
             <button onClick={nav.nextNote} title="N">{m.nextNote}</button>
           </div>
+          {/* Above the note, so a long note or widget never hides it; phones put it below (style.css). */}
+          <NoteIndex notes={notes} steps={steps} log={log} go={go} visibleKind={visibleKind} current={idx} flag={edit ? offMove : undefined} />
           <div class="panel">
             {here.length === 0 && !edit ? <p class="quiet">{m.noNotesHere}</p> : null}
             {here.map((a) =>
@@ -665,7 +667,6 @@ function App() {
               </button>
             ) : null}
           </div>
-          <NoteIndex notes={notes} steps={steps} log={log} go={go} visibleKind={visibleKind} current={idx} flag={edit ? offMove : undefined} />
           <div class="keys">
             <kbd>←</kbd>
             <kbd>→</kbd> {m.keys[0]} · <kbd>↑</kbd>
@@ -824,13 +825,24 @@ function NoteIndex({
     .map((a) => ({ a, i: findStep(steps, a.step) }))
     .filter((x) => visibleKind(x.a.kind))
     .sort((x, y) => x.i - y.i);
+  // Long lists scroll inside their own box: keep the current note's row in view.
+  const ul = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const box = ul.current;
+    const li = box?.querySelector<HTMLElement>("li.cur");
+    if (!box || !li) return;
+    const by = li.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (by < 0) box.scrollTop += by;
+    else if (by + li.offsetHeight > box.clientHeight) box.scrollTop += by + li.offsetHeight - box.clientHeight;
+  }, [current]);
   if (!list.length) return null;
   return (
-    <details class="index">
+    // Unfolded to start with, so a reader sees where the notes are (owner, 2026-12-23).
+    <details class="index" open>
       <summary>
         {m.allNotes(list.length)} <span class="dim">{m.allNotesTip}</span>
       </summary>
-      <ul>
+      <ul ref={ul}>
         {list.map(({ a, i }) => (
           <li key={a.id} class={i === current ? "cur" : ""}>
             <button onClick={() => i >= 0 && go(i)} disabled={i < 0}>
