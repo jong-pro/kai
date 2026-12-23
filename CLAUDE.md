@@ -31,10 +31,12 @@ no server (D-019). 4-player and sanma.
 - **Credit others in `THANKS.md`** whenever we use their data, code or ideas. Respect licences; unlicensed code is
   read for understanding only.
 - **Release notes** collect in `CHANGELOG.md` under "Unreleased": with each change a user would notice, add a line in
-  plain words, in the same commit. Cut a release only when the owner asks.
+  plain words, in the same commit. Cut a release only when the owner asks: move the
+  notes under the new version, bump both `package.json` versions, push, then tag `v1.2.3` and make the GitHub release.
 - Raw platform captures and Discord exports never get committed (they contain other people's names and session
   data); see `.gitignore`.
-- Work in the local tree; commit and push to `main` only when the owner asks (pushing main deploys the public site).
+- Work in the local tree; commit and push to `main` only when the owner asks (pushing main
+  deploys kai-edge.jong.pro; a `v*` tag deploys kai.jong.pro, D-034).
 
 ## Core rule
 Numbers shown to the reader (shanten, acceptance, danger, hand value) come from the engine, never typed by hand.

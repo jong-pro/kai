@@ -24,6 +24,7 @@ header { background: var(--strip); color: var(--strip-ink); padding: 8px 18px; d
 .logo { display: inline-flex; align-items: center; gap: 8px; }
 .logo-kanji { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 6px; background: var(--mark); color: #fff; font: 600 1em/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
 .logo-name { font-weight: 700; letter-spacing: -0.01em; }
+.logo-edge { padding: 1px 7px; border-radius: 9px; background: var(--mark); color: #fff; font: 600 11px/16px system-ui, sans-serif; }
 header h1 { margin: 0; font-size: 20px; font-weight: 600; }
 header .title { font-size: 16px; }
 header .sub { opacity: .8; font-size: 13px; }

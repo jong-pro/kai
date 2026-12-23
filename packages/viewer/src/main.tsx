@@ -845,6 +845,9 @@ function NoteIndex({
   );
 }
 
+/** Built for kai-edge.jong.pro, which runs main ahead of the next release (D-034). */
+const EDGE = !!import.meta.env.VITE_EDGE;
+
 /** The logo: 解 ("to understand, to solve" — kai) beside the name. */
 function Logo() {
   return (
@@ -853,6 +856,7 @@ function Logo() {
         解
       </span>
       <span class="logo-name">Kai</span>
+      {EDGE ? <span class="logo-edge">edge</span> : null}
     </span>
   );
 }

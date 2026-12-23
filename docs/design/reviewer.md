@@ -313,8 +313,10 @@ should show it as open. No rule variants (no double open riichi, no yakuman for 
 ## Build and hosting
 - **Stack:** Vite + TypeScript, a small UI library for the editor (Preact), and the engine package imported
   directly. No backend.
-- **Hosting:** GitHub Pages via a GitHub Actions workflow (`.github/workflows/pages.yml`: test, build, deploy on push
-  to main; skipped while the repo is private), with the kai repo made public (owner, 2026-12-07) once the first version can open a tenhou.net/6 log for a test review; private until then. History was flattened to one commit on 2026-12-07.
+- **Hosting** (D-034): two sites. **kai.jong.pro** is the last release: GitHub Pages, deployed by
+  `.github/workflows/pages.yml` for a `v*` tag. **kai-edge.jong.pro** is `main`: Vercel (`vercel.json`), an "edge" tag
+  by the logo, not indexed by search engines. Each has its own saved reviews. Short links always open on kai.jong.pro.
+  Originally GitHub Pages alone, deployed on push to main, with the kai repo made public (owner, 2026-12-07) once the first version can open a tenhou.net/6 log for a test review; private until then. History was flattened to one commit on 2026-12-07.
   Before it goes public:
   - `data/logs` hold real Mahjong Soul nicknames: replace them with seat names.
   - Screenshots and review threads need a check for names.

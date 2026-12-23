@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "corepack pnpm install --frozen-lockfile",
+  "buildCommand": "corepack pnpm typecheck && corepack pnpm test && VITE_EDGE=1 corepack pnpm build",
+  "outputDirectory": "packages/viewer/dist",
+  "git": { "deploymentEnabled": { "main": true, "*": false } },
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
+}

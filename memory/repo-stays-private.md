@@ -6,8 +6,8 @@ metadata:
 ---
 
 The kai repo (now jong-pro/kai, moved from joshk0/kai on 2026-12-09) was private until the first working version, then the owner made it public
-(2026-12-08). The site deploys from main to GitHub Pages at https://kai.jong.pro/ (custom domain since 2026-12-09, D-023), so every
-push to main publishes. History was flattened to one commit on 2026-12-07; the owner was reminded to ask GitHub
+(2026-12-08). Since 2026-12-23 (D-034) a `v*` tag deploys https://kai.jong.pro/ (GitHub Pages) and main deploys
+https://kai-edge.jong.pro/ (Vercel), so every push to main still publishes, to the edge site. History was flattened to one commit on 2026-12-07; the owner was reminded to ask GitHub
 Support to purge cached old commits.
 
 **Why:** the owner wanted to publish a usable tool, not a work in progress.

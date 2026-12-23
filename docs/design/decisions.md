@@ -197,3 +197,9 @@ free-text result reason is enough (owner). A replayed hand repeats its round and
 Too half-baked to ship in 1.0.0 (owner). It is gone from the editor, notes, the review schema and docs/kai-log.md;
 older reviews and links carrying it still open and just lose the widget. The engine's danger facts (danger.md) and
 their tests stay, unused by the app. Supersedes D-029. Source: owner, 2026-12-23.
+
+## D-034 An edge site beside the release site (2026-12-23)
+Pushing main no longer changes kai.jong.pro; only a release tag (`v*`) does. Main goes to kai-edge.jong.pro on Vercel
+(owner's choice of host and name). A separate address, not a path on kai.jong.pro, so the two don't share saved
+reviews. An urgent fix is a small release, branched from the last tag if main isn't ready. Spec: reviewer.md "Build and
+hosting". Source: owner, 2026-12-23.
