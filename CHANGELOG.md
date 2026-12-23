@@ -1,0 +1,20 @@
+# Release notes
+
+What changed for people using Kai, newest first. Changes collect under "Unreleased" until a release is cut.
+
+## Unreleased
+
+This will be Kai's first official release. Everything here is already live at kai.jong.pro.
+
+### What Kai does
+- Steps through 4-player and sanma games like Tenhou's viewer, from a Tenhou link or id, a tenhou.net/6 JSON log, a
+  Tenhou mjlog, a kai-log file or a Kai review.
+- Reviews with ranked, editable notes on the reviewed player's decisions, kept in your browser and shared as files or
+  links.
+- Widgets for efficiency, danger, six blocks and hand value, with the numbers worked out by Kai.
+- kai-log, Kai's own log format, for irregular play, rulings and tiles nobody saw.
+- English and Japanese, a phone layout, tile sounds and voiced calls.
+
+### Latest changes
+- Left-click the table to step forward, the same as one notch of the mouse wheel. On tablets, a tap does it.
+- The "Chii" call has a clearer "ch"; it could sound like "thii".

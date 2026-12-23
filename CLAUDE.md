@@ -30,6 +30,8 @@ no server (D-019). 4-player and sanma.
 - Keep memory in this repo (`memory/`), not in the Claude account's private memory.
 - **Credit others in `THANKS.md`** whenever we use their data, code or ideas. Respect licences; unlicensed code is
   read for understanding only.
+- **Release notes** collect in `CHANGELOG.md` under "Unreleased": with each change a user would notice, add a line in
+  plain words, in the same commit. Cut a release only when the owner asks.
 - Raw platform captures and Discord exports never get committed (they contain other people's names and session
   data); see `.gitignore`.
 - Work in the local tree; commit and push to `main` only when the owner asks (pushing main deploys the public site).
