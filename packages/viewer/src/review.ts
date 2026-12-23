@@ -2,7 +2,7 @@
  * The review file (reviewer.md, "Files and sharing"): one JSON document holding the log and the annotations.
  * Opening accepts a review, a tenhou.net/6 JSON log (or a Tenhou viewer URL carrying one), or Tenhou mjlog XML.
  */
-import { isKaiLog, parseKaiLog, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6 } from "@kai/engine";
+import { buildSteps, isKaiLog, parseKaiLog, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6 } from "@kai/engine";
 import { m } from "./i18n.ts";
 
 export type NoteKind = "small" | "medium" | "large" | "good";
@@ -248,6 +248,12 @@ function isReview(x: unknown): x is Review {
   r.players = cleanPlayers(r.players);
   if (!r.players) delete r.players;
   return true;
+}
+
+/** The step of the first note in game order (notes are listed in the order they were written), if any is in the log. */
+export function firstNoteStep(r: Review): string | undefined {
+  const noted = new Set(r.annotations.map((a) => a.step));
+  return noted.size ? buildSteps(parseLog(r.log)).find((s) => noted.has(s.id))?.id : undefined;
 }
 
 export function serialize(r: Review): string {

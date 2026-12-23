@@ -1,7 +1,8 @@
 /**
  * Share (reviewer.md "Viewing and reviewing"): one popup, after Google Forms' "Send" link tab. The long link, which
  * carries the whole review in the URL, comes first with its length; "Shorten URL" swaps it for an l.jong.pro link
- * (D-024), made once per popup; Copy copies whichever is showing.
+ * (D-024), made once per link; Copy copies whichever is showing. The link opens the review from the start (its first
+ * note, if any) unless "Link to this specific move" is ticked.
  */
 import { useEffect, useRef, useState } from "preact/hooks";
 import { m } from "./i18n.ts";
@@ -12,26 +13,34 @@ import { createShort } from "./short.ts";
 const CHAT_LIMIT = 2000;
 
 export function SharePanel({ review, stepId, onClose }: { review: Review; stepId: string; onClose: () => void }) {
-  const [long, setLong] = useState("");
-  const [short, setShort] = useState("");
+  const [payload, setPayload] = useState("");
+  /** Short links made so far, by the hash they store. */
+  const [shorts, setShorts] = useState<Record<string, string>>({});
+  const [toMove, setToMove] = useState(false);
   const [shorten, setShorten] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const hash = useRef("");
+
+  const hashFor = (move: boolean) => (payload ? makeHash(move ? stepId : undefined, payload) : "");
+  const hash = hashFor(toMove);
+  const long = hash && `${location.origin}${location.pathname}${hash}`;
+  const short = shorts[hash];
 
   useEffect(() => {
     let live = true;
-    encodeShare(review).then((payload) => {
-      if (!live) return;
-      hash.current = makeHash(stepId, payload);
-      setLong(`${location.origin}${location.pathname}${hash.current}`);
-    });
+    encodeShare(review).then((p) => live && setPayload(p));
     return () => {
       live = false;
     };
-  }, [review, stepId]);
+  }, [review]);
+
+  // Stepping on with the popup open changes a link to the move: back to the long link, so each step isn't uploaded.
+  useEffect(() => {
+    setCopied(false);
+    if (toMove) setShorten(false);
+  }, [stepId]);
 
   // Close on Escape or a press outside.
   useEffect(() => {
@@ -48,14 +57,17 @@ export function SharePanel({ review, stepId, onClose }: { review: Review; stepId
     };
   }, [onClose]);
 
-  const toggle = async (on: boolean) => {
+  const update = async (move: boolean, on: boolean) => {
+    setToMove(move);
     setShorten(on);
     setCopied(false);
     setError("");
-    if (!on || short || !hash.current) return;
+    const h = hashFor(move);
+    if (!on || shorts[h] || !h) return;
     setBusy(true);
     try {
-      setShort(await createShort(hash.current.slice(1)));
+      const url = await createShort(h.slice(1));
+      setShorts((s) => ({ ...s, [h]: url }));
     } catch (e) {
       setShorten(false);
       setError(m.shortFailed((e as Error).message === "rate_limited" ? m.shortBusy : (e as Error).message));
@@ -90,7 +102,12 @@ export function SharePanel({ review, stepId, onClose }: { review: Review; stepId
       {link && !(shorten && short) ? <div class="dim">{m.linkLength(link.length, link.length <= CHAT_LIMIT)}</div> : null}
       <div class="sharerow">
         <label>
-          <input type="checkbox" checked={shorten} disabled={busy || !long} onChange={(e) => toggle(e.currentTarget.checked)} /> {m.shortenUrl}
+          <input type="checkbox" checked={toMove} disabled={busy || !long} onChange={(e) => update(e.currentTarget.checked, shorten)} /> {m.linkToMove(stepId)}
+        </label>
+      </div>
+      <div class="sharerow">
+        <label>
+          <input type="checkbox" checked={shorten} disabled={busy || !long} onChange={(e) => update(toMove, e.currentTarget.checked)} /> {m.shortenUrl}
         </label>
         <button class="primary" disabled={!link || busy} onClick={copy}>
           {copied ? m.copied : m.copy}

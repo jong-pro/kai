@@ -86,6 +86,8 @@ are turned right side up as well; the side players' read sideways. The centre bo
   the visit. Kai sends them nothing else.
 - **Short links** (D-024, opt-in: the Share popup's "Shorten URL"): the same hash stored at log.jong.pro under a
   code, shared as `l.jong.pro/<code>` → `kai.jong.pro/#l=<code>`. The only time a review leaves the browser.
+- **Where a link opens** (owner, 2026-12-23): at the review's first note in game order, or the beginning when it has
+  none. A link made with "Link to this specific move" ticked opens at that move instead.
 - **Share links** carry the whole review (deflated, base64url, in the URL's `#`, never sent to a server): a whole
   game is about 3,500–4,500 characters, four names and pictures add about 260, notes add more. Browsers take far
   longer URLs (Chrome 2 MB); the practical limit is where links get pasted: chat apps often cap a message at
@@ -125,7 +127,8 @@ reviewing layout".
   only, no uploads: pictures can be hosted on imgur and the like; owner, 2026-12-10). Later, the place for felt
   colours, tile backs and a tile face set with Arabic numerals. **Share** is one button with a share icon (outside
   the ☰ menu on phones), opening a popup after Google Forms' send-link tab: the long link and its length (flagged
-  when too long for a Discord message), **Shorten URL** for an l.jong.pro link, **Copy**, and a line on what
+  when too long for a Discord message), **Shorten URL** for an l.jong.pro link, **Link to this specific move: <step>** (off
+  by default; owner, 2026-12-23), **Copy**, and a line on what
   shortening stores. Download and Open… are gone from the header.
 - **Home** (replaces the open screen): "The ultimate mahjong log viewer, with support for human reviews and
   annotations. Import a log, mark it up with progress saved on your local device, and share it back out." An import

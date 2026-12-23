@@ -4,7 +4,8 @@ What changed for people using Kai, newest first. Changes collect under "Unreleas
 
 ## Unreleased
 
-Nothing yet.
+- Shared reviews open at the first note, or at the start of the game if there are none, instead of wherever you were
+  when you pressed Share. To link to one spot, tick "Link to this specific move" in the Share popup.
 
 ## 1.0.0 (2026-12-23)
 

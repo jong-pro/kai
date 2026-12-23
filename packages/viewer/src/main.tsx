@@ -15,6 +15,7 @@ import {
   OpenError,
   SIZE_RANK,
   decodeShare,
+  firstNoteStep,
   makeHash,
   newId,
   openInput,
@@ -123,12 +124,12 @@ function App() {
     setError("");
   }, []);
 
-  /** Keep a newly opened review in the library and show it. */
+  /** Keep a newly opened review in the library and show it: at the step or hand asked for, else at its first note. */
   const loadNew = (r: Review, stepId?: string, round?: number) => {
     keep(() => {
       currentId.current = library.add(r);
     });
-    load(r, stepId, round);
+    load(r, stepId ?? (round === undefined ? firstNoteStep(r) : undefined), round);
   };
 
   const openSaved = (id: string, stepId?: string) => {

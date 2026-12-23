@@ -2,7 +2,7 @@ import { buildSteps, findStep } from "@kai/engine";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { OpenError, openInput, decodeShare, encodeShare, makeHash, openText, parseHash, parseLog, serialize, type Review } from "../src/review.ts";
+import { firstNoteStep, OpenError, openInput, decodeShare, encodeShare, makeHash, openText, parseHash, parseLog, serialize, type Review } from "../src/review.ts";
 
 const DATA = fileURLToPath(new URL("../../../data/", import.meta.url));
 const t6 = readFileSync(DATA + "logs/" + readdirSync(DATA + "logs").find((f) => f.endsWith(".tenhou6.json"))!, "utf8");
@@ -103,6 +103,25 @@ describe("review file", () => {
     expect(await decodeShare(payload)).toEqual(r);
     const hash = makeHash("E2-0.37b", payload);
     expect(parseHash(hash)).toEqual({ step: "E2-0.37b", review: payload });
+  });
+});
+
+describe("where a shared review opens", () => {
+  it("is the first note in game order, whatever order they were written in", () => {
+    const r = sample();
+    const first = r.annotations[0]!.step;
+    r.annotations.reverse();
+    expect(firstNoteStep(r)).toBe(first);
+  });
+  it("skips notes whose step isn't in the log, and is unset without notes", () => {
+    const r = sample();
+    r.annotations[0]!.step = "nowhere";
+    expect(firstNoteStep(r)).toBe(r.annotations[1]!.step);
+    r.annotations = [];
+    expect(firstNoteStep(r)).toBeUndefined();
+  });
+  it("a link without a move carries just the review", () => {
+    expect(makeHash(undefined, "PAYLOAD")).toBe("#r=PAYLOAD");
   });
 });
 
