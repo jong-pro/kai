@@ -482,6 +482,9 @@ a.appsw-item:hover, a.appsw-item:focus-visible { background: var(--sunken); }
 .sharepop input#sharelink { height: 38px; border: 0; border-bottom: 2px solid var(--strip); background: var(--paper); padding: 0 6px; font: 14px system-ui, sans-serif; }
 .sharerow { display: flex; align-items: center; gap: 10px; }
 .sharerow label { flex: 1; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.sharepop .copyt6[aria-disabled="true"] { opacity: .4; cursor: default; }
+.sharepop .copyt6[aria-disabled="true"]:hover { background: none; }
+.sharepop .error { white-space: pre-line; }
 .sharenote { border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; }
 button.primary { background: var(--strip); border-color: var(--strip); color: var(--strip-ink); font-weight: 600; }
 button.primary:hover:not(:disabled) { background: #26493f; }

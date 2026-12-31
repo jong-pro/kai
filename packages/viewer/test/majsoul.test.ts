@@ -25,19 +25,19 @@ describe("Mahjong Soul links", () => {
 });
 
 describe("fetching from log.jong.pro", () => {
-  it("sends the cookie, and only the game id", async () => {
-    let seen: [string, RequestInit] | undefined;
-    const record = await fetchMajsoulRecord(ID, (async (url: string, init: RequestInit) => {
+  it("sends only the game id", async () => {
+    let seen: [string, RequestInit?] | undefined;
+    const record = await fetchMajsoulRecord(ID, (async (url: string, init?: RequestInit) => {
       seen = [url, init];
       return new Response(new Uint8Array([1, 2]));
     }) as unknown as typeof fetch);
     expect(record).toEqual(new Uint8Array([1, 2]));
-    expect(seen).toEqual([`https://log.jong.pro/api/majsoul/${ID}`, { credentials: "include" }]);
+    expect(seen).toEqual([`https://log.jong.pro/api/majsoul/${ID}`, undefined]);
   });
   it("asks to wait, and explains the rest", async () => {
     await expect(openInput(LINK, answer('{"error":"wait","wait":42}', 429))).rejects.toMatchObject({ kind: "wait", wait: 42 });
-    await expect(openInput(LINK, answer('{"error":"token"}', 409))).rejects.toThrow(/fresh token/);
-    await expect(openInput(LINK, answer("{}", 403))).rejects.toThrow(/isn't open to everyone/);
+    await expect(openInput(LINK, answer('{"error":"token"}', 409))).rejects.toThrow(/renews the login/);
+    await expect(openInput(LINK, answer("{}", 403))).rejects.toThrow(/Try again/);
     await expect(openInput(LINK, answer("{}", 404))).rejects.toThrow(/no game/);
     await expect(openInput(LINK, answer("{}", 502))).rejects.toThrow(/Try again/);
     await expect(openInput(LINK, (async () => { throw new TypeError("blocked"); }) as unknown as typeof fetch)).rejects.toThrow(/Try again/);

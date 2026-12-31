@@ -7,8 +7,11 @@ What changed for people using Kai, newest first. Changes collect under "Unreleas
 - Shared reviews open at the first note, or at the start of the game if there are none, instead of wherever you were
   when you pressed Share. To link to one spot, tick "Link to this specific move" in the Share popup.
 - "All notes" starts unfolded and, on desktops, sits above the note, so it's easy to jump between the notes in a review.
-- Kai can open 4-player Mahjong Soul games from their replay link. This is being tried out and isn't open to everyone
-  yet.
+- Kai can open 4-player Mahjong Soul games: paste the replay link. One new game can be fetched a minute, shared by
+  everyone, so you may see a short countdown. 3-player games and anonymised links don't work yet.
+- The Share popup can copy the game as a tenhou.net/6 log, for Tenhou's viewer and other tools. When a game can't be
+  written that way (too many or too few tiles, unseen tiles, and so on), hover over the button to see why.
+- 3-player tenhou.net/6 logs with an empty fourth seat open as 3-player games, with the right dealer in South rounds.
 
 ## 1.0.0 (2026-12-23)
 

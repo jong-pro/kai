@@ -309,7 +309,8 @@ function win(h: Hand, w: Msg, bonus: boolean): unknown[] {
   ];
 }
 
-function scoreName(base: number, han: number, fu: number): string {
+/** `base`: the points as a non-dealer's win. */
+export function scoreName(base: number, han: number, fu: number): string {
   if (base >= 32000) return han >= 13 ? "数え役満" : "役満";
   if (base >= 24000) return "三倍満";
   if (base >= 16000) return "倍満";

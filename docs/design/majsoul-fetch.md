@@ -1,6 +1,7 @@
 # Opening Mahjong Soul games by link
 
-Status: Accepted (2026-12-30, D-035). Only the owner can fetch at first (owner). Built, not deployed.
+Status: Accepted (2026-12-30, D-035). Open to everyone since 2026-12-31 (D-037), on
+kai-edge.jong.pro first; kai.jong.pro gets it with the next release.
 
 Paste a Mahjong Soul replay link into Kai and it opens, as a Tenhou link does. log.jong.pro fetches the game with a
 spare account's token, because Mahjong Soul gives records only to a logged-in client.
@@ -14,15 +15,17 @@ spare account's token, because Mahjong Soul gives records only to a logged-in cl
 - [V] The same fetch works from a Vercel function (iad1) and returns a byte-identical log.
 - Unknown: how long a token lasts.
 
-## Who can fetch: a cookie
-- The key is 32 random bytes in hex (`openssl rand -hex 32`). The database holds only its SHA-256.
-- The owner adds it by hand in DevTools as a cookie on **log.jong.pro**: name `kai_majsoul`, `HttpOnly`, `Secure`,
-  `SameSite=Strict`, path `/`, no domain, expiring in 400 days (Chrome's limit).
-- Kai and log.jong.pro are the same site, so the browser sends the cookie when Kai asks with
-  `credentials: "include"`. Kai's own code can't read it, and it never appears in a link or a review.
-- The endpoint allows credentials only from kai.jong.pro and kai-edge.jong.pro, and refuses other origins. A local
-  dev server (localhost) is another site, so it can't use the cookie.
-- To revoke it, replace the hash. A phone has no DevTools; it would need a small page that sets the cookie (later).
+## Who can fetch: anyone using Kai
+- No cookie or login (D-037). The endpoint answers only kai.jong.pro and kai-edge.jong.pro, so other sites and a local
+  dev server can't use it from a browser. A script can fake that; the limit and the monitor are what hold it back.
+- The database functions can be called with Supabase's public anon key, so they check a key of their own: 32 random bytes
+  in hex, in the environment variable `MAJSOUL_KEY` of the Logs project. The database holds only its SHA-256. Without it
+  anyone could save made-up games or use up the minute.
+
+## Monitoring
+A Vercel monitor on the Logs project, "Kai: Mahjong Soul fetches over 20 an hour", counts production GET requests to
+`/api/majsoul/[id]` each hour and emails the owner above 20. Saved games, waits and refused requests count too. See it
+with `vercel monitors ls` in the Logs repo; past traffic is `vercel metrics vercel.request.count`.
 
 ## Endpoints (Logs repo, beside `/api/short`)
 `GET /api/majsoul/<game id>`
@@ -30,11 +33,11 @@ spare account's token, because Mahjong Soul gives records only to a logged-in cl
 | Answer | When |
 |---|---|
 | 200, the raw record | Saved copy, or fetched now |
-| 403 | No cookie, or a wrong one |
+| 403 | The request isn't from Kai |
 | 429 and seconds to wait | Another game was fetched less than 60 seconds ago |
 | 409 `token` | `MAJSOUL_TOKEN` is missing, or Mahjong Soul refused the login |
 | 404 | Mahjong Soul has no such game |
-| 502 | Mahjong Soul couldn't be reached |
+| 502 | Mahjong Soul couldn't be reached, or `MAJSOUL_KEY` is missing or wrong |
 
 **The token** is the environment variable `MAJSOUL_TOKEN` of the Logs project on Vercel (D-036): the JSON the extension
 copies. Only `wss://` addresses under `mahjongsoul.com` are accepted. A change takes effect with the next deployment.
@@ -50,8 +53,8 @@ copies. Only `wss://` addresses under `mahjongsoul.com` are accepted. A change t
 ## In Kai
 - The open box accepts Mahjong Soul links and game ids. Anonymised links are refused with a reason.
 - A link that names its player (`_a…`) opens on that player's seat.
-- On 429 it counts down, then fetches once. On 409 it says to replace the token on Vercel. On 403 it says Mahjong Soul
-  links aren't open to everyone yet, and that a converted log can be pasted instead.
+- On 429 it counts down, then fetches once. On 409 it says Kai's login needs renewing by its owner, and
+  that a converted log can be pasted instead.
 - The converter moves into the engine (`src/ingest/majsoul.ts`), ported from majsoul-naga (MIT, credited), 4-player
   first. A 3-player game gets a clear message until Kai has its own converter for it (D-008).
 
@@ -72,9 +75,9 @@ which the login needs, so after a game update a fresh copy may be needed even if
 
 ## Turning it on
 1. Apply the Logs migrations (`*_majsoul_*.sql`), then deploy Logs and Kai.
-2. Make the key with `openssl rand -hex 32`, and store its hash (`printf %s <key> | shasum -a 256`):
+2. Make the key with `openssl rand -hex 32`, add it as `MAJSOUL_KEY` (`vercel env add MAJSOUL_KEY production --sensitive`),
+   and store its hash (`printf %s <key> | shasum -a 256`):
    `update public.majsoul_fetch set key_sha256 = '<hash>';`
-3. Add the cookie on log.jong.pro (see "Who can fetch").
-4. Set the token, and again whenever Mahjong Soul refuses it. Press Copy in the extension, then in the Logs repo:
+3. Set the token, and again whenever Mahjong Soul refuses it. Press Copy in the extension, then in the Logs repo:
    `pbpaste | vercel env add MAJSOUL_TOKEN production --sensitive --force`, and redeploy
    (`vercel redeploy log.jong.pro`).

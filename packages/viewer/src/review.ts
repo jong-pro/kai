@@ -2,7 +2,7 @@
  * The review file (reviewer.md, "Files and sharing"): one JSON document holding the log and the annotations.
  * Opening accepts a review, a tenhou.net/6 JSON log (or a Tenhou viewer URL carrying one), or Tenhou mjlog XML.
  */
-import { buildSteps, isKaiLog, MajsoulSanma, parseKaiLog, parseMajsoulRecord, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6 } from "@kai/engine";
+import { buildSteps, exportTenhou6, isKaiLog, MajsoulSanma, parseKaiLog, parseMajsoulRecord, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6, type Tenhou6Export } from "@kai/engine";
 import { m } from "./i18n.ts";
 import { fetchMajsoulRecord, MajsoulFetchError, parseMajsoulLink, type MajsoulLink } from "./majsoul.ts";
 
@@ -85,6 +85,13 @@ export function parseLog(raw: RawLog): GameLog {
   return parseTenhou6(raw);
 }
 
+/** The review's game as a tenhou.net/6 log, under the names the review shows, or why it can't be one (D-038). */
+export function reviewTenhou6(r: Review): { log: GameLog; out: Tenhou6Export } {
+  const log = withNames(parseLog(r.log), r.players);
+  const raw = "mjlog" in r.log || isKaiLog(r.log) ? undefined : r.log;
+  return { log, out: exportTenhou6(log, raw, r.title) };
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function newReview(log: RawLog, pov = 0): Review {
@@ -120,7 +127,6 @@ async function openMajsoul(link: MajsoulLink, fetchFn: typeof fetch): Promise<Re
   } catch (e) {
     const kind = (e as MajsoulFetchError).kind;
     if (kind === "token") throw new OpenError(m.errMsToken);
-    if (kind === "forbidden") throw new OpenError(m.errMsForbidden);
     if (kind === "not_found") throw new OpenError(m.errMsNoGame(link.id));
     if (kind === "server") throw new OpenError(m.errMsServer);
     throw e;

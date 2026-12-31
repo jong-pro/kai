@@ -12,3 +12,4 @@ export * from "./steps.ts";
 export * from "./projection.ts";
 export * from "./ingest/kailog.ts";
 export * from "./ingest/majsoul.ts";
+export * from "./ingest/export6.ts";

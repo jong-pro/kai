@@ -2,11 +2,13 @@
  * Share (reviewer.md "Viewing and reviewing"): one popup, after Google Forms' "Send" link tab. The long link, which
  * carries the whole review in the URL, comes first with its length; "Shorten URL" swaps it for an l.jong.pro link
  * (D-024), made once per link; Copy copies whichever is showing. The link opens the review from the start (its first
- * note, if any) unless "Link to this specific move" is ticked.
+ * note, if any) unless "Link to this specific move" is ticked. Below the link, the game alone can be copied as a
+ * tenhou.net/6 log (D-038), or the button says on hover (or a tap) why it can't.
  */
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { describeBlocks } from "./describe.ts";
 import { m } from "./i18n.ts";
-import { encodeShare, makeHash, type Review } from "./review.ts";
+import { encodeShare, makeHash, reviewTenhou6, type Review } from "./review.ts";
 import { createShort } from "./short.ts";
 
 /** Discord's message limit, the tightest place people paste links. */
@@ -21,7 +23,12 @@ export function SharePanel({ review, stepId, onClose }: { review: Review; stepId
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copiedT6, setCopiedT6] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const t6 = useMemo(() => {
+    const { log, out } = reviewTenhou6(review);
+    return out.json ? { text: JSON.stringify(out.json) } : { why: describeBlocks(log, out.blocks) };
+  }, [review]);
 
   const hashFor = (move: boolean) => (payload ? makeHash(move ? stepId : undefined, payload) : "");
   const hash = hashFor(toMove);
@@ -87,6 +94,18 @@ export function SharePanel({ review, stepId, onClose }: { review: Review; stepId
     }
   };
 
+  const copyT6 = async () => {
+    setCopiedT6(false);
+    setError(t6.why ?? "");
+    if (t6.text === undefined) return;
+    try {
+      await navigator.clipboard.writeText(t6.text);
+      setCopiedT6(true);
+    } catch {
+      prompt(m.copyT6Prompt, t6.text);
+    }
+  };
+
   return (
     <div class="sharepop" role="dialog" aria-label={m.shareTitle} ref={box}>
       <div class="sharehead">
@@ -111,6 +130,11 @@ export function SharePanel({ review, stepId, onClose }: { review: Review; stepId
         </label>
         <button class="primary" disabled={!link || busy} onClick={copy}>
           {copied ? m.copied : m.copy}
+        </button>
+      </div>
+      <div class="sharerow">
+        <button class="copyt6" aria-disabled={t6.why !== undefined} title={t6.why ?? m.copyT6Tip} onClick={copyT6}>
+          {copiedT6 ? m.copied : m.copyT6}
         </button>
       </div>
       {error ? <div class="error">{error}</div> : null}

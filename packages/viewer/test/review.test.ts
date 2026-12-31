@@ -2,7 +2,8 @@ import { buildSteps, findStep } from "@kai/engine";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { firstNoteStep, OpenError, openInput, decodeShare, encodeShare, makeHash, openText, parseHash, parseLog, serialize, type Review } from "../src/review.ts";
+import { describeBlocks } from "../src/describe.ts";
+import { firstNoteStep, OpenError, openInput, decodeShare, encodeShare, makeHash, openText, parseHash, parseLog, reviewTenhou6, serialize, type Review } from "../src/review.ts";
 
 const DATA = fileURLToPath(new URL("../../../data/", import.meta.url));
 const t6 = readFileSync(DATA + "logs/" + readdirSync(DATA + "logs").find((f) => f.endsWith(".tenhou6.json"))!, "utf8");
@@ -220,5 +221,21 @@ describe("kai-log", () => {
     const bad = JSON.parse(kai);
     bad.rounds[0].events[1] = "0-9s";
     expect(() => openText(JSON.stringify(bad))).toThrow(/round 0 \(S2\), event 1 "0-9s"/);
+  });
+});
+
+describe("copying as tenhou.net/6", () => {
+  const load = (f: string) => openText(readFileSync(fileURLToPath(new URL(`../../../data/logs/${f}`, import.meta.url)), "utf8"));
+  it("copies the game under the review's names, and it opens again", () => {
+    const r = load("open-riichi-sample.tenhou6.json");
+    r.players = [{ name: "Reviewed" }];
+    const { out } = reviewTenhou6(r);
+    const again = openText(JSON.stringify(out.json));
+    expect(parseLog(again.log).names).toEqual(["Reviewed", "South", "West", "North"]);
+  });
+  it("says why it can't, hand by hand", () => {
+    const { log, out } = reviewTenhou6(load("shouhai-sample.kai-log.json"));
+    expect(out.json).toBeUndefined();
+    expect(describeBlocks(log, out.blocks!)).toMatch(/^This game can't.*\nS2-1: South has too few tiles \(shouhai\)/);
   });
 });

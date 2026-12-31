@@ -21,6 +21,7 @@ export interface OpenRiichiEntry {
 }
 
 export interface Tenhou6 {
+  title?: string[];
   name?: string[];
   rule?: { disp?: string; aka?: number; aka51?: number; aka52?: number; aka53?: number };
   ref?: string;
@@ -72,7 +73,7 @@ export function parseCall(s: string): ParsedCall {
 /** Source seat of a chi/pon/daiminkan by `who`, from the letter position. */
 function sourceSeat(c: ParsedCall, who: number, n: number): number | undefined {
   const kami = (who + n - 1) % n;
-  const toimen = (who + 2) % n;
+  const toimen = (who + 2) % 4; // four seats even in sanma, where north is empty
   const shimo = (who + 1) % n;
   if (c.letter === "c") return c.index === 0 ? kami : undefined;
   if (c.letter === "p") return c.index === 0 ? kami : c.index === 2 ? toimen : c.index === 4 ? shimo : undefined;
@@ -91,8 +92,10 @@ export function platformOf(ref: string | undefined): GameLog["source"]["platform
 export function parseTenhou6(json: Tenhou6, platform: GameLog["source"]["platform"] = platformOf(json.ref)): GameLog {
   const first = json.log[0];
   if (!first) throw new Error("empty log");
-  const players = ((first.length - 5) / 3) as 3 | 4;
-  if (players !== 3 && players !== 4) throw new Error(`unexpected kyoku length ${first.length}`);
+  // Sanma comes with three seats, or with four and an empty north (as tensoul writes it for Tenhou's viewer).
+  const seats = (first.length - 5) / 3;
+  if (seats !== 3 && seats !== 4) throw new Error(`unexpected kyoku length ${first.length}`);
+  const players = seats === 4 && json.log.every((k) => Array.isArray(k[13]) && k[13].length === 0) ? 3 : seats;
   const disp = json.rule?.disp ?? "";
   const open = openRiichiByRound(json, players);
   const rounds = json.log.map((k, i) => {
@@ -118,13 +121,13 @@ function convertKyoku(k: Kyoku, n: 3 | 4, open?: Map<number, Tile[]>, logIndex =
   const haipai = Array.from({ length: n }, (_, s) => [...(k[4 + 3 * s] as number[])]);
   const draws = Array.from({ length: n }, (_, s) => k[5 + 3 * s] as Entry[]);
   const discs = Array.from({ length: n }, (_, s) => k[6 + 3 * s] as Entry[]);
-  const result = k[4 + 3 * n] as unknown[];
+  const result = k.at(-1) as unknown[];
   const round: Round = {
     round: info[0]!,
     honba: info[1]!,
     sticks: info[2]!,
-    dealer: info[0]! % n,
-    scores: [...scores],
+    dealer: info[0]! % 4,
+    scores: scores.slice(0, n),
     doraIndicators: [dora[0]!],
     haipai: haipai.map((h) => [...h]),
     events: [],

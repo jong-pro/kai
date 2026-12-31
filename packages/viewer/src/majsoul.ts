@@ -1,6 +1,5 @@
 /**
- * Opening Mahjong Soul links (docs/design/majsoul-fetch.md, D-035). log.jong.pro fetches the game's record, for a
- * browser holding the key cookie; the cookie is HttpOnly, so this code never sees it.
+ * Opening Mahjong Soul links (docs/design/majsoul-fetch.md, D-035, D-037). log.jong.pro fetches the game's record.
  */
 const API = (import.meta.env.VITE_MAJSOUL_API as string | undefined) ?? "https://log.jong.pro/api/majsoul";
 
@@ -28,7 +27,7 @@ export function parseMajsoulLink(text: string): MajsoulLink | undefined {
   return { id, ...(Number.isInteger(account) && account > 0 ? { account } : {}) };
 }
 
-export type MajsoulFail = "wait" | "token" | "forbidden" | "not_found" | "server";
+export type MajsoulFail = "wait" | "token" | "not_found" | "server";
 export class MajsoulFetchError extends Error {
   constructor(
     readonly kind: MajsoulFail,
@@ -42,13 +41,13 @@ export class MajsoulFetchError extends Error {
 async function failure(res: Response): Promise<MajsoulFetchError> {
   const body = (await res.json().catch(() => null)) as { wait?: number } | null;
   if (res.status === 429) return new MajsoulFetchError("wait", Math.min(60, Math.max(1, Number(body?.wait) || 60)));
-  return new MajsoulFetchError(res.status === 409 ? "token" : res.status === 403 ? "forbidden" : res.status === 404 ? "not_found" : "server");
+  return new MajsoulFetchError(res.status === 409 ? "token" : res.status === 404 ? "not_found" : "server");
 }
 
 export async function fetchMajsoulRecord(id: string, fetchFn: typeof fetch = fetch): Promise<Uint8Array> {
   let res: Response;
   try {
-    res = await fetchFn(`${API}/${id}`, { credentials: "include" });
+    res = await fetchFn(`${API}/${id}`);
   } catch {
     throw new MajsoulFetchError("server");
   }

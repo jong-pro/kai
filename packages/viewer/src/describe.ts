@@ -1,4 +1,4 @@
-import { formatTiles, type GameLog, type Step } from "@kai/engine";
+import { formatTiles, type GameLog, type Step, type Tenhou6Block } from "@kai/engine";
 import { m } from "./i18n.ts";
 import { longName } from "./tiles.tsx";
 
@@ -36,6 +36,12 @@ export const drawName = (reason: string): string | undefined => {
 export function roundLabel(log: GameLog, ri: number): string {
   const r = log.rounds[ri]!;
   return m.round(r.round, r.honba);
+}
+
+/** Why a game can't be copied as a tenhou.net/6 log, one reason per line. */
+export function describeBlocks(log: GameLog, blocks: Tenhou6Block[]): string {
+  const line = (b: Tenhou6Block) => `${roundLabel(log, b.round)}${m.colon}${m.t6Why[b.why](b.seat === undefined ? "" : seatName(log, b.seat))}`;
+  return [m.t6Blocked, ...blocks.map(line)].join("\n");
 }
 
 /** One line saying what happens at a step. */

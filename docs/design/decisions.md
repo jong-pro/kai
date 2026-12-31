@@ -214,3 +214,16 @@ D-004; the Logs side is its D-084. Spec: majsoul-fetch.md. Source: owner, 2026-1
 Replaces D-035's pasting a new token into Kai: the owner finds a deployment simpler than a token box, its endpoint and a
 token in the database. The token is `MAJSOUL_TOKEN` in the Logs project; Kai only says when it needs replacing. The key
 cookie stays. Spec: majsoul-fetch.md. Source: owner, 2026-12-30.
+
+## D-037 Mahjong Soul links are open to everyone (2026-12-31)
+Ends D-035's owner-only trial: the key cookie is gone and any Kai visitor can fetch, still one game every 60 seconds for
+everyone together. The database still checks the key, now sent by log.jong.pro from `MAJSOUL_KEY` on Vercel, because its
+functions can be called with a public key. A Vercel monitor emails the owner when the route gets more than 20 requests in
+an hour (owner's limit). The Logs side is its D-087. Spec: majsoul-fetch.md. Source: owner, 2026-12-31.
+
+## D-038 Copy a game as a tenhou.net/6 log (2026-12-31)
+The Share popup gets a button that copies the game in tenhou.net/6 format, only when the format can hold it. Open riichi
+may be flattened to riichi; shouhai, taahai, unknown tiles, and riichi or a win on seven pairs with four of a kind block
+it, with the reason on hover (owner). Kai also blocks what the format has no place for: dead hands and mid-hand
+penalties, missing scores or results, and play that doesn't read back the same. Spec: reviewer.md "Viewing and
+reviewing". Source: owner, 2026-12-31.

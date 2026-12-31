@@ -14,7 +14,8 @@ Projects and people whose work Kai builds on.
   and took the fixture from is **Majsoul-to-NAGA** (honvl, MIT).
 - **InjusticeJudge** (Longhorn-Riichi) — its write-up of Mahjong Soul's current login order (issue 37), read for
   understanding only.
-- **tensoul** (Equim-chan, MIT) — how a replay link scrambles the account id (`packages/viewer/src/majsoul.ts`).
+- **tensoul** (Equim-chan, MIT) — how a replay link scrambles the account id (`packages/viewer/src/majsoul.ts`), and
+  how a tenhou.net/6 log holds a 3-player game (`packages/engine/src/ingest/export6.ts`).
 - **Daina Chiba, *Riichi Book I*** (CC BY-NC 3.0, github.com/dainachiba/RiichiBooks) — the safety ranking scale
   (AAA … D) in the engine's danger facts (`docs/design/danger.md`).
 - **Nemata, *現代麻雀技術論*** (edited by Fukuchi Makoto), and the anonymous translator of *Riichi Mahjong Strategy* —

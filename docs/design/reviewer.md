@@ -130,6 +130,12 @@ reviewing layout".
   when too long for a Discord message), **Shorten URL** for an l.jong.pro link, **Link to this specific move: <step>** (off
   by default; owner, 2026-12-23), **Copy**, and a line on what
   shortening stores. Download and Open… are gone from the header.
+- **Copy as a tenhou.net/6 log** (D-038), in the Share popup: the game alone as JSON, under the names the review shows.
+  Open riichi becomes riichi (its 2 han kept, so the score still adds up). The button is dimmed, with the reasons and
+  the hands on hover (or in the popup on a tap), when a game has unseen tiles, shouhai or taahai, a riichi or win on
+  seven pairs with four of a kind, a dead hand or mid-hand penalty, missing scores or result, or out-of-turn play. A
+  chombo that ends the hand is written as the result's reason (docs/kai-log.md). Final scores are left out unless the
+  game came as a tenhou.net/6 log, which is copied as it was.
 - **Home** (replaces the open screen): "The ultimate mahjong log viewer, with support for human reviews and
   annotations. Import a log, mark it up with progress saved on your local device, and share it back out." An import
   box (paste a link, game id or log; choose or drop a file), a three-step strip (Import · Mark it up · Share), Your
@@ -263,7 +269,7 @@ a review safe or move it, share a link to it.
 - **Open** (the home screen's import box): drop or choose a file, or paste text. Accepted: a Tenhou game link (`tenhou.net/0/?log=…&tw=…&ts=…`) or
   bare game id, fetched from `https://tenhou.net/0/log/?<id>` (mjlog XML; Tenhou sends
   `Access-Control-Allow-Origin: *`) as the whole game, opening on seat `tw` and hand `ts`; tenhou.net/6 JSON (what Tenhou's viewer exports; also
-  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), a Mahjong Soul replay link or id (majsoul-fetch.md, D-035; owner only for now), Tenhou mjlog XML, a kai-log (Kai's own format, native-log.md, D-030), or a Kai review. A tenhou.net/6 log may carry Kai's `kai` key (open riichi, below).
+  Mahjong Soul logs converted with `scripts/majsoul-to-tenhou6.mjs`), a Mahjong Soul replay link or id (majsoul-fetch.md, D-035, D-037), Tenhou mjlog XML, a kai-log (Kai's own format, native-log.md, D-030), or a Kai review. A tenhou.net/6 log may carry Kai's `kai` key (open riichi, below).
   Several one-hand tenhou.net/6 logs pasted one per line (viewer links such as `tenhou.net/5/#json=…`, or bare JSON)
   open as one game: their rounds joined in round order, a hand given twice kept once; lines from another game (other
   players or rules) are refused, naming the line (owner, 2026-12-13).
