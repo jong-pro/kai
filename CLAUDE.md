@@ -9,6 +9,7 @@ no server (D-019). 4-player and sanma.
   - `00-original-spec.md` — the owner's original words, verbatim (the first, since-dropped design). Do not edit.
   - `open-questions.md` (`Q-###`) and `decisions.md` (`D-###`, append-only).
   - `danger.md` — the engine's danger facts (no widget shows them, D-033).
+  - `majsoul-fetch.md` — opening Mahjong Soul links through log.jong.pro (its server side is in jong-pro/log).
   - `native-log.md` — kai-log, Kai's own log format (irregular play, rulings, unseen tiles). The reference for
     outside generators is `docs/kai-log.md`, with JSON Schemas in `docs/schema/`; keep all three in step.
 - `docs/research/` — research notes, facts tagged [V] verified / [I] inferred / [S] secondary.
@@ -20,6 +21,7 @@ no server (D-019). 4-player and sanma.
 - `data/logs/` — decoded logs in tenhou.net/6 JSON (player names replaced by seat names) and kai-log samples
   (`*.kai-log.json`); all are the viewer's samples; `data/reviews/` — the
   owner's two reviews, to become sample review files; `data/fixtures/tenhou/` — public Tenhou mjlogs (4p, sanma).
+- `tools/majsoul-token/` — unpacked Chrome extension that copies a Mahjong Soul login token.
 - `assets/tiles/` — tile art (FluffyStuff, CC0).
 - `memory/` — durable agent memory for this project (see below).
 

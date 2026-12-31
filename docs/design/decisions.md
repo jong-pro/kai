@@ -203,3 +203,9 @@ Pushing main no longer changes kai.jong.pro; only a release tag (`v*`) does. Mai
 (owner's choice of host and name). A separate address, not a path on kai.jong.pro, so the two don't share saved
 reviews. An urgent fix is a small release, branched from the last tag if main isn't ready. Spec: reviewer.md "Build and
 hosting". Source: owner, 2026-12-23.
+
+## D-035 Mahjong Soul games open by link, for the owner first (2026-12-30)
+Kai will accept Mahjong Soul replay links. log.jong.pro fetches the record with a spare account's token, beside the
+short links (owner's choice of place), at most one game every 60 seconds (owner). Only the owner can fetch at first,
+by a cookie holding a secret key, added by hand (owner). Expired tokens are replaced by pasting a new one. Extends
+D-004; the Logs side is its D-084. Spec: majsoul-fetch.md. Source: owner, 2026-12-30.

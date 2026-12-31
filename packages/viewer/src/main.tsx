@@ -8,6 +8,8 @@ import { Editor } from "./Editor.tsx";
 import { PrefsMenu } from "./Prefs.tsx";
 import { AppSwitcher } from "./AppSwitcher.tsx";
 import { fetchShort } from "./short.ts";
+import { MajsoulBox, type MajsoulPending } from "./MajsoulBox.tsx";
+import { MajsoulFetchError } from "./majsoul.ts";
 import { SharePanel } from "./SharePanel.tsx";
 import { GameDetails } from "./GameDetails.tsx";
 import { Library, StorageFull, type LibraryEntry } from "./library.ts";
@@ -121,6 +123,7 @@ function App() {
     const i = stepId ? findStep(st, stepId) : round !== undefined ? st.findIndex((x) => x.roundIndex === round) : startStep(st, lg);
     setIdx(i >= 0 ? i : 0);
     setOpening(false);
+    setPending(null);
     setError("");
   }, []);
 
@@ -256,9 +259,12 @@ function App() {
   };
 
   const [busy, setBusy] = useState(false);
-  const openFromText = async (text: string) => {
+  /** A Mahjong Soul game waiting for its minute or for a new token (docs/design/majsoul-fetch.md). */
+  const [pending, setPending] = useState<(MajsoulPending & { text: string }) | null>(null);
+  const openFromText = async (text: string, waited = false) => {
     setBusy(true);
     setError("");
+    setPending(null);
     try {
       const { review: r, round, note } = await openInput(text);
       sharedPayload.current = undefined;
@@ -266,7 +272,11 @@ function App() {
       loadNew(r, undefined, round);
       if (note) flash(note);
     } catch (e) {
-      setError(e instanceof OpenError ? e.message : m.couldntOpen((e as Error).message));
+      const kind = e instanceof MajsoulFetchError ? e.kind : undefined;
+      // One countdown per press of Open: if another game takes the next minute too, say so and stop.
+      if (kind === "wait" && !waited) setPending({ kind, until: Date.now() + (e as MajsoulFetchError).wait * 1000, text });
+      else if (kind === "token") setPending({ kind, text });
+      else setError(e instanceof OpenError ? e.message : kind ? m.errMsServer : m.couldntOpen((e as Error).message));
     } finally {
       setBusy(false);
     }
@@ -455,9 +465,14 @@ function App() {
   if (!review || !log || !step || opening) {
     return (
       <OpenScreen
-        onText={openFromText}
+        onText={(t) => openFromText(t)}
         busy={busy}
         error={error}
+        pending={
+          pending ? (
+            <MajsoulBox pending={pending} onReady={() => openFromText(pending.text, pending.kind === "wait")} onCancel={() => setPending(null)} />
+          ) : null
+        }
         onCancel={review ? () => setOpening(false) : undefined}
         openTitle={review?.title || m.untitled}
         entries={entries}
@@ -896,6 +911,7 @@ const special = (path: string) => !path.split("/").pop()!.startsWith("majsoul");
 function OpenScreen({
   onText,
   error,
+  pending,
   onCancel,
   openTitle,
   busy,
@@ -912,6 +928,8 @@ function OpenScreen({
   onPrefs: (p: Prefs) => void;
   onText: (t: string) => void;
   error: string;
+  /** Shown under the import box while a Mahjong Soul game waits. */
+  pending: ComponentChildren;
   onCancel?: () => void;
   openTitle: string;
   busy: boolean;
@@ -984,6 +1002,7 @@ function OpenScreen({
               />
             </div>
             {error ? <p class="error">{error}</p> : null}
+            {pending}
           </div>
           <div class="homesteps">
             {m.homeSteps.map(([t, d], i) => (

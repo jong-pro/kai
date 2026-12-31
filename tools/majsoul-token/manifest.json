@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Mahjong Soul token for Kai",
+  "version": "1.0.0",
+  "description": "Shows this browser's Mahjong Soul login token so you can copy it. Sends nothing anywhere.",
+  "action": { "default_popup": "popup.html" },
+  "permissions": ["storage", "clipboardWrite"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://mahjongsoul.game.yo-star.com/*", "https://game.mahjongsoul.com/*", "https://game.maj-soul.com/*"], "js": ["main.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true },
+    { "matches": ["https://mahjongsoul.game.yo-star.com/*", "https://game.mahjongsoul.com/*", "https://game.maj-soul.com/*"], "js": ["relay.js"], "run_at": "document_start", "all_frames": true }
+  ]
+}

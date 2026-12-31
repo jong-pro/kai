@@ -7,8 +7,14 @@ Projects and people whose work Kai builds on.
 - **mjai-reviewer** (Equim-chan, Apache-2.0) — studied for how AI log review works; informs Kai's design
   (`docs/research/review-engines.md`). No code used.
 - **akochan** (critter-mj) — licence reviewed; not used.
-- **majsoul-naga** (AsaChiri, MIT) — used as a pinned devDependency to decode Mahjong Soul `fetchGameRecord`
-  captures into tenhou.net/6 JSON (`scripts/majsoul-to-tenhou6.mjs`, D-008).
+- **majsoul-naga** (AsaChiri, MIT) — its Mahjong Soul record converter, ported to TypeScript in
+  `packages/engine/src/ingest/majsoul.ts` (licence text included there), with its test fixture in
+  `data/fixtures/majsoul/`; also a pinned devDependency that converts captures (`scripts/majsoul-to-tenhou6.mjs`,
+  D-008). The token extension (`tools/majsoul-token/`) reads the page's WebSocket the way it does. The copy we studied
+  and took the fixture from is **Majsoul-to-NAGA** (honvl, MIT).
+- **InjusticeJudge** (Longhorn-Riichi) — its write-up of Mahjong Soul's current login order (issue 37), read for
+  understanding only.
+- **tensoul** (Equim-chan, MIT) — how a replay link scrambles the account id (`packages/viewer/src/majsoul.ts`).
 - **Daina Chiba, *Riichi Book I*** (CC BY-NC 3.0, github.com/dainachiba/RiichiBooks) — the safety ranking scale
   (AAA … D) in the engine's danger facts (`docs/design/danger.md`).
 - **Nemata, *現代麻雀技術論*** (edited by Fukuchi Makoto), and the anonymous translator of *Riichi Mahjong Strategy* —

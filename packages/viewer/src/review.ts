@@ -2,8 +2,9 @@
  * The review file (reviewer.md, "Files and sharing"): one JSON document holding the log and the annotations.
  * Opening accepts a review, a tenhou.net/6 JSON log (or a Tenhou viewer URL carrying one), or Tenhou mjlog XML.
  */
-import { buildSteps, isKaiLog, parseKaiLog, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6 } from "@kai/engine";
+import { buildSteps, isKaiLog, MajsoulSanma, parseKaiLog, parseMajsoulRecord, parseMjlog, parseTenhou6, type GameLog, type KaiLog, type Tenhou6 } from "@kai/engine";
 import { m } from "./i18n.ts";
+import { fetchMajsoulRecord, MajsoulFetchError, parseMajsoulLink, type MajsoulLink } from "./majsoul.ts";
 
 export type NoteKind = "small" | "medium" | "large" | "good";
 export const NOTE_KINDS: NoteKind[] = ["small", "medium", "large", "good"];
@@ -110,6 +111,31 @@ export async function fetchTenhouLog(id: string, fetchFn: typeof fetch = fetch):
   return text;
 }
 
+/** A Mahjong Soul game, from log.jong.pro (docs/design/majsoul-fetch.md). Throws MajsoulFetchError to wait or for a new token. */
+async function openMajsoul(link: MajsoulLink, fetchFn: typeof fetch): Promise<Review> {
+  if (!link.id) throw new OpenError(m.errMsAnon);
+  let record: Uint8Array;
+  try {
+    record = await fetchMajsoulRecord(link.id, fetchFn);
+  } catch (e) {
+    const kind = (e as MajsoulFetchError).kind;
+    if (kind === "forbidden") throw new OpenError(m.errMsForbidden);
+    if (kind === "not_found") throw new OpenError(m.errMsNoGame(link.id));
+    if (kind === "server") throw new OpenError(m.errMsServer);
+    throw e;
+  }
+  try {
+    const { log, accounts } = parseMajsoulRecord(record);
+    const review = openText(JSON.stringify(log));
+    const seat = link.account === undefined ? -1 : accounts.indexOf(link.account);
+    if (seat >= 0) review.pov = seat;
+    return review;
+  } catch (e) {
+    if (e instanceof OpenError) throw e;
+    throw new OpenError(e instanceof MajsoulSanma ? m.errMsSanma : m.errReplay((e as Error).message));
+  }
+}
+
 export interface Opened {
   review: Review;
   /** Round to start on (a Tenhou link's ts=, or the hand a one-hand export showed). */
@@ -121,7 +147,7 @@ export interface Opened {
 /**
  * Like openText, plus Tenhou game ids and links (tenhou.net/0/?log=…&tw=…&ts=…), which are fetched from Tenhou
  * as the whole game, and one-hand tenhou.net/6 exports that name their Tenhou game, which are swapped for the whole
- * game when Tenhou can be reached.
+ * game when Tenhou can be reached. Mahjong Soul links and ids are fetched through log.jong.pro.
  */
 export async function openInput(text: string, fetchFn: typeof fetch = fetch): Promise<Opened> {
   const t = text.trim();
@@ -137,6 +163,8 @@ export async function openInput(text: string, fetchFn: typeof fetch = fetch): Pr
     if (tw !== undefined && tw < parseLog(review.log).players) review.pov = tw;
     return { review, round: param("ts") };
   }
+  const majsoul = /json=/.test(t) || /^[{<]/.test(t) ? undefined : parseMajsoulLink(t);
+  if (majsoul) return { review: await openMajsoul(majsoul, fetchFn) };
   const review = openText(t);
   const raw = review.log as Tenhou6;
   const ref = !("mjlog" in review.log) && !isKaiLog(review.log) ? TENHOU_ID.exec(raw.ref ?? "")?.[1] : undefined;
