@@ -209,3 +209,8 @@ Kai will accept Mahjong Soul replay links. log.jong.pro fetches the record with 
 short links (owner's choice of place), at most one game every 60 seconds (owner). Only the owner can fetch at first,
 by a cookie holding a secret key, added by hand (owner). Expired tokens are replaced by pasting a new one. Extends
 D-004; the Logs side is its D-084. Spec: majsoul-fetch.md. Source: owner, 2026-12-30.
+
+## D-036 The Mahjong Soul token is a Vercel environment variable (2026-12-30)
+Replaces D-035's pasting a new token into Kai: the owner finds a deployment simpler than a token box, its endpoint and a
+token in the database. The token is `MAJSOUL_TOKEN` in the Logs project; Kai only says when it needs replacing. The key
+cookie stays. Spec: majsoul-fetch.md. Source: owner, 2026-12-30.

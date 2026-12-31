@@ -8,7 +8,7 @@ import { Editor } from "./Editor.tsx";
 import { PrefsMenu } from "./Prefs.tsx";
 import { AppSwitcher } from "./AppSwitcher.tsx";
 import { fetchShort } from "./short.ts";
-import { MajsoulBox, type MajsoulPending } from "./MajsoulBox.tsx";
+import { MajsoulWait } from "./MajsoulWait.tsx";
 import { MajsoulFetchError } from "./majsoul.ts";
 import { SharePanel } from "./SharePanel.tsx";
 import { GameDetails } from "./GameDetails.tsx";
@@ -259,8 +259,8 @@ function App() {
   };
 
   const [busy, setBusy] = useState(false);
-  /** A Mahjong Soul game waiting for its minute or for a new token (docs/design/majsoul-fetch.md). */
-  const [pending, setPending] = useState<(MajsoulPending & { text: string }) | null>(null);
+  /** A Mahjong Soul game waiting for its minute (docs/design/majsoul-fetch.md). */
+  const [pending, setPending] = useState<{ until: number; text: string } | null>(null);
   const openFromText = async (text: string, waited = false) => {
     setBusy(true);
     setError("");
@@ -274,8 +274,7 @@ function App() {
     } catch (e) {
       const kind = e instanceof MajsoulFetchError ? e.kind : undefined;
       // One countdown per press of Open: if another game takes the next minute too, say so and stop.
-      if (kind === "wait" && !waited) setPending({ kind, until: Date.now() + (e as MajsoulFetchError).wait * 1000, text });
-      else if (kind === "token") setPending({ kind, text });
+      if (kind === "wait" && !waited) setPending({ until: Date.now() + (e as MajsoulFetchError).wait * 1000, text });
       else setError(e instanceof OpenError ? e.message : kind ? m.errMsServer : m.couldntOpen((e as Error).message));
     } finally {
       setBusy(false);
@@ -470,7 +469,7 @@ function App() {
         error={error}
         pending={
           pending ? (
-            <MajsoulBox pending={pending} onReady={() => openFromText(pending.text, pending.kind === "wait")} onCancel={() => setPending(null)} />
+            <MajsoulWait until={pending.until} onReady={() => openFromText(pending.text, true)} onCancel={() => setPending(null)} />
           ) : null
         }
         onCancel={review ? () => setOpening(false) : undefined}

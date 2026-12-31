@@ -8,7 +8,7 @@ async function render() {
 }
 $("copy").onclick = async () => {
   const { login } = await chrome.storage.session.get("login");
-  await navigator.clipboard.writeText(JSON.stringify(login, null, 2));
+  await navigator.clipboard.writeText(JSON.stringify(login));
   $("copy").textContent = "Copied";
 };
 $("clear").onclick = async () => {

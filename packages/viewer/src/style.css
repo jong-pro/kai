@@ -461,10 +461,7 @@ a.appsw-item:hover, a.appsw-item:focus-visible { background: var(--sunken); }
 .home .back { align-self: flex-start; }
 .importbox { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 2px dashed var(--line); border-radius: 12px; background: var(--card); }
 .importrow { display: flex; gap: 8px; align-items: stretch; }
-.msbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; font: 13px system-ui, sans-serif; }
-.msbox form { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-.msbox label { flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; }
-.msbox input { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.msbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font: 13px system-ui, sans-serif; }
 .importrow textarea { flex: 1; min-width: 0; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: 14px system-ui, sans-serif; }
 .importfoot { display: flex; gap: 10px; align-items: center; font: 13px system-ui, sans-serif; }
 .importfoot button { white-space: nowrap; flex: none; }

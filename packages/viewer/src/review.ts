@@ -111,7 +111,7 @@ export async function fetchTenhouLog(id: string, fetchFn: typeof fetch = fetch):
   return text;
 }
 
-/** A Mahjong Soul game, from log.jong.pro (docs/design/majsoul-fetch.md). Throws MajsoulFetchError to wait or for a new token. */
+/** A Mahjong Soul game, from log.jong.pro (docs/design/majsoul-fetch.md). Throws MajsoulFetchError when it has to wait. */
 async function openMajsoul(link: MajsoulLink, fetchFn: typeof fetch): Promise<Review> {
   if (!link.id) throw new OpenError(m.errMsAnon);
   let record: Uint8Array;
@@ -119,6 +119,7 @@ async function openMajsoul(link: MajsoulLink, fetchFn: typeof fetch): Promise<Re
     record = await fetchMajsoulRecord(link.id, fetchFn);
   } catch (e) {
     const kind = (e as MajsoulFetchError).kind;
+    if (kind === "token") throw new OpenError(m.errMsToken);
     if (kind === "forbidden") throw new OpenError(m.errMsForbidden);
     if (kind === "not_found") throw new OpenError(m.errMsNoGame(link.id));
     if (kind === "server") throw new OpenError(m.errMsServer);

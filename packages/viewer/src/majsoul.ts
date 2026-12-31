@@ -1,6 +1,6 @@
 /**
  * Opening Mahjong Soul links (docs/design/majsoul-fetch.md, D-035). log.jong.pro fetches the game's record, for a
- * browser holding the key cookie; the cookie is HttpOnly, so this code never sees it. The token is only ever sent.
+ * browser holding the key cookie; the cookie is HttpOnly, so this code never sees it.
  */
 const API = (import.meta.env.VITE_MAJSOUL_API as string | undefined) ?? "https://log.jong.pro/api/majsoul";
 
@@ -54,23 +54,4 @@ export async function fetchMajsoulRecord(id: string, fetchFn: typeof fetch = fet
   }
   if (!res.ok) throw await failure(res);
   return new Uint8Array(await res.arrayBuffer());
-}
-
-/** Saves the token the extension copied. False when log.jong.pro doesn't recognise it as one. */
-export async function saveMajsoulToken(text: string, fetchFn: typeof fetch = fetch): Promise<boolean> {
-  let body: string;
-  try {
-    body = JSON.stringify(JSON.parse(text));
-  } catch {
-    return false;
-  }
-  let res: Response;
-  try {
-    res = await fetchFn(`${API}/token`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body });
-  } catch {
-    throw new MajsoulFetchError("server");
-  }
-  if (res.status === 400) return false;
-  if (!res.ok) throw await failure(res);
-  return true;
 }

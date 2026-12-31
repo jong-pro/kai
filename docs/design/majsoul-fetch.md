@@ -32,12 +32,12 @@ spare account's token, because Mahjong Soul gives records only to a logged-in cl
 | 200, the raw record | Saved copy, or fetched now |
 | 403 | No cookie, or a wrong one |
 | 429 and seconds to wait | Another game was fetched less than 60 seconds ago |
-| 409 `token` | No token saved, or Mahjong Soul refused the login; a refused token isn't tried again |
+| 409 `token` | `MAJSOUL_TOKEN` is missing, or Mahjong Soul refused the login |
 | 404 | Mahjong Soul has no such game |
 | 502 | Mahjong Soul couldn't be reached |
 
-`POST /api/majsoul/token` saves a new token (same cookie). It accepts only `wss://` addresses under
-`mahjongsoul.com`, and no endpoint ever returns the token.
+**The token** is the environment variable `MAJSOUL_TOKEN` of the Logs project on Vercel (D-036): the JSON the extension
+copies. Only `wss://` addresses under `mahjongsoul.com` are accepted. A change takes effect with the next deployment.
 
 - **Limit:** one row holds the time of the last fetch, and a request claims it in a single update, so two servers
   can't both fetch. Failed fetches count. Saved copies don't.
@@ -50,7 +50,7 @@ spare account's token, because Mahjong Soul gives records only to a logged-in cl
 ## In Kai
 - The open box accepts Mahjong Soul links and game ids. Anonymised links are refused with a reason.
 - A link that names its player (`_a…`) opens on that player's seat.
-- On 429 it counts down, then fetches once. On 409 it shows a box to paste a new token. On 403 it says Mahjong Soul
+- On 429 it counts down, then fetches once. On 409 it says to replace the token on Vercel. On 403 it says Mahjong Soul
   links aren't open to everyone yet, and that a converted log can be pasted instead.
 - The converter moves into the engine (`src/ingest/majsoul.ts`), ported from majsoul-naga (MIT, credited), 4-player
   first. A 3-player game gets a clear message until Kai has its own converter for it (D-008).
@@ -71,8 +71,10 @@ which the login needs, so after a game update a fresh copy may be needed even if
 3. The converter, the open box and the token box (Kai).
 
 ## Turning it on
-1. Apply the Logs migration `20261230120000_majsoul_fetch.sql`, then deploy Logs and Kai.
+1. Apply the Logs migrations (`*_majsoul_*.sql`), then deploy Logs and Kai.
 2. Make the key with `openssl rand -hex 32`, and store its hash (`printf %s <key> | shasum -a 256`):
    `update public.majsoul_fetch set key_sha256 = '<hash>';`
 3. Add the cookie on log.jong.pro (see "Who can fetch").
-4. Open a Mahjong Soul link in Kai, and paste a token when it asks.
+4. Set the token, and again whenever Mahjong Soul refuses it. Press Copy in the extension, then in the Logs repo:
+   `pbpaste | vercel env add MAJSOUL_TOKEN production --sensitive --force`, and redeploy
+   (`vercel redeploy log.jong.pro`).
