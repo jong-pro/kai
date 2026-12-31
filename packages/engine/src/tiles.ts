@@ -1,6 +1,7 @@
 /**
  * Tiles use tenhou.net/6 codes: 11–19 man, 21–29 pin, 31–39 sou, 41–47 honors (E S W N Wh Gr Rd),
- * 51/52/53 red 5m/5p/5s. A tile's *kind* (0–33) ignores red.
+ * 51/52/53 red 5m/5p/5s. Kai's own codes: 54 the shiro pocchi, 61–64 the flowers. A tile's *kind* (0–33, 34 for any
+ * flower) ignores red, and takes the shiro pocchi for a White.
  */
 export type Tile = number;
 
@@ -10,24 +11,37 @@ export type Tile = number;
  */
 export const UNKNOWN: Tile = 99;
 
+export const NORTH: Tile = 44;
+
+/**
+ * The flowers (`1f`–`4f` in a kai-log: spring, summer, autumn, winter; D-039), set aside as nukidora where the table plays
+ * with them. All four are one kind. They fit no set, pair or yaku, so the 34-slot counts skip them.
+ */
+export const FLOWERS: Tile[] = [61, 62, 63, 64];
+export const isFlower = (t: Tile | undefined): boolean => t !== undefined && t > 60 && t < 65;
+
+/** The shiro pocchi (`0z`, D-040): a White with a dot, in place of one of the four. Drawn in riichi, it is any tile. */
+export const POCCHI: Tile = 54;
+
 export function isUnknown(t: Tile): boolean {
   return t === UNKNOWN;
 }
 
 export const HONOR_NAMES = ["E", "S", "W", "N", "Wh", "Gr", "Rd"] as const;
 
-/** Red fives → plain fives; everything else unchanged. */
+/** Red fives → plain fives, the shiro pocchi → White; everything else unchanged. */
 export function norm(t: Tile): Tile {
-  return t === 51 ? 15 : t === 52 ? 25 : t === 53 ? 35 : t;
+  return t === 51 ? 15 : t === 52 ? 25 : t === 53 ? 35 : t === POCCHI ? 45 : t;
 }
 
 export function isRed(t: Tile): boolean {
   return t === 51 || t === 52 || t === 53;
 }
 
-/** 0–33: 0–8 man, 9–17 pin, 18–26 sou, 27–33 honors; -1 for an unknown tile, so it matches no kind. */
+/** 0–33: 0–8 man, 9–17 pin, 18–26 sou, 27–33 honors; 34 for a flower; -1 for an unknown tile, so it matches no kind. */
 export function kind(t: Tile): number {
   if (t === UNKNOWN) return -1;
+  if (isFlower(t)) return 34;
   const n = norm(t);
   const suit = Math.floor(n / 10) - 1;
   const num = n % 10;
@@ -39,7 +53,7 @@ export function fromKind(k: number): Tile {
 }
 
 export function isHonor(t: Tile): boolean {
-  return norm(t) > 40;
+  return norm(t) > 40 && !isFlower(t);
 }
 
 /** Suit index 0 man, 1 pin, 2 sou, 3 honor. */
@@ -56,9 +70,11 @@ export function isTerminalOrHonor(t: Tile): boolean {
   return isHonor(t) || num(t) === 1 || num(t) === 9;
 }
 
-/** "5m", "0p" (red), "E", "Wh". */
+/** "5m", "0p" (red), "E", "Wh", "0z" (the shiro pocchi), "1f" (a flower). */
 export function tileName(t: Tile): string {
   if (t === UNKNOWN) return "?";
+  if (t === POCCHI) return "0z";
+  if (isFlower(t)) return `${t % 10}f`;
   if (isHonor(t)) return HONOR_NAMES[num(t) - 1]!;
   return `${isRed(t) ? 0 : num(t)}${"mps"[suit(t)]}`;
 }
@@ -78,13 +94,13 @@ export function parseTiles(text: string): Tile[] {
 
 /** Compact notation, sorted: "2334m 1356p 789s 11z". */
 export function formatTiles(tiles: Tile[]): string {
-  const groups: Record<string, string[]> = { m: [], p: [], s: [], z: [] };
+  const groups: Record<string, string[]> = { m: [], p: [], s: [], z: [], f: [] };
   const unknown = tiles.filter(isUnknown).length;
   for (const t of tiles.filter((x) => !isUnknown(x)).sort((a, b) => kind(a) - kind(b) || a - b)) {
-    const key = isHonor(t) ? "z" : "mps"[suit(t)]!;
-    groups[key]!.push(isRed(t) ? "0" : String(num(t)));
+    const key = isFlower(t) ? "f" : isHonor(t) ? "z" : "mps"[suit(t)]!;
+    groups[key]!.push(isFlower(t) ? String(t % 10) : isRed(t) || t === POCCHI ? "0" : String(num(t)));
   }
-  return (["m", "p", "s", "z"] as const)
+  return (["m", "p", "s", "z", "f"] as const)
     .filter((k) => groups[k]!.length)
     .map((k) => groups[k]!.join("") + k)
     .concat(unknown ? ["?".repeat(unknown)] : [])
@@ -93,7 +109,7 @@ export function formatTiles(tiles: Tile[]): string {
 
 /** The dora tile indicated by an indicator. */
 export function doraOf(indicator: Tile): Tile {
-  if (indicator === UNKNOWN) return UNKNOWN;
+  if (indicator === UNKNOWN || isFlower(indicator)) return indicator; // a flower points to flowers
   const t = norm(indicator);
   if (t > 40) {
     const n = t % 10;
@@ -102,10 +118,10 @@ export function doraOf(indicator: Tile): Tile {
   return Math.floor(t / 10) * 10 + (t % 10 === 9 ? 1 : (t % 10) + 1);
 }
 
-/** Count tiles by kind (34 slots); unknown tiles are skipped. */
+/** Count tiles by kind (34 slots); unknown tiles and flowers are skipped. */
 export function toCounts(tiles: Iterable<Tile>): number[] {
   const c = new Array<number>(34).fill(0);
-  for (const t of tiles) if (t !== UNKNOWN) c[kind(t)]!++;
+  for (const t of tiles) if (t !== UNKNOWN && !isFlower(t)) c[kind(t)]!++;
   return c;
 }
 

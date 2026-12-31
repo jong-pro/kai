@@ -133,7 +133,7 @@ reviewing layout".
 - **Copy as a tenhou.net/6 log** (D-038), in the Share popup: the game alone as JSON, under the names the review shows.
   Open riichi becomes riichi (its 2 han kept, so the score still adds up). The button is dimmed, with the reasons and
   the hands on hover (or in the popup on a tap), when a game has unseen tiles, shouhai or taahai, a riichi or win on
-  seven pairs with four of a kind, a dead hand or mid-hand penalty, missing scores or result, or out-of-turn play. A
+  seven pairs with four of a kind, flowers (D-039), a win on the shiro pocchi as a wild card (D-040), a dead hand or mid-hand penalty, missing scores or result, or out-of-turn play. A
   chombo that ends the hand is written as the result's reason (docs/kai-log.md). Final scores are left out unless the
   game came as a tenhou.net/6 log, which is copied as it was.
 - **Home** (replaces the open screen): "The ultimate mahjong log viewer, with support for human reviews and

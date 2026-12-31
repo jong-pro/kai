@@ -2,7 +2,7 @@
  * The table: four seat layers rotated around a centre square (layout after killerducky/killer_mortal_gui, MIT).
  * The viewed seat sits at the bottom.
  */
-import { handCountIssue, isUnknown, kind, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
+import { FLOWERS, isFlower, handCountIssue, isUnknown, kind, type GameLog, type Meld, type PondTile, type Step, type Tile } from "@kai/engine";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { fmtPoints, seatName } from "./describe.ts";
 import { safePicture, type PlayerInfo } from "./review.ts";
@@ -279,13 +279,23 @@ function Pond({ pond, lastDiscard }: { pond: PondTile[]; lastDiscard: boolean })
   );
 }
 
+const flowerMeld = (m: Meld) => m.kind === "kita" && isFlower(m.tiles[0]);
+
 export function Melds({ melds, seat, players }: { melds: Meld[]; seat: number; players: number }) {
   if (!melds.length) return null;
   return (
     <span class="melds">
-      {melds.map((m, i) => (
-        <span key={i}>{meldTiles(m, seat, players)}</span>
-      ))}
+      {/* Flowers are all alike: one tile and a count, where the first one was set aside. */}
+      {melds.map((x, i) =>
+        !flowerMeld(x) ? (
+          <span key={i}>{meldTiles(x, seat, players)}</span>
+        ) : i === melds.findIndex(flowerMeld) ? (
+          <span key={i} class="flowers">
+            <T t={FLOWERS[0]!} />
+            <b>×{melds.filter(flowerMeld).length}</b>
+          </span>
+        ) : null,
+      )}
     </span>
   );
 }

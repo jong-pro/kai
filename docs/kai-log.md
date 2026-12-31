@@ -47,6 +47,8 @@ The schemas check shape. Kai also replays every log as it opens it, and refuses 
 | `rules.length` | | `"east"` or `"south"`. |
 | `rules.start` | | Starting points. |
 | `rules.name` | | Free text naming the rule set. |
+| `rules.nukidora` | | What players set aside for a dora: `"north"` (the default) or `"flower"`. See "Flowers and the shiro pocchi". |
+| `rules.yakuhai` | | Tiles that are yakuhai for every player, per round: `{ "E": ["1z", "3z"] }`. See "Yakuhai for everyone". |
 | `rules.honba` | | Points per honba counter: `{ "ron": 1500, "tsumo": 500 }`. `ron` is what the discarder pays, `tsumo` what each payer pays. Default `ron` 300 (200 in sanma), `tsumo` 100. |
 | `source` | | `platform`: `otb` (the default), `tenhou`, `majsoul` or `other`. Also an `id` and a `date` (YYYY-MM-DD). |
 | `final` | | Final points by seat. |
@@ -72,7 +74,8 @@ Seats keep their numbers for the whole game, as the dealer moves on. In sanma th
 ### Tiles: mpsz
 
 `1m`–`9m`, `1p`–`9p`, `1s`–`9s`. Red fives are `0m 0p 0s`. Honors are `1z`–`7z`: East, South, West, North, White,
-Green, Red. A run of one suit shares its letter: `1129m345p678s133z`. Spaces are ignored. Any tile can be `?`, a
+Green, Red. `0z` is the shiro pocchi and `1f`–`4f` are flowers (spring, summer, autumn, winter), for tables that use
+them: see "Flowers and the shiro pocchi". A run of one suit shares its letter: `1129m345p678s133z`. Spaces are ignored. Any tile can be `?`, a
 tile nobody saw.
 
 Every tile or group of tiles is written this way, in tokens and objects alike: `"tile": "5m"`, `"own": "55m"`,
@@ -101,7 +104,7 @@ A token is a seat digit, an action character, then tiles:
 | `2k555m` | Daiminkan (open kan) on the last discard. |
 | `0a5550m` | Ankan (closed kan): the four tiles. |
 | `0K5m` | Kakan (added kan): the tile added to the seat's pon of 5m. |
-| `0f` | Kita (sanma): sets aside a North. |
+| `0f` | Sets aside a nukidora (sanma): a North, or a flower when `rules.nukidora` is `"flower"`. |
 
 For `c`, `p` and `k`, the called tile and its giver are the last discard and the seat that made it. Name only the
 caller's own tiles.
@@ -120,7 +123,7 @@ Note that `p` right after the seat digit is pon: `2p55p` is a pon of 5p.
 | `call` | `seat`, `kind`, `called`, `from`, `own` | `kind`: `chi`, `pon` or `daiminkan`. For a call the token can't express (a tile that wasn't the last discard). |
 | `ankan` | `seat`, `tiles` | Four tiles. |
 | `kakan` | `seat`, `tile` | The tile added to the seat's pon. |
-| `kita` | `seat`, `tile?` | Default `4z`. |
+| `kita` | `seat`, `tile?` | Sets aside a nukidora. Default `4z`, or with flowers the one in the hand. |
 | `dora` | `indicator` | A new dora indicator, where it was flipped: after a closed kan, or after the discard that follows an open or added kan. |
 | `agari` | `seat`, `from`, `deltas`, `tile?`, `han?`, `fu?`, `points?`, `yaku?`, `ura?` | A win. `from` is who dealt in, or the winner for tsumo. `deltas`: each seat's point change, honba and riichi sticks included. `points`: the hand's value before honba and sticks (ron: the payment; tsumo: the total paid). `yaku`: `[{ "id": "riichi", "han": 1 }, …]` (ids below; 13 han per yakuman). `ura`: ura indicators. Two or three ron wins are one `agari` each. |
 | `ryuukyoku` | `deltas`, `reason?`, `tenpai?` | A drawn round. `reason`: `exhaustive` (default), `yao9`, `kaze4`, `reach4`, `kan4`, `ron3`, `nm` (nagashi mangan), or other text, shown as written under "Hand ended". `tenpai`: the seats tenpai at an exhaustive draw. |
@@ -141,9 +144,38 @@ gives the same payment.
 `chiitoitsu` · `chanta` · `ittsuu` · `sanshoku` · `sanshoku-doukou` · `sankantsu` · `toitoi` · `sanankou` ·
 `shousangen` · `honroutou` · `ryanpeikou` · `junchan` · `honitsu` · `chinitsu` · `renhou` · `tenhou` · `chiihou` ·
 `daisangen` · `suuankou` · `kokushi` · `daisuushii` · `shousuushii` · `tsuuiisou` · `ryuuiisou` · `chinroutou` ·
-`chuuren` · `suukantsu` · `dora` · `ura` · `aka` (red fives) · `kita` (nukidora).
+`chuuren` · `suukantsu` · `dora` · `ura` · `aka` (red fives) · `kita` (Norths set aside) ·
+`flower` (flowers set aside) · `yakuhai:` and a tile, as in `yakuhai:3z` (everyone's yakuhai other than the round wind).
 
 Count dora as one entry, `{ "id": "dora", "han": 2 }`, not one per tile. Another id is shown as written.
+
+### Yakuhai for everyone
+
+`rules.yakuhai` gives, for each round wind, the tiles that are yakuhai for every player:
+
+- Tonshaba and nanpeiba: `{ "E": ["1z", "3z"], "S": ["2z", "4z"] }`. West is everyone's in the East round, North in the South round.
+- North always a yakuhai: `{ "E": ["1z", "4z"], "S": ["2z", "4z"] }`.
+- Any tile but a red five or a flower works: `{ "E": ["1z", "5p"] }`.
+
+A list replaces that round's own wind, so include the wind if it still counts. A round you leave out keeps its wind.
+Seat winds and dragons always count, so don't list dragons. A triplet of a listed tile is 1 han, on top of 1 for the
+player's own seat wind; a pair is 2 fu and rules out pinfu.
+
+### Flowers and the shiro pocchi
+
+Some 3-player tables set aside flowers in place of Norths. Give `"rules": { "nukidora": "flower" }` and write the
+flowers as `1f` `2f` `3f` `4f`. Kai shows them all as the same tile with a count, so if you don't know which one it was,
+write any. A turn that sets one aside is `"0+2f", "0f", "0+5m", "0-5m*"`.
+
+- The four flowers are added to the wall, so a 3-player round starts with 59 draws, not 55.
+- North is an ordinary tile: it can't be set aside, and it is a yakuhai only if `rules.yakuhai` lists it.
+- Each flower set aside is one dora, breaks ippatsu, and is replaced from the dead wall, like a North.
+- A flower turned as an indicator makes each flower one more dora.
+- A flower still in a hand counts as a tile of the hand but never helps it.
+
+The **shiro pocchi** (`0z`) is a White with a dot, in place of one of the four Whites, so there is at most one. It is an
+ordinary White, except when its holder draws it in riichi: then it is a wild card, and a tsumo on it counts as whichever
+winning tile scores most. Write that win with `"tile": "0z"`.
 
 ### Irregular play
 
@@ -204,6 +236,8 @@ A log may hold only what someone saw, such as a camera on two hands and the pond
   (honba: `honba` × `rules.honba.ron` for a ron, × `rules.honba.tsumo` × (players − 1) for a tsumo; sticks: 1000
   each, those at the start plus any declared this round). With two or three rons this isn't checked: who takes the
   honba and sticks is the table's rule.
+- A second shiro pocchi (`0z`), or a fifth flower.
+- A flower (`1f`–`4f`) without `rules.nukidora` `"flower"`, or a North set aside with it.
 - More than 4 known copies of a tile on the table (hands, ponds, melds, indicators), or more red fives than
   `rules.aka`.
 - A seat that doesn't exist; `haipai`, `scores` or `deltas` with the wrong number of seats; a `round` that doesn't

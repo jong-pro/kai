@@ -7,9 +7,9 @@
  * It rejects only records that can't be true (a tile not in the hand, a fifth copy); wrong hand sizes and turn order
  * are accepted and shown by the viewer.
  */
-import { honbaPoints, type Event, type GameLog, type Round } from "../log.ts";
+import { honbaPoints, type Event, type GameLog, type Round, type RoundWind } from "../log.ts";
 import { apply, initialState, parseRoundName, roundName, type TableState } from "../replay.ts";
-import { isRed, kind, num, suit, UNKNOWN, type Tile } from "../tiles.ts";
+import { FLOWERS, fromKind, isFlower, isRed, kind, NORTH, num, POCCHI, suit, UNKNOWN, type Tile } from "../tiles.ts";
 
 // ---- the file ----
 
@@ -19,7 +19,7 @@ export interface KaiLog {
   title?: string;
   players: 3 | 4;
   names?: string[];
-  rules?: { aka?: [number, number, number]; length?: "east" | "south"; start?: number; name?: string; honba?: { ron: number; tsumo: number } };
+  rules?: { aka?: [number, number, number]; length?: "east" | "south"; start?: number; name?: string; nukidora?: "north" | "flower"; yakuhai?: Partial<Record<RoundWind, string[]>>; honba?: { ron: number; tsumo: number } };
   source?: { platform?: "otb" | "tenhou" | "majsoul" | "other"; id?: string; date?: string };
   rounds: KaiRound[];
   final?: number[];
@@ -71,7 +71,7 @@ export const KAI_TOKEN = /^([0-3])([-+^cpkaKf])(.*)$/;
 
 // ---- mpsz ----
 
-const TILE_RE = /\?|([0-9]+)([mpsz])/g;
+const TILE_RE = /\?|([0-9]+)([mpszf])/g;
 
 /** "1129m345p?" → tiles, in the order written; `?` is UNKNOWN. Throws on anything else. */
 export function parseMpsz(text: string): Tile[] {
@@ -89,8 +89,11 @@ export function parseMpsz(text: string): Tile[] {
     for (const d of m[1]!) {
       const n = Number(d);
       if (suitCh === "z") {
-        if (n < 1 || n > 7) throw new Error(`"${d}z" isn't a tile (honors are 1z–7z)`);
-        out.push(40 + n);
+        if (n > 7) throw new Error(`"${d}z" isn't a tile (honors are 1z–7z, the shiro pocchi 0z)`);
+        out.push(n === 0 ? POCCHI : 40 + n);
+      } else if (suitCh === "f") {
+        if (n < 1 || n > 4) throw new Error(`"${d}f" isn't a tile (flowers are 1f–4f)`);
+        out.push(60 + n);
       } else out.push(n === 0 ? { m: 51, p: 52, s: 53 }[suitCh as "m" | "p" | "s"] : ("mps".indexOf(suitCh) + 1) * 10 + n);
     }
   }
@@ -119,10 +122,10 @@ export function toMpsz(tiles: Tile[]): string {
       out += "?";
       continue;
     }
-    const s = t > 40 && t < 50 ? "z" : "mps"[suit(t)]!;
+    const s = isFlower(t) ? "f" : t === POCCHI || (t > 40 && t < 50) ? "z" : "mps"[suit(t)]!;
     if (s !== runSuit) flush();
     runSuit = s;
-    run += isRed(t) ? "0" : String(num(t));
+    run += isRed(t) || t === POCCHI ? "0" : String(num(t));
   }
   flush();
   return out;
@@ -152,6 +155,9 @@ export function parseKaiLog(json: KaiLog): GameLog {
       throw new Error(`rules.honba must be { ron, tsumo }: points per counter from the discarder, and from each payer`);
     }
   }
+  const nuki = json.rules?.nukidora;
+  if (nuki !== undefined && nuki !== "north" && nuki !== "flower") throw new Error(`rules.nukidora must be "north" or "flower"`);
+  const yakuhai = json.rules?.yakuhai === undefined ? undefined : readYakuhai(json.rules.yakuhai);
   const log: GameLog = {
     source: { platform: json.source?.platform ?? "otb", id: json.source?.id ?? "", ...(json.source?.date ? { date: json.source.date } : {}) },
     players: n,
@@ -162,6 +168,8 @@ export function parseKaiLog(json: KaiLog): GameLog {
     rounds: [],
     ...(json.title ? { title: json.title } : {}),
     ...(json.rules?.name ? { ruleName: json.rules.name } : {}),
+    ...(nuki === "flower" ? { nukidora: nuki } : {}),
+    ...(yakuhai ? { yakuhai } : {}),
     ...(honba ? { honba: { ron: honba.ron, tsumo: honba.tsumo } } : {}),
     ...(json.final ? { finalScores: [...json.final] } : {}),
   };
@@ -223,6 +231,7 @@ function readRound(log: GameLog, r: KaiRound, ri: number): { round: Round; map: 
   const wins: { e: Extract<Event, { type: "agari" }>; sticks: number; where: string }[] = [];
   const push = (e: Event, where: string) => {
     try {
+      if (e.type === "kita" && log.nukidora === "flower" && !isFlower(e.tile)) throw new Error(`with rules.nukidora "flower", only a flower (1f–4f) can be set aside`);
       apply(s, e);
     } catch (err) {
       throw new Error(`${where}: ${(err as Error).message}`);
@@ -305,9 +314,9 @@ function readToken(tok: string, s: TableState, ev: Event[], n: number): Event {
   switch (op) {
     case "+":
     case "^":
-      return draw(s, seat, parseOne(rest), op === "^");
+      return draw(s, seat, parseOne(rest), op === "^" || s.pendingRinshan === seat);
     case "-": {
-      const d = /^(\?|[0-9][mpsz])([*.]?)(R?)$/.exec(rest);
+      const d = /^(\?|[0-9][mpszf])([*.]?)(R?)$/.exec(rest);
       if (!d) throw new Error(`a discard is a tile, then * (tsumogiri) or . (from the hand), then R (riichi)`);
       const tsumogiri = d[2] === "*" ? true : d[2] === "." ? false : defaultTsumogiri(s, seat);
       return { type: "discard", seat, tile: parseOne(d[1]!), tsumogiri, riichi: d[3] === "R" };
@@ -331,9 +340,33 @@ function readToken(tok: string, s: TableState, ev: Event[], n: number): Event {
     case "K":
       return kakan(s, seat, parseOne(rest));
     case "f":
-      return { type: "kita", seat, tile: rest ? parseOne(rest) : 44 };
+      return { type: "kita", seat, tile: rest ? parseOne(rest) : nukiTile(s, seat) };
   }
   throw new Error(`unknown action ${op}`);
+}
+
+/** `rules.yakuhai`: per round wind, the tiles that are yakuhai for everyone (D-041). */
+function readYakuhai(x: unknown): NonNullable<GameLog["yakuhai"]> {
+  if (typeof x !== "object" || x === null || Array.isArray(x)) throw new Error(`rules.yakuhai must be tiles per round wind, like { "E": ["1z", "3z"] }`);
+  const out: NonNullable<GameLog["yakuhai"]> = {};
+  for (const [w, list] of Object.entries(x)) {
+    const at = `rules.yakuhai.${w}`;
+    if (!/^[ESWN]$/.test(w)) throw new Error(`${at}: rounds are E, S, W and N`);
+    if (!Array.isArray(list)) throw new Error(`${at} must be a list of tiles`);
+    const tiles = list.map((t) => parseOne(String(t)));
+    for (const [i, t] of tiles.entries()) {
+      if (t === UNKNOWN || isRed(t) || isFlower(t)) throw new Error(`${at}: "${list[i]}" can't be a yakuhai`);
+      if (kind(t) >= 31) throw new Error(`${at}: dragons are always yakuhai, so leave "${list[i]}" out`);
+      if (tiles.indexOf(t) !== i) throw new Error(`${at} lists "${list[i]}" twice`);
+    }
+    out[w as RoundWind] = tiles;
+  }
+  return out;
+}
+
+/** The nukidora a seat sets aside when the file doesn't name it: a North, or the flower it holds. */
+function nukiTile(s: TableState, seat: number): Tile {
+  return s.nuki === "flower" ? (s.hands[seat]!.find(isFlower) ?? FLOWERS[0]!) : NORTH;
 }
 
 function draw(s: TableState, seat: number, tile: Tile, deadWall: boolean): Event {
@@ -395,7 +428,7 @@ function readObject(o: KaiObject, s: TableState, ev: Event[], n: number): Event 
     case "kakan":
       return kakan(s, seatOk(o.seat, n), parseOne(o.tile));
     case "kita":
-      return { type: "kita", seat: seatOk(o.seat, n), tile: o.tile ? parseOne(o.tile) : 44 };
+      return { type: "kita", seat: seatOk(o.seat, n), tile: o.tile ? parseOne(o.tile) : nukiTile(s, o.seat) };
     case "dora":
       return { type: "dora", indicator: parseOne(o.indicator) };
     case "agari": {
@@ -435,26 +468,28 @@ function readObject(o: KaiObject, s: TableState, ev: Event[], n: number): Event 
 /** At most 4 known copies of a tile on the table (hands, ponds, melds, indicators), and no more red fives than the
  * rules allow. */
 function checkCopies(log: GameLog, s: TableState, where: string, ura?: Tile[]): void {
-  const c = new Array<number>(34).fill(0);
+  const c = new Array<number>(35).fill(0); // the 34 kinds, and flowers
   const red = [0, 0, 0];
+  let pocchi = 0;
   const add = (t: Tile) => {
     if (t === UNKNOWN) return;
     c[kind(t)]!++;
     if (isRed(t)) red[suit(t)]!++;
+    if (t === POCCHI) pocchi++;
   };
   s.hands.forEach((h) => h.forEach(add));
   for (const p of s.ponds) for (const d of p) if (!d.called) add(d.tile);
   for (const ms of s.melds) for (const m of ms) m.tiles.forEach(add);
   s.doraIndicators.forEach(add);
   ura?.forEach(add);
+  if (c[34] && log.nukidora !== "flower") throw new Error(`${where}: flowers (1f–4f) need rules.nukidora "flower"`);
   const k = c.findIndex((x) => x > 4);
-  if (k >= 0) throw new Error(`${where}: more than 4 copies of ${toMpsz([fromKindTile(k)])} on the table`);
+  if (k >= 0) throw new Error(`${where}: more than 4 ${k === 34 ? "flowers" : `copies of ${toMpsz([fromKind(k)])}`} on the table`);
+  if (pocchi > 1) throw new Error(`${where}: more than one shiro pocchi (0z) on the table`);
   const akaCounts = log.akaCounts ?? [1, 1, 1];
   const r = red.findIndex((x, i) => x > akaCounts[i]!);
   if (r >= 0) throw new Error(`${where}: more red 5${"mps"[r]} than rules.aka allows (${akaCounts[r]})`);
 }
-
-const fromKindTile = (k: number): Tile => (k < 27 ? (Math.floor(k / 9) + 1) * 10 + (k % 9) + 1 : 41 + k - 27);
 
 // ---- writing ----
 
@@ -470,6 +505,8 @@ export function toKaiLog(log: GameLog): KaiLog {
       aka: log.akaCounts ?? (log.aka ? [1, 1, 1] : [0, 0, 0]),
       ...(log.length ? { length: log.length } : {}),
       ...(log.ruleName ? { name: log.ruleName } : {}),
+      ...(log.nukidora ? { nukidora: log.nukidora } : {}),
+      ...(log.yakuhai ? { yakuhai: Object.fromEntries(Object.entries(log.yakuhai).map(([w, ts]) => [w, ts.map((t) => toMpsz([t]))])) } : {}),
       ...(log.honba ? { honba: { ...log.honba } } : {}),
     },
     source: { platform: log.source.platform, ...(log.source.id ? { id: log.source.id } : {}), ...(log.source.date ? { date: log.source.date } : {}) },
@@ -511,6 +548,7 @@ function writeEvent(e: Event, s: TableState, before: Event[]): KaiEvent | null {
     case "draw": {
       const implied = s.pendingRinshan === e.seat;
       const dead = e.rinshan ?? implied;
+      if (implied && !dead) return { t: "draw", seat: e.seat, tile: one(e.tile), rinshan: false };
       return `${e.seat}${dead ? "^" : "+"}${one(e.tile)}`;
     }
     case "discard": {
@@ -529,7 +567,7 @@ function writeEvent(e: Event, s: TableState, before: Event[]): KaiEvent | null {
     case "kan":
       return e.kind === "ankan" ? `${e.seat}a${toMpsz(e.tiles)}` : `${e.seat}K${one(e.added!)}`;
     case "kita":
-      return e.tile === 44 ? `${e.seat}f` : { t: "kita", seat: e.seat, tile: one(e.tile) };
+      return e.tile === nukiTile(s, e.seat) ? `${e.seat}f` : { t: "kita", seat: e.seat, tile: one(e.tile) };
     case "dora":
       return { t: "dora", indicator: one(e.indicator) };
     case "riichiAccepted":

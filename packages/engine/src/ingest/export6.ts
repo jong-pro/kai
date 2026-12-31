@@ -7,15 +7,19 @@
  */
 import { honbaPoints, type Event, type GameLog, type Round } from "../log.ts";
 import { handCountIssue, initialState, apply, type TableState } from "../replay.ts";
-import { chiitoiShanten, kokushiShanten, standardShanten } from "../shanten.ts";
-import { isRed, kind, toCounts, UNKNOWN, type Tile } from "../tiles.ts";
-import { YAKU } from "../yaku.ts";
+import { chiitoiShanten, kokushiShanten, shanten, standardShanten } from "../shanten.ts";
+import { isFlower, isRed, kind, POCCHI, toCounts, UNKNOWN, type Tile } from "../tiles.ts";
+import { YAKU, yakuhaiJa } from "../yaku.ts";
 import { scoreName } from "./majsoul.ts";
 import { parseTenhou6, type Tenhou6 } from "./tenhou6.ts";
 
 export type Tenhou6BlockWhy =
   /** A tile nobody saw. */
   | "unknown"
+  /** Flowers, which Tenhou has no tile for. */
+  | "flower"
+  /** A win on the shiro pocchi as a wild card. */
+  | "pocchi"
   | "shouhai"
   | "taahai"
   /** Riichi, or a win, on seven pairs that counts four of a kind as two of them. */
@@ -48,7 +52,7 @@ export function exportTenhou6(log: GameLog, raw?: Tenhou6, title = log.title ?? 
   if (found.size) return { blocks: [...found.values()] };
   if (raw) return { json: flatten(raw, log.names) };
 
-  const json = write(log, title);
+  const json = write({ ...log, rounds: log.rounds.map(plainRound) }, title);
   try {
     const back = parseTenhou6(json);
     log.rounds.forEach((r, i) => {
@@ -74,10 +78,12 @@ function checkRound(log: GameLog, ri: number, block: (why: Tenhou6BlockWhy, seat
   const r = log.rounds[ri]!;
   if (!r.scores.every(Number.isFinite)) block("scores");
   if (!r.doraIndicators.length || r.doraIndicators.includes(UNKNOWN)) block("unknown");
+  if (r.doraIndicators.some(isFlower)) block("flower");
   const s = initialState(log, ri);
   const check = () => {
     for (let seat = 0; seat < log.players; seat++) {
       if (s.hands[seat]!.includes(UNKNOWN)) block("unknown", seat);
+      if (s.hands[seat]!.some(isFlower)) block("flower");
       const issue = handCountIssue(s, seat);
       if (issue) block(issue.kind, seat);
     }
@@ -86,7 +92,9 @@ function checkRound(log: GameLog, ri: number, block: (why: Tenhou6BlockWhy, seat
   let last: { seat: number; tile: Tile } | undefined;
   for (const [i, e] of r.events.entries()) {
     if (tilesOf(e).includes(UNKNOWN) || (e.type === "discard" && e.tsumogiri === null)) block("unknown", "seat" in e ? e.seat : undefined);
+    if (tilesOf(e).some(isFlower)) block("flower");
     if (e.type === "deadHand" || (e.type === "penalty" && !(e.ends && i === r.events.length - 1))) block("ruling", e.seat);
+    if (e.type === "agari" && wildWin(s, e)) block("pocchi", e.seat);
     if (e.type === "agari" && fourCopyWin(s, e, last?.tile)) block("chiitoi-win", e.seat);
     apply(s, e);
     if (e.type === "discard") last = e;
@@ -117,6 +125,15 @@ function tilesOf(e: Event): Tile[] {
   }
 }
 
+/** Tenhou has no shiro pocchi: it is written as the White it stands in for. */
+const plainTile = (t: Tile): Tile => (t === POCCHI ? 45 : t);
+
+/** A tsumo on the shiro pocchi that isn't a complete hand with a White. */
+function wildWin(s: TableState, e: Extract<Event, { type: "agari" }>): boolean {
+  if (e.seat !== e.from || s.drawn?.seat !== e.seat || s.drawn.tile !== POCCHI || !s.riichi[e.seat]) return false;
+  return shanten(toCounts(s.hands[e.seat]!), s.melds[e.seat]!.filter((m) => m.kind !== "kita").length).shanten >= 0;
+}
+
 const pairs = (c: number[]) => c.reduce((n, x) => n + Math.floor(x / 2), 0);
 
 /** Tenpai only if four of a kind counts as two pairs. */
@@ -137,16 +154,16 @@ function fourCopyWin(s: TableState, e: Extract<Event, { type: "agari" }>, lastTi
 
 /** A hand's play as text, leaving out what the format doesn't carry (when a dora is flipped, the winning tile). */
 function gist(r: Round): string {
-  const sorted = (t: Tile[]) => [...t].sort((a, b) => a - b);
+  const sorted = (t: Tile[]) => t.map(plainTile).sort((a, b) => a - b);
   const events = r.events.flatMap((e): unknown[] => {
     switch (e.type) {
       case "draw":
       case "kita":
-        return [[e.type, e.seat, e.tile]];
+        return [[e.type, e.seat, plainTile(e.tile)]];
       case "discard":
-        return [[e.type, e.seat, e.tile, e.tsumogiri, e.riichi]];
+        return [[e.type, e.seat, plainTile(e.tile), e.tsumogiri, e.riichi]];
       case "call":
-        return [[e.kind, e.seat, e.called, sorted(e.own), e.from]];
+        return [[e.kind, e.seat, plainTile(e.called), sorted(e.own), e.from]];
       case "kan":
         return [[e.kind, e.seat, sorted(e.tiles)]];
       case "agari":
@@ -177,6 +194,33 @@ function write(log: GameLog, title: string): Tenhou6 {
     rule: { disp, aka: log.aka ? 1 : 0, aka51: m, aka52: p, aka53: s },
     ...(log.source.id ? { ref: log.source.id } : {}),
     log: log.rounds.map((r) => writeRound(log, r)),
+  };
+}
+
+/** The round with the shiro pocchi as a White. */
+function plainRound(r: Round): Round {
+  const all = (t: Tile[]) => t.map(plainTile);
+  return {
+    ...r,
+    doraIndicators: all(r.doraIndicators),
+    haipai: r.haipai.map(all),
+    events: r.events.map((e): Event => {
+      switch (e.type) {
+        case "draw":
+        case "discard":
+          return { ...e, tile: plainTile(e.tile) };
+        case "call":
+          return { ...e, called: plainTile(e.called), own: all(e.own) };
+        case "kan":
+          return { ...e, tiles: all(e.tiles), ...(e.added === undefined ? {} : { added: plainTile(e.added) }) };
+        case "dora":
+          return { ...e, indicator: plainTile(e.indicator) };
+        case "agari":
+          return e.uraIndicators ? { ...e, uraIndicators: all(e.uraIndicators) } : e;
+        default:
+          return e;
+      }
+    }),
   };
 }
 
@@ -285,6 +329,7 @@ function winDetail(log: GameLog, r: Round, e: Extract<Event, { type: "agari" }>,
   const name = (id: string) =>
     id === "seat-wind" ? `自風 ${WINDS[(e.seat - r.dealer + n) % n]}`
     : id === "round-wind" ? `場風 ${WINDS[Math.floor(r.round / 4) % 4]}`
+    : id.startsWith("yakuhai:") ? yakuhaiJa(id)
     : (YAKU.find((y) => y.id === id)?.ja[0] ?? id.replace(/^ja:/, ""));
   const yakuman = yaku.some((y) => y.han >= 13);
   // Logs often leave the fu (or the han) of a mangan or better out; the points name those.

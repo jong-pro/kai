@@ -1,5 +1,5 @@
 /** Tile images (FluffyStuff, CC0) as CSS data URIs, and tile-code parsing for note text. */
-import { isHonor, isRed, isUnknown, num, suit, tileName, type Tile } from "@kai/engine";
+import { FLOWERS, isFlower, isHonor, isRed, isUnknown, num, POCCHI, suit, tileName, type Tile } from "@kai/engine";
 import type { ComponentChildren } from "preact";
 import { m } from "./i18n.ts";
 
@@ -10,11 +10,13 @@ const url = (name: string) => `url("data:image/svg+xml,${encodeURIComponent(svg(
 const HONOR_ART = ["Ton", "Nan", "Shaa", "Pei", "Haku", "Hatsu", "Chun"];
 
 export function art(t: Tile): string {
+  if (isFlower(t)) return "Flower";
+  if (t === POCCHI) return "Pocchi";
   if (isHonor(t)) return HONOR_ART[num(t) - 1]!;
   return `${["Man", "Pin", "Sou"][suit(t)]}${num(t)}${isRed(t) ? "-Dora" : ""}`;
 }
 
-const ALL: Tile[] = [...[11, 21, 31].flatMap((b) => [...Array(9).keys()].map((i) => b + i)), 51, 52, 53, 41, 42, 43, 44, 45, 46, 47];
+const ALL: Tile[] = [...[11, 21, 31].flatMap((b) => [...Array(9).keys()].map((i) => b + i)), 51, 52, 53, 41, 42, 43, 44, 45, 46, 47, POCCHI, FLOWERS[0]!];
 
 /** Install the tile stylesheet once. */
 export function installTileCss(): void {
@@ -31,6 +33,8 @@ export function installTileCss(): void {
 /** Readable tile name: "5m", "red 5p", "East" (Japanese: "5萬", "赤5筒", "東"). */
 export function longName(t: Tile): string {
   if (isUnknown(t)) return m.unseenTile;
+  if (isFlower(t)) return m.flowerTile;
+  if (t === POCCHI) return m.pocchiTile;
   return m.tile(isHonor(t) ? 3 : suit(t), num(t), isRed(t), isHonor(t));
 }
 
@@ -50,10 +54,11 @@ const HONOR_CODES: Record<string, Tile> = { E: 41, S: 42, W: 43, N: 44, Wh: 45, 
 /** "4p" → 24, "0m" → 51, "E"/"Wh" → honors, "3z" → 43. Undefined if not a tile. */
 export function parseTileName(s: string): Tile | undefined {
   if (s in HONOR_CODES) return HONOR_CODES[s];
-  const m = /^([0-9])([mpsz])$/.exec(s);
+  const m = /^([0-9])([mpszf])$/.exec(s);
   if (!m) return undefined;
   const n = Number(m[1]);
-  if (m[2] === "z") return n >= 1 && n <= 7 ? 40 + n : undefined;
+  if (m[2] === "z") return n === 0 ? POCCHI : n <= 7 ? 40 + n : undefined;
+  if (m[2] === "f") return FLOWERS[n - 1];
   if (n === 0) return { m: 51, p: 52, s: 53 }[m[2] as "m" | "p" | "s"];
   return ("mps".indexOf(m[2]!) + 1) * 10 + n;
 }
@@ -61,7 +66,7 @@ export function parseTileName(s: string): Tile | undefined {
 /** "[123m]" / "[0p]" / "[E]" → tiles. */
 function parseGroup(s: string): Tile[] | undefined {
   if (s in HONOR_CODES) return [HONOR_CODES[s]!];
-  const m = /^([0-9]+)([mpsz])$/.exec(s);
+  const m = /^([0-9]+)([mpszf])$/.exec(s);
   if (!m) return undefined;
   const out = [...m[1]!].map((d) => parseTileName(d + m[2]));
   return out.every((x) => x !== undefined) ? (out as Tile[]) : undefined;
@@ -84,7 +89,7 @@ export function RichText({ text }: { text: string }) {
   );
 }
 
-const TOKEN = /\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)|\[([0-9]+[mpsz]|E|S|W|N|Wh|Gr|Rd)\]|\b([0-9][mps])\b|\n/g;
+const TOKEN = /\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)|\[([0-9]+[mpszf]|E|S|W|N|Wh|Gr|Rd)\]|\b([0-9][mps])\b|\n/g;
 
 function inline(s: string): ComponentChildren[] {
   const out: ComponentChildren[] = [];

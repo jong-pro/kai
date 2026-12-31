@@ -56,6 +56,7 @@ export const YAKU: YakuDef[] = [
   { id: "ura", name: "Ura dora", tenhou: [53], ja: ["裏ドラ"] },
   { id: "aka", name: "Red fives", tenhou: [54], ja: ["赤ドラ"] },
   { id: "kita", name: "Kita (nukidora)", tenhou: [], ja: ["抜きドラ"] },
+  { id: "flower", name: "Flower (nukidora)", tenhou: [], ja: ["花牌"] },
 ];
 
 const BY_TENHOU = new Map(YAKU.flatMap((y) => y.tenhou.map((n) => [n, y.id] as const)));
@@ -71,3 +72,12 @@ export function yakuFromJa(s: string): { id: string; han: number } {
   const name = (m?.[1] ?? s).trim();
   return { id: BY_JA.get(name) ?? `ja:${name}`, han: m?.[2] ? Number(m[2]) : 13 };
 }
+
+/** The yaku id of a tile that is everyone's yakuhai without being the round wind (D-041): "yakuhai:3z". */
+export const yakuhaiId = (k: number): string => `yakuhai:${k < 27 ? `${(k % 9) + 1}${"mps"[Math.floor(k / 9)]}` : `${k - 26}z`}`;
+
+/** Its name in a tenhou.net/6 result: "役牌 西", "役牌 5m". */
+export const yakuhaiJa = (id: string): string => {
+  const t = id.slice("yakuhai:".length);
+  return `役牌 ${t.endsWith("z") ? ("東南西北"[Number(t[0]) - 1] ?? t) : t}`;
+};

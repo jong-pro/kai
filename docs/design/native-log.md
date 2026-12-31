@@ -53,6 +53,8 @@ dead at event 9. The file is `data/logs/shouhai-sample.kai-log.json`; its number
   - `length`: `east` or `south`;
   - `start`: starting points;
   - `name`: optional free text naming the rule set;
+  - `nukidora`: `north` (the default) or `flower` (D-039): what sanma players set aside;
+  - `yakuhai`: per round wind, the tiles that are yakuhai for every player (D-041); default the round wind;
   - `honba`: optional points per honba counter, `{ "ron": 1500, "tsumo": 500 }` (`ron` from the discarder, `tsumo`
     from each payer); default 100 from each payer, so 300 a ron (200 in sanma). Tables differ: 300 or 1500 a ron
     (D-031). The result card uses it to take the honba back out of the payout.
@@ -66,7 +68,7 @@ dead at event 9. The file is `data/logs/shouhai-sample.kai-log.json`; its number
   - `dora`, the first indicator; later indicators come as events;
   - `haipai`, one mpsz hand per seat, of any length. A 12-tile deal is a shouhai from the start.
 - **Tiles: mpsz.** `1m`–`9m`, `1p`–`9p`, `1s`–`9s`; red fives `0m 0p 0s`; honors `1z`–`7z` (E S W N, white, green,
-  red). A run of tiles shares its suit letter: `1129m345p`. Every tile or group of tiles is one mpsz string, in
+  red); the shiro pocchi `0z` (D-040); flowers `1f`–`4f` (D-039). A run of tiles shares its suit letter: `1129m345p`. Every tile or group of tiles is one mpsz string, in
   tokens and objects alike (`"own": "55m"`, `"ura": "2m"`). Notes keep their own tile names (`Wh`); only the log
   uses mpsz.
 
@@ -85,7 +87,7 @@ dead at event 9. The file is `data/logs/shouhai-sample.kai-log.json`; its number
 | `2k555m` | daiminkan on the last discard |
 | `0a5550m` | ankan |
 | `0K5m` | kakan: adds 5m to an existing pon |
-| `0f` | kita (sanma; always 4z) |
+| `0f` | sets aside a nukidora (sanma): 4z, or the flower in the hand (D-039) |
 
 For chii, pon and daiminkan, the called tile and its giver are the last discard and the seat that made it.
 

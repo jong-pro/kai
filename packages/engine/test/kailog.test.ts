@@ -59,6 +59,7 @@ describe("mpsz", () => {
   });
   it("refuses what isn't mpsz", () => {
     expect(() => parseMpsz("8z")).toThrow(/1z–7z/);
+    expect(() => parseMpsz("5f")).toThrow(/1f–4f/);
     expect(() => parseMpsz("12x")).toThrow(/isn't mpsz/);
     expect(() => parseMpsz("E")).toThrow(/isn't mpsz/);
   });
@@ -303,7 +304,7 @@ describe("schema", () => {
     for (const e of shouhai().rounds[0]!.events) if (typeof e === "string") expect(e).toMatch(pattern);
   });
   it("its token pattern refuses what Kai refuses", () => {
-    for (const bad of ["0x3p", "4+3p", "0-3pRR", "0-", "0+8z", "0+3p4p"]) expect(bad).not.toMatch(pattern);
+    for (const bad of ["0x3p", "4+3p", "0-3pRR", "0-", "0+8z", "0+5f", "0+3p4p"]) expect(bad).not.toMatch(pattern);
   });
   it("its mpsz pattern matches haipai", () => {
     const mpsz = new RegExp(schema.$defs.mpsz.pattern);

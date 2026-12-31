@@ -9,7 +9,7 @@
 import type { Event, GameLog } from "./log.ts";
 import { apply, handReadable, initialState, roundName, type TableState } from "./replay.ts";
 import { shanten } from "./shanten.ts";
-import { kind, toCounts, type Tile } from "./tiles.ts";
+import { isFlower, kind, toCounts, type Tile } from "./tiles.ts";
 
 /** Seats whose closed hand is one tile from complete (tenhou.net/6 logs don't list them). A dead hand is noten; a
  * hand with unknown tiles or the wrong count isn't judged (a kai-log lists tenpai seats itself). */
@@ -38,7 +38,7 @@ export type StepKind =
   | "penalty"
   | "end";
 
-export type Callout = "Riichi" | "OpenRiichi" | "Chi" | "Pon" | "Kan" | "Kita" | "Ron" | "Tsumo" | "Draw";
+export type Callout = "Riichi" | "OpenRiichi" | "Chi" | "Pon" | "Kan" | "Kita" | "Flower" | "Ron" | "Tsumo" | "Draw";
 
 export interface Step {
   id: string;
@@ -118,7 +118,7 @@ export function buildSteps(log: GameLog): Step[] {
           push({ id, roundIndex: ri, eventIndex: i, kind: "kan", seat: e.seat, turn: state.turns[e.seat], callout: "Kan", tile: e.added ?? e.tiles[0], state: snap(), event: e, reveal: [] });
           break;
         case "kita":
-          push({ id, roundIndex: ri, eventIndex: i, kind: "kita", seat: e.seat, turn: state.turns[e.seat], callout: "Kita", tile: e.tile, state: snap(), event: e, reveal: [] });
+          push({ id, roundIndex: ri, eventIndex: i, kind: "kita", seat: e.seat, turn: state.turns[e.seat], callout: isFlower(e.tile) ? "Flower" : "Kita", tile: e.tile, state: snap(), event: e, reveal: [] });
           break;
         case "agari": {
           const callout = e.from === e.seat ? "Tsumo" : "Ron";
@@ -182,7 +182,7 @@ export interface CallChance {
 
 /** `seat`'s options on another player's discard at this step, or undefined when it had none. */
 export function callChance(step: Step, seat: number): CallChance | undefined {
-  if (step.kind !== "discard" || step.seat === seat || step.seat === undefined || step.tile === undefined) return undefined;
+  if (step.kind !== "discard" || step.seat === seat || step.seat === undefined || step.tile === undefined || isFlower(step.tile)) return undefined;
   const s = step.state;
   // A hand with unknown tiles, the wrong count, or ruled dead has no chances Kai can name.
   if (!handReadable(s, seat)) return undefined;
@@ -222,10 +222,10 @@ export function decisionState(steps: Step[], index: number): TableState {
   return st.kind === "discard" && index > 0 ? steps[index - 1]!.state : st.state;
 }
 
-/** One part of an action: "draw 4p", "riichi", "discard 9m", "pon E", "kan 5s", "kita", "tsumo 3m", "ron 7p",
+/** One part of an action: "draw 4p", "riichi", "discard 9m", "pon E", "kan 5s", "kita", "flower", "tsumo 3m", "ron 7p",
  * or "pass" on another player's discard it could have called (`options`). */
 export interface ActionPart {
-  verb: "draw" | "discard" | "riichi" | "chi" | "pon" | "kan" | "kita" | "tsumo" | "ron" | "pass";
+  verb: "draw" | "discard" | "riichi" | "chi" | "pon" | "kan" | "kita" | "flower" | "tsumo" | "ron" | "pass";
   tile?: Tile;
   options?: ("chi" | "pon" | "kan" | "ron")[];
 }
@@ -312,7 +312,7 @@ export function playerActions(steps: Step[], roundIndex: number, seat: number): 
       case "riichi":
         if (!cur) break;
         cur.steps.push(st.index);
-        cur.parts.push(st.kind === "kita" ? { verb: "kita" } : st.kind === "kan" ? { verb: "kan", tile: st.tile } : { verb: "riichi" });
+        cur.parts.push(st.kind === "kita" ? { verb: isFlower(st.tile) ? "flower" : "kita" } : st.kind === "kan" ? { verb: "kan", tile: st.tile } : { verb: "riichi" });
         break;
       case "discard":
         if (!cur) break;

@@ -5,7 +5,7 @@
  */
 import { relative } from "./log.ts";
 import { visibleCounts, type TableState } from "./replay.ts";
-import { doraOf, isHonor, kind, norm, num, tileName, UNKNOWN, type Tile } from "./tiles.ts";
+import { isFlower, doraOf, isHonor, kind, norm, num, tileName, UNKNOWN, type Tile } from "./tiles.ts";
 
 export type SideState = "suji" | "suji-of-riichi-tile" | "no-chance" | "one-chance" | "open";
 
@@ -81,10 +81,9 @@ function safeKinds(s: TableState, opp: number): { pond: Set<number>; passed: Set
 
 function isYakuhaiFor(s: TableState, opp: number, t: Tile): boolean {
   const k = kind(t);
-  if (k >= 31) return true; // dragons
-  const roundWind = 27 + Math.floor(s.round / 4);
+  if (k >= 31 || s.yakuhai.includes(k)) return true; // dragons, and everyone's
   const seatWind = 27 + ((opp - s.dealer + s.players) % s.players);
-  return k === roundWind || k === seatWind;
+  return k === seatWind;
 }
 
 export function dangerFact(s: TableState, me: number, opp: number, tile: Tile, visible = visibleCounts(s, me)): DangerFact {
@@ -238,7 +237,7 @@ export function dangerTable(s: TableState, me: number, opponents?: number[]): Da
   const threats = opponents ?? (others.some((o) => s.riichi[o]) ? others.filter((o) => s.riichi[o]) : others);
   const seen = new Set<string>();
   const rows: DangerTable["rows"] = [];
-  for (const t of s.hands[me]!.filter((x) => x !== UNKNOWN).sort((a, b) => kind(a) - kind(b) || a - b)) {
+  for (const t of s.hands[me]!.filter((x) => x !== UNKNOWN && !isFlower(x)).sort((a, b) => kind(a) - kind(b) || a - b)) {
     const key = tileName(t);
     if (seen.has(key)) continue;
     seen.add(key);

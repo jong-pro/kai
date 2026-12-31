@@ -12,6 +12,12 @@ What changed for people using Kai, newest first. Changes collect under "Unreleas
 - The Share popup can copy the game as a tenhou.net/6 log, for Tenhou's viewer and other tools. When a game can't be
   written that way (too many or too few tiles, unseen tiles, and so on), hover over the button to see why.
 - 3-player tenhou.net/6 logs with an empty fourth seat open as 3-player games, with the right dealer in South rounds.
+- kai-log can hold 3-player games that set aside flowers instead of Norths. Kai shows a player's flowers as one tile
+  with a count, and scores them.
+- kai-log can hold the shiro pocchi, the marked White that is a wild card when drawn in riichi. There's a sample with
+  both on the home page.
+- kai-log can say which tiles are yakuhai for everyone in each round, for rules such as tonshaba (West in the East round)
+  or North as a yakuhai. Hand values follow it.
 
 ## 1.0.0 (2026-12-23)
 

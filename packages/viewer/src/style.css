@@ -144,6 +144,8 @@ main { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 12px 18px; ali
 .hand .melds { display: flex; align-items: flex-end; gap: 6px; margin-left: 14px; }
 .hand .melds > span { display: flex; align-items: flex-end; }
 .hand .melds .t { --W: 30px; --H: 40px; }
+.hand .melds .flowers { align-items: center; gap: 3px; }
+.flowers b { font: 700 15px system-ui, sans-serif; color: #f3ead8; text-shadow: 0 1px 2px #000; }
 .hand .melds .stack { display: inline-flex; flex-direction: column-reverse; }
 .hand .melds .stack .t.sideways { margin: -4px 4px; }
 .layer.r0 .hand .t.mine { --W: var(--hw); --H: var(--hh); }

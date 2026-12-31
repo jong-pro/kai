@@ -62,7 +62,7 @@
           "additionalProperties": false,
           "description": "The reviewer's choice.",
           "properties": {
-            "tile": { "type": "string", "pattern": "^(?:[0-9][mps]|[1-7]z|E|S|W|N|Wh|Gr|Rd)$" },
+            "tile": { "type": "string", "pattern": "^(?:[0-9][mps]|[0-7]z|[1-4]f|E|S|W|N|Wh|Gr|Rd)$" },
             "action": { "enum": ["call", "skip call", "riichi", "dama"] }
           }
         },

@@ -28,6 +28,18 @@
         "length": { "enum": ["east", "south"] },
         "start": { "type": "integer", "description": "Starting points." },
         "name": { "type": "string", "description": "Free text naming the rule set, e.g. \"WRC\"." },
+        "nukidora": { "enum": ["north", "flower"], "default": "north", "description": "What players set aside for a dora. flower: four flowers (1f–4f) are added to the wall, and North is an ordinary tile." },
+        "yakuhai": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "E": { "$ref": "#/$defs/yakuhai" },
+            "S": { "$ref": "#/$defs/yakuhai" },
+            "W": { "$ref": "#/$defs/yakuhai" },
+            "N": { "$ref": "#/$defs/yakuhai" }
+          },
+          "description": "Tiles that are yakuhai for every player, per round wind. A list replaces that round's own wind, so include it; a round left out keeps its wind. Seat winds and dragons always count."
+        },
         "honba": {
           "type": "object",
           "additionalProperties": false,
@@ -63,14 +75,19 @@
     }
   },
   "$defs": {
+    "yakuhai": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^(?:[1-9][mps]|[1-4]z)$" }
+    },
     "tile": {
       "type": "string",
-      "pattern": "^(?:\\?|[0-9][mps]|[1-7]z)$",
-      "description": "One tile in mpsz: 1m–9m, 1p–9p, 1s–9s; 0m 0p 0s are red fives; 1z–7z are East South West North White Green Red; ? is a tile nobody saw."
+      "pattern": "^(?:\\?|[0-9][mps]|[0-7]z|[1-4]f)$",
+      "description": "One tile in mpsz: 1m–9m, 1p–9p, 1s–9s; 0m 0p 0s are red fives; 1z–7z are East South West North White Green Red; 0z is the shiro pocchi; 1f–4f are flowers, spring summer autumn winter (rules.nukidora \"flower\"); ? is a tile nobody saw."
     },
     "mpsz": {
       "type": "string",
-      "pattern": "^(?:\\s*(?:\\?|[0-9]+[mps]|[1-7]+z))*\\s*$",
+      "pattern": "^(?:\\s*(?:\\?|[0-9]+[mps]|[0-7]+z|[1-4]+f))*\\s*$",
       "description": "Tiles in mpsz, in order; a run of one suit shares its letter (\"1129m345p\"); ? is a tile nobody saw; spaces are ignored."
     },
     "seat": { "type": "integer", "minimum": 0, "maximum": 3, "description": "0 is the seat that was East at the start of the game; then counter-clockwise (South, West, North)." },
@@ -92,8 +109,8 @@
     "event": { "oneOf": [{ "$ref": "#/$defs/token" }, { "$ref": "#/$defs/object" }] },
     "token": {
       "type": "string",
-      "pattern": "^[0-3](?:[+^](?:\\?|[0-9][mps]|[1-7]z)|-(?:\\?|[0-9][mps]|[1-7]z)[*.]?R?|[cpka](?:\\?|[0-9]+[mps]|[1-7]+z)+|K(?:\\?|[0-9][mps]|[1-7]z)|f(?:4z)?)$",
-      "description": "Seat digit, action, tiles. + draw; ^ draw from the dead wall; - discard (suffix * tsumogiri, . from the hand, then R riichi); c chii / p pon / k daiminkan on the last discard, naming the caller's own tiles (2, 2, 3); a ankan (4 tiles); K kakan (the added tile); f kita."
+      "pattern": "^[0-3](?:[+^](?:\\?|[0-9][mps]|[0-7]z|[1-4]f)|-(?:\\?|[0-9][mps]|[0-7]z|[1-4]f)[*.]?R?|[cpka](?:\\?|[0-9]+[mps]|[0-7]+z)+|K(?:\\?|[0-9][mps]|[0-7]z)|f(?:4z|[1-4]f)?)$",
+      "description": "Seat digit, action, tiles. + draw; ^ draw from the dead wall; - discard (suffix * tsumogiri, . from the hand, then R riichi); c chii / p pon / k daiminkan on the last discard, naming the caller's own tiles (2, 2, 3); a ankan (4 tiles); K kakan (the added tile); f sets aside a nukidora (a North, or a flower)."
     },
     "object": {
       "oneOf": [
@@ -179,7 +196,7 @@
       "type": "object",
       "required": ["t", "seat"],
       "additionalProperties": false,
-      "properties": { "t": { "const": "kita" }, "seat": { "$ref": "#/$defs/seat" }, "tile": { "$ref": "#/$defs/tile", "default": "4z" } }
+      "properties": { "t": { "const": "kita" }, "seat": { "$ref": "#/$defs/seat" }, "tile": { "$ref": "#/$defs/tile", "description": "Default: 4z, or with rules.nukidora \"flower\" the flower in the hand." } }
     },
     "dora": {
       "type": "object",

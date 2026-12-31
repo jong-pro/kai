@@ -27,6 +27,8 @@ export function baseContext(s: TableState, seat: number): Omit<WinContext, "conc
     ippatsu: Boolean(r?.ippatsu),
     doraIndicators: [...s.doraIndicators],
     kita: s.melds[seat]!.filter((m) => m.kind === "kita").length,
+    nuki: s.nuki,
+    yakuhai: s.yakuhai,
   };
 }
 

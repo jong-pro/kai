@@ -125,6 +125,8 @@ const en = {
   colon: ": ",
   t6Why: {
     unknown: (who: string) => `${who ? `${who} has` : "there are"} tiles nobody saw`,
+    flower: (_who: string) => "it has flower tiles",
+    pocchi: (who: string) => `${who} wins on the shiro pocchi as a wild card`,
     shouhai: (who: string) => `${who} has too few tiles (shouhai)`,
     taahai: (who: string) => `${who} has too many tiles (taahai)`,
     "chiitoi-riichi": (who: string) => `${who} calls riichi on seven pairs with four of a kind`,
@@ -208,6 +210,7 @@ const en = {
   calls: (who: string, call: string, t: string) => `${who} calls ${call.toLowerCase()} on ${t}`,
   kan: (who: string, closed: boolean, t: string) => `${who} declares ${closed ? "a closed" : "an added"} kan of ${t}`,
   kita: (who: string) => `${who} sets aside North (kita)`,
+  flower: (who: string) => `${who} sets aside a flower`,
   callout: (c: string) => (c === "Chi" ? "Chii" : c === "OpenRiichi" ? "Open riichi" : c),
   wins: (who: string) => `${who} wins`,
   drawEnds: "The round ends in a draw",
@@ -222,6 +225,8 @@ const en = {
   hiddenTile: "hidden tile",
   // kai-log (native-log.md): irregular play, rulings, tiles nobody saw
   unseenTile: "unseen tile",
+  flowerTile: "a flower",
+  pocchiTile: "shiro pocchi",
   unsureMark: " (not known whether tsumogiri)",
   shouhai: (k: number) => `Shouhai: ${k} tiles`,
   taahai: (k: number) => `Taahai: ${k} tiles`,
@@ -269,7 +274,7 @@ const en = {
       case "set":
         return `${p.open ? "Open" : "Concealed"} ${p.kan ? "quad" : "triplet"} of ${tile}`;
       case "pair":
-        return `Pair of ${tile} (${p.why === "dragon" ? "dragon" : p.why === "seat" ? "seat wind" : "round wind"})`;
+        return `Pair of ${tile} (${p.why === "dragon" ? "dragon" : p.why === "seat" ? "seat wind" : p.why === "round" ? "round wind" : "yakuhai for everyone"})`;
       case "wait":
         return p.wait === "kanchan" ? "Closed wait" : p.wait === "penchan" ? "Edge wait" : "Single wait";
     }
@@ -314,7 +319,7 @@ const en = {
   // Actions menu
   actionsThisRound: (who: string) => `${who}'s actions this round`,
   noneYet: "None yet.",
-  verb: { draw: "draw", discard: "discard", riichi: "riichi", chi: "chi", pon: "pon", kan: "kan", kita: "kita", tsumo: "tsumo", ron: "ron", pass: "pass" } as Record<string, string>,
+  verb: { draw: "draw", discard: "discard", riichi: "riichi", chi: "chi", pon: "pon", kan: "kan", kita: "kita", flower: "flower", tsumo: "tsumo", ron: "ron", pass: "pass" } as Record<string, string>,
   passed: (opts: string[]) => `passed ${opts.join("/")} on`,
   passedTip: "Another player's discard they could have called; they passed",
   turn: (k: number) => `T${k}`,
@@ -462,6 +467,8 @@ const ja: Messages = {
   colon: "：",
   t6Why: {
     unknown: (who) => `${who ? `${who}に` : ""}見えなかった牌があります`,
+    flower: () => "花牌があります",
+    pocchi: (who) => `${who}が白ポッチをオールマイティとして和了しています`,
     shouhai: (who) => `${who}が少牌です`,
     taahai: (who) => `${who}が多牌です`,
     "chiitoi-riichi": (who) => `${who}が同じ牌4枚を含む七対子で立直しています`,
@@ -538,7 +545,8 @@ const ja: Messages = {
   calls: (who, call, t) => `${who} ${ja.callout(call)} ${t}`,
   kan: (who, closed, t) => `${who} ${closed ? "暗槓" : "加槓"} ${t}`,
   kita: (who) => `${who} 北抜き`,
-  callout: (c) => ({ Riichi: "リーチ", OpenRiichi: "オープンリーチ", Chi: "チー", Pon: "ポン", Kan: "カン", Kita: "キタ", Tsumo: "ツモ", Ron: "ロン", Draw: "流局" })[c] ?? c,
+  flower: (who) => `${who} 花抜き`,
+  callout: (c) => ({ Riichi: "リーチ", OpenRiichi: "オープンリーチ", Chi: "チー", Pon: "ポン", Kan: "カン", Kita: "キタ", Flower: "花", Tsumo: "ツモ", Ron: "ロン", Draw: "流局" })[c] ?? c,
   wins: (who) => `${who} 和了`,
   drawEnds: "流局",
   left: (k) => `残り${k}枚`,
@@ -551,6 +559,8 @@ const ja: Messages = {
   shownTile: (t) => `${t}（オープン）`,
   hiddenTile: "伏せ牌",
   unseenTile: "不明の牌",
+  flowerTile: "花牌",
+  pocchiTile: "白ポッチ",
   unsureMark: "（ツモ切りか手出しか不明）",
   shouhai: (k) => `少牌：${k}枚`,
   taahai: (k) => `多牌：${k}枚`,
@@ -596,7 +606,7 @@ const ja: Messages = {
       case "set":
         return `${p.kan ? (p.open ? "明槓" : "暗槓") : p.open ? "明刻" : "暗刻"} ${tile}`;
       case "pair":
-        return `雀頭 ${tile}（${p.why === "dragon" ? "三元牌" : p.why === "seat" ? "自風" : "場風"}）`;
+        return `雀頭 ${tile}（${p.why === "dragon" ? "三元牌" : p.why === "seat" ? "自風" : p.why === "round" ? "場風" : "役牌"}）`;
       case "wait":
         return p.wait === "kanchan" ? "嵌張待ち" : p.wait === "penchan" ? "辺張待ち" : "単騎待ち";
     }
@@ -637,7 +647,7 @@ const ja: Messages = {
   previewView: (who) => `プレビュー・ウィジェットは${who}の視点`,
   actionsThisRound: (who) => `${who}のこの局の行動`,
   noneYet: "まだありません。",
-  verb: { draw: "ツモ", discard: "打", riichi: "リーチ", chi: "チー", pon: "ポン", kan: "カン", kita: "北抜き", tsumo: "ツモ", ron: "ロン", pass: "見送り" },
+  verb: { draw: "ツモ", discard: "打", riichi: "リーチ", chi: "チー", pon: "ポン", kan: "カン", kita: "北抜き", flower: "花抜き", tsumo: "ツモ", ron: "ロン", pass: "見送り" },
   passed: (opts) => `${opts.map((o) => ja.callout(o[0]!.toUpperCase() + o.slice(1))).join("/")}見送り`,
   passedTip: "鳴けた他家の打牌を見送った",
   turn: (k) => `${k}巡`,
@@ -719,6 +729,13 @@ const SET_INDEX: Record<YakuNameSet, number> = { ja: 0, romaji: 1, ema: 2, thoro
 /** A yaku's name in the chosen set. Seat and round wind yaku need the wind (0 E … 3 N). */
 export function yakuName(id: string, wind?: number): string {
   const set = prefs.yaku === "auto" ? (prefs.lang === "ja" ? "ja" : "romaji") : prefs.yaku;
+  // A tile the table's rules make everyone's yakuhai (D-041).
+  if (/^yakuhai:([1-9][mps]|[1-7]z)$/.test(id)) {
+    const n = Number(id[8]);
+    const suit = "mpsz".indexOf(id[9]!);
+    const tile = (set === "ja" ? TABLES.ja : m).tile(suit, n, false, suit === 3);
+    return set === "ja" ? `役牌 ${tile}` : `Yakuhai (${tile})`;
+  }
   const key = (id === "seat-wind" || id === "round-wind") && wind !== undefined ? `${id}:${wind}` : id;
   const row = YAKU_NAMES[key] ?? (id === "seat-wind" || id === "round-wind" ? YAKU_NAMES[`${id}:0`] : undefined);
   if (!row) return YAKU.find((y) => y.id === id)?.name ?? id;

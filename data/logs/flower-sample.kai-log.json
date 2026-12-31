@@ -1,0 +1,42 @@
+{
+ "format": "kai-log",
+ "version": 1,
+ "title": "Flowers and shiro pocchi",
+ "players": 3,
+ "names": ["East", "South", "West"],
+ "rules": { "aka": [0, 1, 1], "length": "south", "start": 35000, "nukidora": "flower" },
+ "source": { "platform": "otb", "date": "2026-12-31" },
+ "rounds": [
+  {
+   "round": "E1", "honba": 0, "sticks": 0, "scores": [35000, 35000, 35000],
+   "dora": "1p",
+   "haipai": ["234567p34599s6z3f", "19m1379p1258s124z", "19m2468p1367s345z"],
+   "events": [
+    "0+1m", "0f", "0+1f", "0f", "0+7s", "0-1m",
+    "1+4f", "1f", "1+9p", "1-9m",
+    "2+3z", "2-1m",
+    "0+8s", "0-6zR",
+    "1+7z", "1-1m",
+    "2+8p", "2-9m",
+    "0+6s",
+    { "t": "agari", "seat": 0, "from": 0, "tile": "6s", "deltas": [13000, -6000, -6000], "points": 12000, "ura": "2m" }
+   ]
+  },
+  {
+   "round": "E1", "honba": 1, "sticks": 0, "scores": [47000, 29000, 29000],
+   "dora": "8s",
+   "haipai": ["234567p34599s16z", "19m1379p1258s124z", "19m2468p1367s345z"],
+   "events": [
+    "0+7s", "0-1z",
+    "1+9p", "1-9m",
+    "2+3z", "2-1m",
+    "0+8s", "0-6zR",
+    "1+7z", "1-1m",
+    "2+8p", "2-9m",
+    "0+0z",
+    { "t": "agari", "seat": 0, "from": 0, "tile": "0z", "deltas": [13200, -6100, -6100], "points": 12000, "ura": "2m" }
+   ]
+  }
+ ],
+ "start": { "round": 0, "event": 0 }
+}

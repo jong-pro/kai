@@ -2,7 +2,7 @@
  * @license
  * Yaku names in four sets, as Tenhou English UI offers them (https://gitlab.com/ApplySci/tenhou-english-ui, MIT,
  * © 2017 Mai, licence below; see THANKS.md): Japanese as Tenhou shows it, romaji, EMA-style English, and "thorough"
- * (WRC-style) English. Seat and round wind yaku are per wind ("seat-wind:1" is South). Kita and open riichi are Kai's own entries.
+ * (WRC-style) English. Seat and round wind yaku are per wind ("seat-wind:1" is South). Kita, flower and open riichi are Kai's own entries.
  * Generated from that project's translations.js; edit by hand from here on.
  *
  * The fifth set is Mahjong Soul's English client names, from amae-koromo (https://github.com/SAPikachu/amae-koromo,
@@ -101,4 +101,5 @@ export const YAKU_NAMES: Record<string, [string, string, string, string, string]
   "ura": ["裏ドラ", "Uradora", "Uradora", "Ura dora", "Uradora"],
   "aka": ["赤ドラ", "Akadora", "Red fives", "Red fives", "Red Five"],
   "kita": ["抜きドラ", "Nukidora", "North (kita)", "North Dora", "Kita"],
+  "flower": ["花牌", "Hanahai", "Flower", "Flower", "Flower"],
 };

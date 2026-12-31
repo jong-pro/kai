@@ -227,3 +227,23 @@ may be flattened to riichi; shouhai, taahai, unknown tiles, and riichi or a win 
 it, with the reason on hover (owner). Kai also blocks what the format has no place for: dead hands and mid-hand
 penalties, missing scores or results, and play that doesn't read back the same. Spec: reviewer.md "Viewing and
 reviewing". Source: owner, 2026-12-31.
+
+## D-039 Flowers as nukidora (2026-12-31)
+A kai-log can say `rules.nukidora: "flower"`: sanma players set aside flowers, not Norths. They are
+`1f`–`4f`, spring to winter, and a player's flowers show as one tile with ×1 to ×4, since which flower it was doesn't
+matter (owner). They are added to the wall (59 draws in sanma); North becomes an ordinary tile, a yakuhai only where
+D-041 makes it one; setting one aside breaks ippatsu; a flower indicator makes each flower one more dora (Kai's proposal, unchanged by the owner). Tenhou has no flowers, so such a game
+can't be copied as tenhou.net/6. Reference: docs/kai-log.md "Flowers". Source: owner, 2026-12-31.
+
+## D-040 The shiro pocchi (2026-12-31)
+A special White, in place of a regular one, that is a wild card while drawn in riichi (owner). A kai-log writes it `0z`,
+the owner's second suggestion, like the red fives' `0m`. Kai scores a tsumo on it as the winning tile worth most, and as
+a White everywhere else. The calculators don't count it among a riichi hand's waits. As tenhou.net/6 it becomes a plain
+White; a wild-card win blocks the copy. Reference: docs/kai-log.md. Source: owner, 2026-12-31.
+
+## D-041 Yakuhai for everyone (2026-12-31)
+`rules.yakuhai` in a kai-log lists, per round wind, the tiles that are yakuhai for every player, such as
+`{ "E": ["1z", "3z"], "S": ["2z", "4z"] }` for tonshaba and nanpeiba, or North in both rounds; any number tile works too
+(owner's structure). As in the owner's examples, a list includes the round's own wind and so replaces it. Kai's reading of
+the rest: a round left out keeps its wind, seat winds add their own han, and dragons always count and can't be listed. The
+yaku id is `round-wind` for the round's wind, else `yakuhai:3z`. Reference: docs/kai-log.md. Source: owner, 2026-12-31.

@@ -123,5 +123,5 @@ export function playStep(step: Step): void {
   const v = step.callout ? VOICE[step.callout] : undefined;
   if (v) say(v);
   else if (step.kind === "draw") drawSound();
-  else if (step.kind === "discard" || step.kind === "riichi") discardSound();
+  else if (step.kind === "discard" || step.kind === "riichi" || step.kind === "kita") discardSound(); // a flower has no voice
 }

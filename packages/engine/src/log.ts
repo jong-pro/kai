@@ -22,12 +22,19 @@ export interface GameLog {
   akaCounts?: [number, number, number];
   /** Free text naming the rule set (kai-log `rules.name`). */
   ruleName?: string;
+  /** The table sets flowers aside, not Norths (kai-log `rules.nukidora`): four more tiles in the wall. */
+  nukidora?: "flower";
+  /** Tiles that are yakuhai for every player, per round wind (kai-log `rules.yakuhai`, D-041). A listed round's tiles
+   * replace its wind; dragons and seat winds always count. Read it through `TableState.yakuhai`. */
+  yakuhai?: Partial<Record<RoundWind, Tile[]>>;
   /** Points per honba counter, when the log says (kai-log `rules.honba`): `ron` from the discarder, `tsumo` from
    * each payer. Read it through `honbaPoints`. */
   honba?: { ron: number; tsumo: number };
   /** The step a viewer opens on (kai-log `start`): round index into `rounds` and event index into its events. */
   start?: { round: number; event: number };
 }
+
+export type RoundWind = "E" | "S" | "W" | "N";
 
 export interface Round {
   /** 0 = East 1, 4 = South 1, 8 = West 1 … */
@@ -78,6 +85,7 @@ export type Event =
       from: number;
     }
   | { type: "kan"; seat: number; kind: "ankan" | "kakan"; tiles: Tile[]; added?: Tile }
+  /** A nukidora set aside: a North, or a flower. */
   | { type: "kita"; seat: number; tile: Tile }
   | { type: "dora"; indicator: Tile }
   | { type: "riichiAccepted"; seat: number }

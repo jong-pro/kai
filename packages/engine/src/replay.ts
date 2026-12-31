@@ -4,7 +4,7 @@
  * draws count), matching the turn numbers in data/reviews.
  */
 import type { Event, GameLog, Round } from "./log.ts";
-import { kind, removeTile, UNKNOWN, type Tile } from "./tiles.ts";
+import { isFlower, kind, removeTile, UNKNOWN, type Tile } from "./tiles.ts";
 
 export interface PondTile {
   tile: Tile;
@@ -57,8 +57,12 @@ export interface TableState {
   interruptions: number[];
   /** The most recent draw, if the last event was a draw; `rinshan` when it replaced a kan or kita. */
   drawn?: { seat: number; tile: Tile; rinshan: boolean };
-  /** Draws left in the live wall (70 in 4p, 55 in sanma at the start). */
+  /** Draws left in the live wall (70 in 4p, 55 in sanma at the start; 4 more with flowers). */
   wallLeft: number;
+  /** What this table sets aside as a nukidora. */
+  nuki: "north" | "flower";
+  /** Kinds that are yakuhai for every player this round, dragons aside: the round wind, unless the log's rules differ. */
+  yakuhai: number[];
   /** The last event was a kan or kita by this seat (its next draw is a replacement). */
   pendingRinshan?: number;
   /** The last event was a kakan (a ron now is chankan). */
@@ -103,7 +107,9 @@ export function initialState(log: GameLog, roundIndex: number): TableState {
     seq: 0,
     interruptions: [],
     eventIndex: -1,
-    wallLeft: n === 4 ? 70 : 55,
+    wallLeft: (n === 4 ? 70 : 55) + (log.nukidora === "flower" ? 4 : 0),
+    nuki: log.nukidora ?? "north",
+    yakuhai: log.yakuhai?.[(["E", "S", "W", "N"] as const)[Math.floor(r.round / 4) % 4]!]?.map(kind) ?? [27 + Math.floor(r.round / 4)],
     dead: new Array<boolean>(n).fill(false),
   };
 }
@@ -301,11 +307,11 @@ export function handReadable(s: TableState, seat: number): boolean {
 }
 
 /** Copies of each kind (34 slots) visible to `seat`: own hand, all ponds (called tiles once), all melds, dora indicators.
- * Unknown tiles aren't counted. */
+ * Unknown tiles and flowers aren't counted. */
 export function visibleCounts(s: TableState, seat: number): number[] {
   const c = new Array<number>(34).fill(0);
   const add = (t: Tile) => {
-    if (t !== UNKNOWN) c[kind(t)]!++;
+    if (t !== UNKNOWN && !isFlower(t)) c[kind(t)]!++;
   };
   s.hands[seat]!.forEach(add);
   for (const pond of s.ponds) for (const d of pond) if (!d.called) add(d.tile);

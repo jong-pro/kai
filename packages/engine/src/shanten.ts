@@ -2,7 +2,7 @@
  * Shanten (standard, chiitoitsu, kokushi) and tile efficiency (ukeire) over 34-slot count arrays.
  * Shanten -1 = complete hand, 0 = tenpai.
  */
-import { fromKind, kind, type Tile } from "./tiles.ts";
+import { fromKind, isFlower, kind, toCounts, type Tile } from "./tiles.ts";
 
 const TERMINAL_HONOR_KINDS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
 
@@ -139,17 +139,16 @@ export interface DiscardOption {
  * (lower shanten, then more live tiles). The efficiency table of Riichi-Trainer, in spirit.
  */
 export function efficiency(hand: Tile[], melds = 0, visible?: number[]): DiscardOption[] {
-  const counts = new Array<number>(34).fill(0);
-  for (const t of hand) counts[kind(t)]!++;
+  const counts = toCounts(hand);
   const seen = new Set<number>();
   const out: DiscardOption[] = [];
   for (const t of hand) {
     const k = kind(t);
     if (seen.has(k)) continue;
     seen.add(k);
-    counts[k]!--;
+    if (!isFlower(t)) counts[k]!--;
     out.push({ discard: t, shanten: shanten(counts, melds).shanten, acceptance: ukeire(counts, melds, visible) });
-    counts[k]!++;
+    if (!isFlower(t)) counts[k]!++;
   }
   return out.sort((a, b) => a.shanten - b.shanten || b.acceptance.count - a.acceptance.count);
 }

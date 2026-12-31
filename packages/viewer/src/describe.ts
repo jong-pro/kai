@@ -1,4 +1,4 @@
-import { formatTiles, type GameLog, type Step, type Tenhou6Block } from "@kai/engine";
+import { formatTiles, isFlower, type GameLog, type Step, type Tenhou6Block } from "@kai/engine";
 import { m } from "./i18n.ts";
 import { longName } from "./tiles.tsx";
 
@@ -63,7 +63,7 @@ export function describeStep(log: GameLog, step: Step): string {
     case "kan":
       return m.kan(who, e?.type === "kan" && e.kind === "ankan", t);
     case "kita":
-      return m.kita(who);
+      return isFlower(step.tile) ? m.flower(who) : m.kita(who);
     case "win":
       return `${who}: ${m.callout(step.callout ?? "")}!`;
     case "result":

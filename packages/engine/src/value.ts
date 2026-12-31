@@ -3,7 +3,8 @@
  * Rules: Tenhou/Mahjong Soul defaults — open tanyao, red fives, no double yakuman, kazoe yakuman at 13 han,
  * kiriage mangan off. Sanma scores tsumo the Tenhou way (the absent seat's share is lost).
  */
-import { doraOf, fromKind, isRed, kind, type Tile } from "./tiles.ts";
+import { yakuhaiId } from "./yaku.ts";
+import { doraOf, fromKind, isRed, kind, POCCHI, toCounts, type Tile } from "./tiles.ts";
 
 export type MeldKind = "chi" | "pon" | "daiminkan" | "ankan" | "kakan";
 
@@ -34,8 +35,12 @@ export interface WinContext {
   chankan?: boolean;
   doraIndicators: Tile[];
   uraIndicators?: Tile[];
-  /** Sanma north tiles set aside (each one dora). */
+  /** Nukidora set aside (each one dora). */
   kita?: number;
+  /** What those are; Norths when left out. */
+  nuki?: "north" | "flower";
+  /** Kinds that are yakuhai for every player, dragons aside; the round wind when left out (D-041). */
+  yakuhai?: number[];
 }
 
 /**
@@ -47,7 +52,7 @@ export interface WinContext {
 export type FuPart =
   | { id: "base" | "closed-ron" | "tsumo" | "chiitoitsu" | "pinfu-tsumo" | "open-pinfu" | "round-up"; fu: number }
   | { id: "set"; fu: number; k: number; open: boolean; kan: boolean }
-  | { id: "pair"; fu: number; k: number; why: "dragon" | "seat" | "round" }
+  | { id: "pair"; fu: number; k: number; why: "dragon" | "seat" | "round" | "yakuhai" }
   | { id: "wait"; fu: number; wait: "kanchan" | "penchan" | "tanki" };
 
 export interface HandValue {
@@ -121,9 +126,11 @@ function countDora(all: Tile[], ctx: WinContext): { dora: number; aka: number; u
   const count = (inds: Tile[]) =>
     inds.reduce((n, ind) => n + all.filter((t) => kind(t) === kind(doraOf(ind))).length, 0);
   let dora = count(ctx.doraIndicators);
-  const ura = ctx.uraIndicators ? count(ctx.uraIndicators) : 0;
-  // Kita tiles are north: dora when north is indicated, plus one each as nukidora.
-  if (ctx.kita) dora += ctx.kita * ctx.doraIndicators.filter((ind) => kind(doraOf(ind)) === 30).length;
+  let ura = ctx.uraIndicators ? count(ctx.uraIndicators) : 0;
+  // Tiles set aside are dora like any other when an indicator points to them, on top of one each as nukidora.
+  const aside = (inds: Tile[] = []) => (ctx.kita ?? 0) * inds.filter((ind) => kind(doraOf(ind)) === (ctx.nuki === "flower" ? 34 : 30)).length;
+  dora += aside(ctx.doraIndicators);
+  ura += aside(ctx.uraIndicators);
   return { dora, aka: all.filter(isRed).length, ura };
 }
 
@@ -158,10 +165,21 @@ export function scorePoints(
   return { points: fromDealer + fromOther * (players - 2), tsumoPayments: [fromDealer, fromOther], limit };
 }
 
+/** The shiro pocchi drawn in riichi stands for any tile (D-040); otherwise it is a White. */
+export const pocchiIsWild = (ctx: Pick<WinContext, "winTile" | "tsumo" | "riichi" | "openRiichi">) =>
+  ctx.winTile === POCCHI && ctx.tsumo && Boolean(ctx.riichi || ctx.openRiichi);
+
 /** Best-scoring interpretation of a complete hand, or null if it isn't complete or has no yaku. */
 export function handValue(ctx: WinContext): HandValue | null {
-  const c = new Array<number>(34).fill(0);
-  for (const t of ctx.concealed) c[kind(t)]!++;
+  if (pocchiIsWild(ctx)) {
+    const rest = [...ctx.concealed];
+    rest.splice(rest.indexOf(POCCHI), 1);
+    return waitValues({ ...ctx }, rest).reduce<HandValue | null>((best, w) => {
+      const v = w.tsumo;
+      return v && (!best || v.points > best.points || (v.points === best.points && v.han > best.han)) ? v : best;
+    }, null);
+  }
+  const c = toCounts(ctx.concealed);
   const closed = ctx.melds.every((m) => m.kind === "ankan");
   const all = [...ctx.concealed, ...ctx.melds.flatMap((m) => m.tiles)];
   const d = countDora(all, ctx);
@@ -187,7 +205,7 @@ export function handValue(ctx: WinContext): HandValue | null {
       if (d.dora) list.push({ id: "dora", han: d.dora });
       if (d.aka) list.push({ id: "aka", han: d.aka });
       if (d.ura) list.push({ id: "ura", han: d.ura });
-      if (ctx.kita) list.push({ id: "kita", han: ctx.kita });
+      if (ctx.kita) list.push({ id: ctx.nuki === "flower" ? "flower" : "kita", han: ctx.kita });
     }
     const p = scorePoints(han, fu, ctx.dealer, ctx.tsumo, yakuman, ctx.players ?? 4);
     candidates.push({ yaku: list, han, fu, yakuman, doraHan: yakuman ? 0 : doraHan, ...p, ...(yakuman ? {} : { fuParts }) });
@@ -264,7 +282,8 @@ function scoreStandard(
   const kinds = groups.flatMap(groupKinds);
   const seatK = 27 + ctx.seatWind;
   const roundK = 27 + ctx.roundWind;
-  const yakuhaiPair = (k: number) => k >= 31 || k === seatK || k === roundK;
+  const everyone = ctx.yakuhai ?? [roundK];
+  const yakuhaiPair = (k: number) => k >= 31 || k === seatK || everyone.includes(k);
   const concealedSets = sets.filter((g) => !g.open).length;
   const kans = sets.filter((g) => g.kan).length;
 
@@ -284,8 +303,7 @@ function scoreStandard(
   const green = new Set([19, 20, 21, 23, 25, 32]);
   if (kinds.every((k) => green.has(k))) addY("ryuuiisou");
   if (closed && ctx.melds.length === 0) {
-    const cc = new Array<number>(34).fill(0);
-    for (const t of ctx.concealed) cc[kind(t)]!++;
+    const cc = toCounts(ctx.concealed);
     const s = Math.floor(kind(ctx.concealed[0]!) / 9);
     if (kinds.every((k) => k < 27 && Math.floor(k / 9) === s)) {
       const need = [3, 1, 1, 1, 1, 1, 1, 1, 3];
@@ -306,7 +324,7 @@ function scoreStandard(
     if (g.k === 32) add("hatsu", 1);
     if (g.k === 33) add("chun", 1);
     if (g.k === seatK) add("seat-wind", 1);
-    if (g.k === roundK) add("round-wind", 1);
+    if (everyone.includes(g.k)) add(g.k === roundK ? "round-wind" : yakuhaiId(g.k), 1);
   }
   if (closed) {
     const runKeys = runs.map((r) => r.k).sort((a, b) => a - b);
@@ -362,7 +380,7 @@ function scoreStandard(
     }
     if (pair.k >= 31) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: "dragon" });
     if (pair.k === seatK) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: "seat" });
-    if (pair.k === roundK) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: "round" });
+    if (everyone.includes(pair.k)) (fu += 2), parts.push({ id: "pair", fu: 2, k: pair.k, why: pair.k === roundK ? "round" : "yakuhai" });
     if (wait === "kanchan" || wait === "penchan" || wait === "tanki") (fu += 2), parts.push({ id: "wait", fu: 2, wait });
     const raw = fu;
     fu = Math.ceil(fu / 10) * 10;
@@ -380,8 +398,7 @@ export function waitValues(
   concealed13: Tile[],
 ): { tile: Tile; ron: HandValue | null; tsumo: HandValue | null }[] {
   const out: { tile: Tile; ron: HandValue | null; tsumo: HandValue | null }[] = [];
-  const counts = new Array<number>(34).fill(0);
-  for (const t of concealed13) counts[kind(t)]!++;
+  const counts = toCounts(concealed13);
   for (let k = 0; k < 34; k++) {
     if (counts[k]! >= 4) continue;
     const t = fromKind(k);
@@ -394,8 +411,7 @@ export function waitValues(
 }
 
 function isCompleteShape(concealed: Tile[], melds: number): boolean {
-  const c = new Array<number>(34).fill(0);
-  for (const t of concealed) c[kind(t)]!++;
+  const c = toCounts(concealed);
   if (decompose(c).some((d) => d.length - 1 + melds === 4)) return true;
   if (melds === 0 && c.filter((n) => n === 2).length === 7) return true;
   const th = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
